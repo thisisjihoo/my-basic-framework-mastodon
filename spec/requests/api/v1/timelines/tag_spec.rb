@@ -29,9 +29,9 @@ RSpec.describe 'Tag' do
 
     let(:account)         { Fabricate(:account) }
     let!(:private_status) { PostStatusService.new.call(account, visibility: :private, text: '#life could be a dream') }
-    let!(:life_status)    { PostStatusService.new.call(account, text: 'tell me what is my #life without your #love') }
-    let!(:war_status)     { PostStatusService.new.call(user.account, text: '#war, war never changes') }
-    let!(:love_status)    { PostStatusService.new.call(account, text: 'what is #love?') }
+    let!(:life_status)    { PostStatusService.new.call(account, visibility: 'public', text: 'tell me what is my #life without your #love') }
+    let!(:war_status)     { PostStatusService.new.call(user.account, visibility: 'public', text: '#war, war never changes') }
+    let!(:love_status)    { PostStatusService.new.call(account, visibility: 'public', text: 'what is #love?') }
     let(:params)          { {} }
     let(:hashtag)         { 'life' }
 
