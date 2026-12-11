@@ -58,7 +58,8 @@ const initialState = ImmutableMap({
 
     shows: ImmutableMap({
       follow: true,
-      follow_request: false,
+      // 커뮤 서버: 팔로우 요청 알림도 기본으로 보인다.
+      follow_request: true,
       favourite: true,
       reblog: true,
       quote: true,

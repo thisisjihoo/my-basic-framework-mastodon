@@ -4,39 +4,50 @@ import {
   showsNotificationInColumn,
 } from './notifications';
 
+const shownTypes = [
+  'favourite',
+  'mention',
+  'follow',
+  'follow_request',
+  'reblog',
+  'quote',
+  'poll',
+  'status',
+  'update',
+  'quoted_update',
+  'admin.sign_up',
+  'admin.report',
+  'moderation_warning',
+];
+
+const hiddenTypes = [
+  'severed_relationships',
+  'annual_report',
+  'added_to_collection',
+  'collection_update',
+];
+
 describe('excludedTypesForAll', () => {
-  test('excludes every type except favourites and mentions', () => {
-    const excluded = excludedTypesForAll({});
-
-    expect(excluded).not.toContain('favourite');
-    expect(excluded).not.toContain('mention');
-    expect(excluded).toEqual(
-      expect.arrayContaining([
-        'follow',
-        'follow_request',
-        'reblog',
-        'quote',
-        'poll',
-        'status',
-        'update',
-        'quoted_update',
-        'admin.sign_up',
-        'admin.report',
-        'added_to_collection',
-        'collection_update',
-      ]),
-    );
+  test('excludes only severed relationships, annual reports and collections by default', () => {
+    expect(excludedTypesForAll({}).sort()).toEqual([...hiddenTypes].sort());
   });
 
-  test('ignores shows settings that try to enable other types', () => {
-    expect(excludedTypesForAll({ follow: true, reblog: true })).toEqual(
-      expect.arrayContaining(['follow', 'reblog']),
-    );
+  test('keeps hidden types excluded even if enabled in settings', () => {
+    expect(
+      excludedTypesForAll({ annual_report: true, collections: true }),
+    ).toEqual(expect.arrayContaining(hiddenTypes));
   });
 
-  test('lets the user hide favourites or mentions', () => {
+  test('lets the user hide a shown type', () => {
     expect(excludedTypesForAll({ favourite: false })).toContain('favourite');
-    expect(excludedTypesForAll({ mention: false })).toContain('mention');
+    expect(excludedTypesForAll({ follow: false })).toContain('follow');
+  });
+
+  test('hides quote edit notifications together with post edits', () => {
+    const excluded = excludedTypesForAll({ update: false });
+
+    expect(excluded).toContain('update');
+    expect(excluded).toContain('quoted_update');
   });
 });
 
@@ -45,36 +56,35 @@ describe('excludedTypesForQuickFilter', () => {
     const excluded = excludedTypesForQuickFilter('mention');
 
     expect(excluded).not.toContain('mention');
-    expect(excluded).toContain('quote');
-    expect(excluded).toContain('favourite');
-  });
-
-  test('keeps nothing for a filter outside favourites and mentions', () => {
-    expect(excludedTypesForQuickFilter('follow')).toContain('follow');
+    expect(excluded).toEqual(
+      expect.arrayContaining(['quote', 'favourite', 'follow']),
+    );
   });
 });
 
 describe('showsNotificationInColumn', () => {
-  test('shows favourites and mentions in the all tab', () => {
-    expect(showsNotificationInColumn('favourite', 'all', {})).toBe(true);
-    expect(showsNotificationInColumn('mention', 'all', {})).toBe(true);
+  test.each(shownTypes)('shows %s in the all tab', (type) => {
+    expect(showsNotificationInColumn(type, 'all', {})).toBe(true);
   });
 
-  test('hides other types even if enabled in settings', () => {
-    expect(showsNotificationInColumn('follow', 'all', { follow: true })).toBe(
+  test.each(hiddenTypes)('hides %s even if enabled in settings', (type) => {
+    expect(showsNotificationInColumn(type, 'all', { [type]: true })).toBe(
       false,
     );
-    expect(showsNotificationInColumn('quote', 'mention', {})).toBe(false);
   });
 
-  test('respects hidden favourites and mentions in the all tab', () => {
+  test('respects types hidden in settings', () => {
     expect(
       showsNotificationInColumn('favourite', 'all', { favourite: false }),
+    ).toBe(false);
+    expect(
+      showsNotificationInColumn('quoted_update', 'all', { update: false }),
     ).toBe(false);
   });
 
   test('shows only mentions in the mention tab', () => {
     expect(showsNotificationInColumn('mention', 'mention', {})).toBe(true);
+    expect(showsNotificationInColumn('quote', 'mention', {})).toBe(false);
     expect(showsNotificationInColumn('favourite', 'mention', {})).toBe(false);
   });
 });
