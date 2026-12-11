@@ -120,7 +120,7 @@ module User::HasSettings
   end
 
   def setting_default_privacy
-    settings['default_privacy'] || (account.locked? ? 'private' : 'public')
+    settings['default_privacy'] || 'private'
   end
 
   def setting_default_quote_policy
