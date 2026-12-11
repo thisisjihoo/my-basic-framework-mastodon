@@ -1,5 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit';
 
+import { excludedTypesForAll } from 'mastodon/community/notifications';
 import type { RootState } from 'mastodon/store';
 
 /* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
@@ -15,34 +16,33 @@ export const selectSettingsNotificationsShows = createSelector(
   (shows) => shows.toJS() as Record<string, boolean>,
 );
 
+// 커뮤 서버: 전체 탭은 마음·답글만 보인다(mastodon/community/notifications).
 export const selectSettingsNotificationsExcludedTypes = createSelector(
   [selectSettingsNotificationsShows],
-  (shows) => {
-    const excludedTypes: string[] = [];
-    for (const key in shows) {
-      if (!shows[key]) {
-        if (key === 'collections') {
-          excludedTypes.push('collection_update', 'added_to_collection');
-        } else {
-          excludedTypes.push(key);
-        }
-      }
-    }
-    return excludedTypes;
-  },
+  (shows) => excludedTypesForAll(shows),
 );
 
 export const selectSettingsNotificationsQuickFilterShow = (state: RootState) =>
   state.settings.getIn(['notifications', 'quickFilter', 'show']) as boolean;
 
+// 커뮤 서버: 필터는 '전체'와 '멘션'뿐이다. 예전에 저장한 다른 값(팔로우 등)은 '전체'로 본다.
 export const selectSettingsNotificationsQuickFilterActive = (
   state: RootState,
-) => state.settings.getIn(['notifications', 'quickFilter', 'active']) as string;
+) => {
+  const active = state.settings.getIn([
+    'notifications',
+    'quickFilter',
+    'active',
+  ]) as string;
 
+  return active === 'mention' ? 'mention' : 'all';
+};
+
+// 커뮤 서버: 종류별 아이콘 필터(고급 모드)는 쓰지 않고 항상 '전체 | 멘션'만 보여 준다.
 export const selectSettingsNotificationsQuickFilterAdvanced = (
-  state: RootState,
-) =>
-  state.settings.getIn(['notifications', 'quickFilter', 'advanced']) as boolean;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 공식 셀렉터와 같은 모양을 유지한다
+  _state: RootState,
+) => false;
 
 export const selectSettingsNotificationsShowUnread = (state: RootState) =>
   state.settings.getIn(['notifications', 'showUnread']) as boolean;
