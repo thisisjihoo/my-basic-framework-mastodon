@@ -7,6 +7,7 @@ import classNames from 'classnames';
 import { Helmet } from '@unhead/react/helmet';
 
 import { connect } from 'react-redux';
+import { NavLink } from 'react-router-dom';
 
 import CampaignIcon from '@/material-icons/400-24px/campaign.svg?react';
 import HomeIcon from '@/material-icons/400-24px/home-fill.svg?react';
@@ -19,7 +20,7 @@ import { identityContextPropShape, withIdentity } from 'mastodon/identity_contex
 import { withBreakpoint } from 'mastodon/features/ui/hooks/useBreakpoint';
 
 import { addColumn, removeColumn, moveColumn } from '../../actions/columns';
-import { expandHomeTimeline } from '../../actions/timelines';
+import { expandHomeTimeline, expandHomePublicTimeline, HOME_PUBLIC_TIMELINE_ID } from '../../actions/timelines';
 import Column from '../../components/column';
 import ColumnHeader from '../../components/column_header';
 import StatusListContainer from '../ui/containers/status_list_container';
@@ -56,7 +57,18 @@ class HomeTimeline extends PureComponent {
     unreadAnnouncements: PropTypes.number,
     showAnnouncements: PropTypes.bool,
     matchesBreakpoint: PropTypes.bool,
+    // 커뮤 서버: 'public'이면 퍼블릭 탭(아무도 멘션하지 않은 글)을 보여 준다.
+    feedType: PropTypes.oneOf(['home', 'public']),
   };
+
+  static defaultProps = {
+    feedType: 'home',
+  };
+
+  isPublicTab () {
+    // 덱 화면에 고정한 홈 칼럼은 탭 없이 홈만 보여 준다.
+    return this.props.feedType === 'public' && !this.props.columnId;
+  }
 
   handlePin = () => {
     const { columnId, dispatch } = this.props;
@@ -82,16 +94,28 @@ class HomeTimeline extends PureComponent {
   };
 
   handleLoadMore = maxId => {
-    this.props.dispatch(expandHomeTimeline({ maxId }));
+    if (this.isPublicTab()) {
+      this.props.dispatch(expandHomePublicTimeline({ maxId }));
+    } else {
+      this.props.dispatch(expandHomeTimeline({ maxId }));
+    }
   };
 
   componentDidMount () {
     setTimeout(() => this.props.dispatch(fetchAnnouncements()), 700);
     this._checkIfReloadNeeded(false, this.props.isPartial);
+
+    if (this.isPublicTab()) {
+      this.props.dispatch(expandHomePublicTimeline());
+    }
   }
 
   componentDidUpdate (prevProps) {
     this._checkIfReloadNeeded(prevProps.isPartial, this.props.isPartial);
+
+    if (prevProps.feedType !== this.props.feedType && this.isPublicTab()) {
+      this.props.dispatch(expandHomePublicTimeline());
+    }
   }
 
   componentWillUnmount () {
@@ -127,6 +151,7 @@ class HomeTimeline extends PureComponent {
   render () {
     const { intl, hasUnread, columnId, multiColumn, hasAnnouncements, unreadAnnouncements, showAnnouncements, matchesBreakpoint } = this.props;
     const pinned = !!columnId;
+    const isPublicTab = this.isPublicTab();
     const { signedIn } = this.props.identity;
     const banners = [
       <CriticalUpdateBanner key='critical-update-banner' />,
@@ -167,15 +192,30 @@ class HomeTimeline extends PureComponent {
           <ColumnSettings />
         </ColumnHeader>
 
+        {signedIn && !pinned && (
+          <div className='account__section-headline'>
+            <NavLink exact to='/home'>
+              <FormattedMessage tagName='div' id='home.tabs.home' defaultMessage='Home' />
+            </NavLink>
+
+            <NavLink exact to='/home/public'>
+              <FormattedMessage tagName='div' id='home.tabs.public' defaultMessage='Public' />
+            </NavLink>
+          </div>
+        )}
+
         {signedIn ? (
           <StatusListContainer
+            key={isPublicTab ? HOME_PUBLIC_TIMELINE_ID : 'home'}
             prepend={banners}
             alwaysPrepend
             trackScroll={!pinned}
-            scrollKey={`home_timeline-${columnId}`}
+            scrollKey={`home_timeline-${isPublicTab ? 'public-' : ''}${columnId}`}
             onLoadMore={this.handleLoadMore}
-            timelineId='home'
-            emptyMessage={<FormattedMessage id='empty_column.home' defaultMessage='Your home timeline is empty! Follow more people to fill it up.' />}
+            timelineId={isPublicTab ? HOME_PUBLIC_TIMELINE_ID : 'home'}
+            emptyMessage={isPublicTab
+              ? <FormattedMessage id='empty_column.home_public' defaultMessage='No posts without mentions yet.' />
+              : <FormattedMessage id='empty_column.home' defaultMessage='Your home timeline is empty! Follow more people to fill it up.' />}
             bindToDocument={!multiColumn}
           />
         ) : <NotSignedInIndicator />}

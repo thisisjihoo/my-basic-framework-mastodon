@@ -6,7 +6,7 @@ class Api::V1::Timelines::HomeController < Api::V1::Timelines::BaseController
   before_action -> { doorkeeper_authorize! :read, :'read:statuses' }
   before_action :require_user!
 
-  PERMITTED_PARAMS = %i(local limit).freeze
+  PERMITTED_PARAMS = %i(local limit exclude_mentions).freeze
 
   def show
     with_read_replica do
@@ -33,7 +33,11 @@ class Api::V1::Timelines::HomeController < Api::V1::Timelines::BaseController
   end
 
   def home_statuses
-    account_home_feed.get(
+    # 커뮤 서버: exclude_mentions=true이면 퍼블릭 탭(아무도 멘션하지 않은 글)만 돌려준다.
+    method = truthy_param?(:exclude_mentions) ? :get_without_mentions : :get
+
+    account_home_feed.public_send(
+      method,
       limit_param(DEFAULT_STATUSES_LIMIT),
       params[:max_id],
       params[:since_id],

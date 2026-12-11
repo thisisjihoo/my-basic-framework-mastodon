@@ -18,6 +18,7 @@
   /followed_tags
   /getting-started
   /home
+  /home/public
   /keyboard-shortcuts
   /links/(*any)
   /lists/(*any)
