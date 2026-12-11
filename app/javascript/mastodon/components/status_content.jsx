@@ -20,8 +20,6 @@ import { injectIntl } from './intl';
 import { HandledLink } from './status/handled_link';
 import { compareUrls } from '../utils/compare_urls';
 
-const MAX_HEIGHT = 706; // 22px * 32 (+ 2px padding at the top)
-
 /**
  *
  * @param {any} status
@@ -98,16 +96,8 @@ class StatusContent extends PureComponent {
 
     const { status, onCollapsedToggle } = this.props;
     if (status.get('collapsed', null) === null && onCollapsedToggle) {
-      const { collapsible, onClick } = this.props;
-      const text = node.querySelector(':scope > .status__content__text');
-
-      const collapsed =
-          collapsible
-          && onClick
-          && (node.clientHeight > MAX_HEIGHT || (text !== null && text.scrollWidth > text.clientWidth))
-          && status.get('spoiler_text').length === 0;
-
-      onCollapsedToggle(collapsed);
+      // 커뮤 서버: 긴 글 자동 접힘을 끄고 항상 전문을 보여 준다.
+      onCollapsedToggle(false);
     }
   }
 

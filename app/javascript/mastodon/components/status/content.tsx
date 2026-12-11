@@ -19,8 +19,6 @@ import { Poll } from '../poll';
 
 import { useElementHandledLink } from './handled_link';
 
-const MAX_HEIGHT = 706; // 22px * 32 (+ 2px padding at the top)
-
 export const StatusContent: React.FC<{
   statusId: string;
   statusContent?: string;
@@ -44,14 +42,8 @@ export const StatusContent: React.FC<{
         return;
       }
 
-      const text = node.querySelector(':scope > .status__content__text');
-
-      const collapsed =
-        (node.clientHeight > MAX_HEIGHT ||
-          (text !== null && text.scrollWidth > text.clientWidth)) &&
-        !status.spoiler_text;
-
-      dispatch(toggleStatusCollapse(status.id, collapsed));
+      // 커뮤 서버: 긴 글 자동 접힘을 끄고 항상 전문을 보여 준다.
+      dispatch(toggleStatusCollapse(status.id, false));
     },
     [collapsible, status, dispatch],
   );
