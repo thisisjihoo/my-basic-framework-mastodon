@@ -154,6 +154,9 @@ export function fillTimelineGaps(timelineId, path, params = {}) {
 }
 
 export const expandHomeTimeline            = ({ maxId } = {}) => expandTimeline('home', '/api/v1/timelines/home', { max_id: maxId });
+// 커뮤 서버: 퍼블릭 탭. 홈 피드 중 아무도 멘션하지 않은 글만 받는다.
+export const HOME_PUBLIC_TIMELINE_ID       = 'home_public';
+export const expandHomePublicTimeline      = ({ maxId } = {}) => expandTimeline(HOME_PUBLIC_TIMELINE_ID, '/api/v1/timelines/home', { max_id: maxId, exclude_mentions: true });
 export const expandPublicTimeline          = ({ maxId, onlyMedia, onlyRemote } = {}) => expandTimeline(`public${onlyRemote ? ':remote' : ''}${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { remote: !!onlyRemote, max_id: maxId, only_media: !!onlyMedia });
 export const expandCommunityTimeline       = ({ maxId, onlyMedia } = {}) => expandTimeline(`community${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { local: true, max_id: maxId, only_media: !!onlyMedia });
 export const expandAccountTimeline         = (accountId, { maxId, withReplies, tagged } = {}) => expandTimeline(`account:${accountId}${withReplies ? ':with_replies' : ''}${tagged ? `:${tagged}` : ''}`, `/api/v1/accounts/${accountId}/statuses`, { exclude_replies: !withReplies, exclude_reblogs: withReplies, tagged, max_id: maxId });
@@ -172,6 +175,37 @@ export const expandHashtagTimeline         = (hashtag, { maxId, tags, local } = 
 };
 
 export const fillHomeTimelineGaps      = () => fillTimelineGaps('home', '/api/v1/timelines/home', {});
+
+const mentionsNobody = (status) => (status.reblog ?? status).mentions.length === 0;
+
+/**
+ * 커뮤 서버: 홈 스트림으로 받은 글을 퍼블릭 탭에도 넣는다.
+ * 퍼블릭 탭을 한 번도 열지 않았으면 넣지 않는다(열 때 서버에서 처음부터 불러온다).
+ * @param {object} status
+ */
+export function updateHomePublicTimeline(status) {
+  return (dispatch, getState) => {
+    if (!getState().hasIn(['timelines', HOME_PUBLIC_TIMELINE_ID]) || !mentionsNobody(status)) {
+      return;
+    }
+
+    dispatch(updateTimeline(HOME_PUBLIC_TIMELINE_ID, status));
+  };
+}
+
+/**
+ * 커뮤 서버: 퍼블릭 탭을 연 적이 있을 때만 그 뒤에 올라온 글을 불러온다.
+ * 스트림이 끊겼다 다시 연결될 때와 스트림 대신 주기적으로 새로 고칠 때 쓴다.
+ */
+export function refreshHomePublicTimelineIfLoaded() {
+  return (dispatch, getState) => {
+    if (getState().hasIn(['timelines', HOME_PUBLIC_TIMELINE_ID])) {
+      return dispatch(expandHomePublicTimeline());
+    }
+
+    return Promise.resolve();
+  };
+}
 export const fillPublicTimelineGaps    = ({ onlyMedia, onlyRemote } = {}) => fillTimelineGaps(`public${onlyRemote ? ':remote' : ''}${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { remote: !!onlyRemote, only_media: !!onlyMedia });
 export const fillCommunityTimelineGaps = ({ onlyMedia } = {}) => fillTimelineGaps(`community${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { local: true, only_media: !!onlyMedia });
 export const fillListTimelineGaps      = (id) => fillTimelineGaps(`list:${id}`, `/api/v1/timelines/list/${id}`, {});

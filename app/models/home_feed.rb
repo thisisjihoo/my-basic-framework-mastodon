@@ -6,6 +6,39 @@ class HomeFeed < Feed
     super(:home, account.id)
   end
 
+  # 커뮤 서버: 퍼블릭 탭에 쓰는 한 번에 읽는 개수와 최대 반복 횟수.
+  # 홈 피드는 Redis에 최대 FeedManager::MAX_ITEMS(800)개까지 있으므로 끝까지 훑을 수 있다.
+  UNMENTIONED_BATCH_SIZE = 40
+  UNMENTIONED_MAX_BATCHES = 20
+
+  # 커뮤 서버: 홈 피드에서 아무도 멘션하지 않은 글만 돌려준다(퍼블릭 탭).
+  # 부스트는 원글의 멘션으로 판단한다. 걸러진 만큼 피드를 더 읽어 limit을 채운다.
+  # 결과는 #get과 같이 최신순이다.
+  def get_without_mentions(limit, max_id = nil, since_id = nil, min_id = nil)
+    limit   = limit.to_i
+    forward = min_id.present?
+    found   = []
+
+    UNMENTIONED_MAX_BATCHES.times do
+      batch = get(UNMENTIONED_BATCH_SIZE, max_id, since_id, min_id).to_a
+      break if batch.empty?
+
+      found.concat(without_mentions(batch))
+      break if found.size >= limit
+
+      if forward
+        min_id = batch.map(&:id).max
+      else
+        max_id = batch.map(&:id).min
+      end
+    end
+
+    # min_id로 앞으로 넘길 때는 min_id에 가장 가까운(가장 오래된) 글부터 고른다.
+    found = found.sort_by(&:id)
+    picked = forward ? found.first(limit) : found.last(limit)
+    picked.reverse
+  end
+
   def async_refresh
     @async_refresh ||= AsyncRefresh.new(redis_regeneration_key)
   end
@@ -29,6 +62,12 @@ class HomeFeed < Feed
   end
 
   private
+
+  def without_mentions(statuses)
+    mentioned_ids = Mention.where(status_id: statuses.map { |status| status.reblog_of_id || status.id }).distinct.pluck(:status_id).to_set
+
+    statuses.reject { |status| mentioned_ids.include?(status.reblog_of_id || status.id) }
+  end
 
   def redis_regeneration_key
     @redis_regeneration_key = "account:#{@account.id}:regeneration"

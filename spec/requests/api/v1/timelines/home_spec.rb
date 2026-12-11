@@ -65,6 +65,49 @@ RSpec.describe 'Home', :inline_jobs do
       end
     end
 
+    context 'with exclude_mentions param' do
+      let!(:bob) { Fabricate(:account).tap { |account| user.account.follow!(account) } }
+      let!(:ana) { Fabricate(:account).tap { |account| user.account.follow!(account) } }
+      let!(:ana_post) { PostStatusService.new.call(ana, text: 'Post from ana.', visibility: 'public') }
+      let!(:bob_reply) { PostStatusService.new.call(bob, text: "@#{ana.acct} reply from bob", thread: ana_post, visibility: 'public') }
+      let!(:bob_post) { PostStatusService.new.call(bob, text: 'Post from bob.', visibility: 'public') }
+
+      context 'when true' do
+        let(:params) { { exclude_mentions: 'true' } }
+
+        it 'returns only statuses that mention nobody' do
+          subject
+
+          expect(response).to have_http_status(200)
+          expect(response.parsed_body.pluck(:id)).to eq [bob_post.id.to_s, ana_post.id.to_s]
+        end
+
+        context 'with limit param' do
+          let(:params) { { exclude_mentions: 'true', limit: 1 } }
+
+          it 'keeps exclude_mentions in pagination links' do
+            subject
+
+            expect(response.parsed_body.pluck(:id)).to eq [bob_post.id.to_s]
+            expect(response)
+              .to include_pagination_headers(
+                prev: api_v1_timelines_home_url(exclude_mentions: 'true', limit: 1, min_id: bob_post.id),
+                next: api_v1_timelines_home_url(exclude_mentions: 'true', limit: 1, max_id: bob_post.id)
+              )
+          end
+        end
+      end
+
+      context 'when absent' do
+        it 'returns statuses with mentions too' do
+          subject
+
+          expect(response.parsed_body.pluck(:id))
+            .to eq [bob_post.id.to_s, bob_reply.id.to_s, ana_post.id.to_s]
+        end
+      end
+    end
+
     context 'when the timeline is regenerating' do
       let(:async_refresh) { AsyncRefresh.create("account:#{user.account_id}:regeneration") }
       let(:timeline) { instance_double(HomeFeed, regenerating?: true, get: [], async_refresh:) }

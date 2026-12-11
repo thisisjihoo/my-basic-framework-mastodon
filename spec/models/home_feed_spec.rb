@@ -43,6 +43,51 @@ RSpec.describe HomeFeed do
     end
   end
 
+  describe '#get_without_mentions' do
+    let(:other) { Fabricate(:account) }
+
+    # Redis 점수는 실수라서, 같은 밀리초에 만든 ID처럼 너무 가까운 값은 구분되지 않는다.
+    # 실제 피드와 같게 ID를 띄워서 직접 지정한다.
+    def status_with_id(id, mentioned: false, **attributes)
+      status = Fabricate(:status, account: account, id: id, **attributes)
+      Fabricate(:mention, status: status, account: other) if mentioned
+      status
+    end
+
+    def add_to_feed(*statuses)
+      redis.zadd(FeedManager.instance.key(:home, account.id), statuses.map { |status| [status.id, status.id] })
+    end
+
+    it 'returns only statuses without mentions, newest first' do
+      add_to_feed(status_with_id(1), status_with_id(2, mentioned: true), status_with_id(3))
+
+      expect(subject.get_without_mentions(10).map(&:id)).to eq [3, 1]
+    end
+
+    it 'judges a boost by the mentions of the boosted status' do
+      mentioned = Fabricate(:status, account: other, id: 1)
+      Fabricate(:mention, status: mentioned, account: account)
+      plain = Fabricate(:status, account: other, id: 2)
+      add_to_feed(status_with_id(3, reblog: mentioned), status_with_id(4, reblog: plain))
+
+      expect(subject.get_without_mentions(10).map(&:id)).to eq [4]
+    end
+
+    it 'keeps reading the feed until the limit is filled' do
+      plain = [status_with_id(1), status_with_id(2)]
+      mentioned = (3..(HomeFeed::UNMENTIONED_BATCH_SIZE + 3)).map { |id| status_with_id(id, mentioned: true) }
+      add_to_feed(*plain, *mentioned)
+
+      expect(subject.get_without_mentions(2).map(&:id)).to eq [2, 1]
+    end
+
+    it 'returns the statuses right after min_id when paging forward' do
+      add_to_feed(status_with_id(1), status_with_id(2), status_with_id(3, mentioned: true), status_with_id(4), status_with_id(5))
+
+      expect(subject.get_without_mentions(2, nil, nil, 1).map(&:id)).to eq [4, 2]
+    end
+  end
+
   describe '#regenerating?' do
     context 'when an old-style string key is still in use' do
       it 'upgrades the key to a hash' do
