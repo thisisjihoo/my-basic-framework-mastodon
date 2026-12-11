@@ -12,7 +12,9 @@ class HomeFeed < Feed
   UNMENTIONED_MAX_BATCHES = 20
 
   # 커뮤 서버: 홈 피드에서 아무도 멘션하지 않은 글만 돌려준다(퍼블릭 탭).
-  # 부스트는 원글의 멘션으로 판단한다. 걸러진 만큼 피드를 더 읽어 limit을 채운다.
+  # 다른 사람에게 단 답글은 멘션이 없어도(@를 지웠거나 멘션이 인정되지 않은 경우) 뺀다.
+  # 자기 글에 이어 쓴 타래는 남긴다. 부스트는 원글로 판단한다.
+  # 걸러진 만큼 피드를 더 읽어 limit을 채운다.
   # 결과는 #get과 같이 최신순이다.
   def get_without_mentions(limit, max_id = nil, since_id = nil, min_id = nil)
     limit   = limit.to_i
@@ -64,9 +66,17 @@ class HomeFeed < Feed
   private
 
   def without_mentions(statuses)
-    mentioned_ids = Mention.where(status_id: statuses.map { |status| status.reblog_of_id || status.id }).distinct.pluck(:status_id).to_set
+    originals = statuses.map { |status| status.reblog || status }
+    mentioned_ids = Mention.where(status_id: originals.map(&:id)).distinct.pluck(:status_id).to_set
 
-    statuses.reject { |status| mentioned_ids.include?(status.reblog_of_id || status.id) }
+    statuses.reject do |status|
+      original = status.reblog || status
+      mentioned_ids.include?(original.id) || reply_to_someone_else?(original)
+    end
+  end
+
+  def reply_to_someone_else?(status)
+    status.in_reply_to_id.present? && status.in_reply_to_account_id != status.account_id
   end
 
   def redis_regeneration_key

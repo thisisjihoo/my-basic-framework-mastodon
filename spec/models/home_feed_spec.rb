@@ -64,6 +64,18 @@ RSpec.describe HomeFeed do
       expect(subject.get_without_mentions(10).map(&:id)).to eq [3, 1]
     end
 
+    it 'excludes replies to someone else even without mentions, but keeps self-replies' do
+      parent_by_other = Fabricate(:status, account: other, id: 1)
+      own_parent = status_with_id(2)
+      add_to_feed(
+        status_with_id(3, thread: parent_by_other),
+        status_with_id(4, thread: own_parent),
+        own_parent
+      )
+
+      expect(subject.get_without_mentions(10).map(&:id)).to eq [4, 2]
+    end
+
     it 'judges a boost by the mentions of the boosted status' do
       mentioned = Fabricate(:status, account: other, id: 1)
       Fabricate(:mention, status: mentioned, account: account)

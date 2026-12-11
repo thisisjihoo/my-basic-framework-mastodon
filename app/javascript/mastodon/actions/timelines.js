@@ -176,7 +176,14 @@ export const expandHashtagTimeline         = (hashtag, { maxId, tags, local } = 
 
 export const fillHomeTimelineGaps      = () => fillTimelineGaps('home', '/api/v1/timelines/home', {});
 
-const mentionsNobody = (status) => (status.reblog ?? status).mentions.length === 0;
+// 커뮤 서버: 서버의 HomeFeed#get_without_mentions와 같은 기준.
+// 멘션이 있거나 다른 사람에게 단 답글이면 퍼블릭 탭에서 뺀다. 부스트는 원글로 판단한다.
+const mentionsNobody = (status) => {
+  const original = status.reblog ?? status;
+  const replyToSomeoneElse = original.in_reply_to_id && original.in_reply_to_account_id !== original.account.id;
+
+  return original.mentions.length === 0 && !replyToSomeoneElse;
+};
 
 /**
  * 커뮤 서버: 홈 스트림으로 받은 글을 퍼블릭 탭에도 넣는다.
