@@ -156,7 +156,7 @@ RSpec.describe '/api/v1/statuses' do
 
       context 'without a quote policy' do
         let(:user) do
-          Fabricate(:user, settings: { default_quote_policy: 'followers' })
+          Fabricate(:user, settings: { default_privacy: 'public', default_quote_policy: 'followers' })
         end
 
         it 'returns post with user default quote policy, as well as rate limit headers', :aggregate_failures do
@@ -203,6 +203,7 @@ RSpec.describe '/api/v1/statuses' do
         let(:params) do
           {
             status: 'Hello world, this is a self-quote',
+            visibility: 'public',
             quote_approval_policy: 'followers',
           }
         end

@@ -15,9 +15,9 @@ RSpec.describe 'Notifications' do
     let(:params) { {} }
 
     before do
-      first_status = PostStatusService.new.call(user.account, text: 'Test')
+      first_status = PostStatusService.new.call(user.account, visibility: 'public', text: 'Test')
       ReblogService.new.call(Fabricate(:account), first_status)
-      PostStatusService.new.call(Fabricate(:account), text: 'Hello @alice')
+      PostStatusService.new.call(Fabricate(:account), visibility: 'public', text: 'Hello @alice')
       FavouriteService.new.call(Fabricate(:account), first_status)
       FavouriteService.new.call(Fabricate(:account), first_status)
       FollowService.new.call(Fabricate(:account), user.account)
@@ -104,9 +104,9 @@ RSpec.describe 'Notifications' do
     let(:params) { {} }
 
     before do
-      first_status = PostStatusService.new.call(user.account, text: 'Test')
+      first_status = PostStatusService.new.call(user.account, visibility: 'public', text: 'Test')
       ReblogService.new.call(bob.account, first_status)
-      PostStatusService.new.call(bob.account, text: 'Hello @alice')
+      PostStatusService.new.call(bob.account, visibility: 'public', text: 'Hello @alice')
       PostStatusService.new.call(tom.account, text: 'Hello @alice', visibility: :direct) # Filtered by default
       FavouriteService.new.call(bob.account, first_status)
       FavouriteService.new.call(tom.account, first_status)

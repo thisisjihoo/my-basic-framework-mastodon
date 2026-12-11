@@ -16,7 +16,7 @@ RSpec.describe 'Accounts in grouped notifications' do
     let(:params) { {} }
 
     before do
-      first_status = PostStatusService.new.call(user.account, text: 'Test')
+      first_status = PostStatusService.new.call(user.account, visibility: 'public', text: 'Test')
       FavouriteService.new.call(Fabricate(:account), first_status)
       FavouriteService.new.call(Fabricate(:account), first_status)
       ReblogService.new.call(Fabricate(:account), first_status)
