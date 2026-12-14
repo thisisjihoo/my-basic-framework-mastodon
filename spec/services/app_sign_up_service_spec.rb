@@ -23,8 +23,6 @@ RSpec.describe AppSignUpService do
         expect(user.confirmed?).to be false
 
         expect(user.account).to_not be_nil
-
-        expect(user.account).to be_locked
         expect(user.invite_request).to be_nil
       end
     end

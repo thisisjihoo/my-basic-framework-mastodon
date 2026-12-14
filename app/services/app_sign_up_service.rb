@@ -45,8 +45,7 @@ class AppSignUpService < BaseService
   end
 
   def account_params
-    # 이 서버의 새 계정은 비공개(팔로우 승인제)로 시작한다.
-    @params.slice(:username).merge(locked: true)
+    @params.slice(:username)
   end
 
   def invite_request_params

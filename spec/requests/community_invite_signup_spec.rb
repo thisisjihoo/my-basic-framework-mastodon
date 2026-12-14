@@ -46,12 +46,6 @@ RSpec.describe 'Community invite signup' do
       expect(invite.reload.uses).to eq 1
     end
 
-    it '새 계정은 비공개(팔로우 승인제)로 시작한다' do
-      sign_up(invite_code: invite.code)
-
-      expect(new_user.account).to be_locked
-    end
-
     it '가입하면 바로 로그인된 상태로 넘어간다' do
       sign_up(invite_code: invite.code)
 
