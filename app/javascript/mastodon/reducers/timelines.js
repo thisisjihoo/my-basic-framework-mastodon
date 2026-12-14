@@ -19,6 +19,7 @@ import {
   TIMELINE_INSERT,
   TIMELINE_GAP,
   disconnectTimeline,
+  PENDING_MENTIONS_TIMELINE_ID,
 } from '../actions/timelines';
 import {
   timelineDelete,
@@ -26,6 +27,8 @@ import {
   isTimelineKeyPinned,
   isNonStatusId,
 } from '../actions/timelines_typed';
+import { COMPOSE_SUBMIT_SUCCESS } from '../actions/compose';
+import { FAVOURITE_SUCCESS } from '../actions/interactions';
 import { compareId } from '../compare_id';
 
 /** @type {ImmutableMap<string, typeof initialTimeline>} */
@@ -200,9 +203,24 @@ const reconnectTimeline = (state, usePendingItems) => {
   });
 };
 
+// 답장할 멘션 목록에서 글 하나를 뺀다(답글을 쓰거나 마음을 눌렀을 때)
+const removeFromPendingMentions = (state, statusId) => {
+  if (!statusId || !state.has(PENDING_MENTIONS_TIMELINE_ID)) {
+    return state;
+  }
+
+  return state.update(PENDING_MENTIONS_TIMELINE_ID, map =>
+    map.update('items', list => list.filterNot(id => id === statusId))
+      .update('pendingItems', list => list.filterNot(id => id === statusId)));
+};
+
 /** @type {import('@reduxjs/toolkit').Reducer<typeof initialState>} */
 export default function timelines(state = initialState, action) {
   switch(action.type) {
+  case FAVOURITE_SUCCESS:
+    return removeFromPendingMentions(state, action.status.get('id'));
+  case COMPOSE_SUBMIT_SUCCESS:
+    return removeFromPendingMentions(state, action.status.in_reply_to_id);
   case TIMELINE_LOAD_PENDING:
     return state.update(action.timeline, initialTimeline, map =>
       map.update('items', list => map.get('pendingItems').concat(list.take(40))).set('pendingItems', ImmutableList()).set('unread', 0));

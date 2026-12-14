@@ -25,6 +25,8 @@ import NotificationsIcon from '@/material-icons/400-24px/notifications.svg?react
 import PersonAddActiveIcon from '@/material-icons/400-24px/person_add-fill.svg?react';
 import PersonAddIcon from '@/material-icons/400-24px/person_add.svg?react';
 import PublicIcon from '@/material-icons/400-24px/public.svg?react';
+import ReplyAllActiveIcon from '@/material-icons/400-24px/reply_all-fill.svg?react';
+import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
 import SettingsIcon from '@/material-icons/400-24px/settings.svg?react';
 import StarActiveIcon from '@/material-icons/400-24px/star-fill.svg?react';
 import StarIcon from '@/material-icons/400-24px/star.svg?react';
@@ -80,6 +82,10 @@ const messages = defineMessages({
   direct: { id: 'navigation_bar.direct', defaultMessage: 'Private mentions' },
   favourites: { id: 'navigation_bar.favourites', defaultMessage: 'Favorites' },
   bookmarks: { id: 'navigation_bar.bookmarks', defaultMessage: 'Bookmarks' },
+  pendingMentions: {
+    id: 'navigation_bar.pending_mentions',
+    defaultMessage: 'Mentions to reply',
+  },
   collections: {
     id: 'navigation_bar.collections',
     defaultMessage: 'Collections',
@@ -324,6 +330,17 @@ export const NavigationPanel: React.FC<{ multiColumn?: boolean }> = ({
           <>
             <li>
               <NotificationsLink />
+            </li>
+
+            <li>
+              <ColumnLink
+                transparent
+                to='/pending_mentions'
+                icon='reply-all'
+                iconComponent={ReplyAllIcon}
+                activeIconComponent={ReplyAllActiveIcon}
+                text={intl.formatMessage(messages.pendingMentions)}
+              />
             </li>
 
             <li>
