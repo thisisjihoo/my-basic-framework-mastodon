@@ -11,7 +11,6 @@ import { useSelector, useDispatch } from 'react-redux';
 import DeleteIcon from '@/material-icons/400-24px/delete.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import { initBlockModal } from 'mastodon/actions/blocks';
-import { initMuteModal } from 'mastodon/actions/mutes';
 import { acceptNotificationRequest, dismissNotificationRequest } from 'mastodon/actions/notification_requests';
 import { initReport } from 'mastodon/actions/reports';
 import { Avatar } from 'mastodon/components/avatar';
@@ -28,7 +27,6 @@ const messages = defineMessages({
   accept: { id: 'notification_requests.accept', defaultMessage: 'Accept' },
   dismiss: { id: 'notification_requests.dismiss', defaultMessage: 'Dismiss' },
   view: { id: 'notification_requests.view', defaultMessage: 'View notifications' },
-  mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
   block: { id: 'account.block', defaultMessage: 'Block @{name}' },
   report: { id: 'status.report', defaultMessage: 'Report @{name}' },
   more: { id: 'status.more', defaultMessage: 'More' },
@@ -48,10 +46,6 @@ export const NotificationRequest = ({ id, accountId, notificationsCount, checked
     dispatch(acceptNotificationRequest({ id }));
   }, [dispatch, id]);
 
-  const handleMute = useCallback(() => {
-    dispatch(initMuteModal(account));
-  }, [dispatch, account]);
-
   const handleBlock = useCallback(() => {
     dispatch(initBlockModal(account));
   }, [dispatch, account]);
@@ -69,7 +63,6 @@ export const NotificationRequest = ({ id, accountId, notificationsCount, checked
     null,
     { text: intl.formatMessage(messages.accept), action: handleAccept },
     null,
-    { text: intl.formatMessage(messages.mute, { name: account.username }), action: handleMute, dangerous: true },
     { text: intl.formatMessage(messages.block, { name: account.username }), action: handleBlock, dangerous: true },
     { text: intl.formatMessage(messages.report, { name: account.username }), action: handleReport, dangerous: true },
   ];

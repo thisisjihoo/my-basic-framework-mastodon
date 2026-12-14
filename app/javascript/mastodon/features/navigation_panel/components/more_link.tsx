@@ -13,11 +13,6 @@ import { useAppDispatch } from 'mastodon/store';
 
 const messages = defineMessages({
   blocks: { id: 'navigation_bar.blocks', defaultMessage: 'Blocked users' },
-  domainBlocks: {
-    id: 'navigation_bar.domain_blocks',
-    defaultMessage: 'Blocked domains',
-  },
-  mutes: { id: 'navigation_bar.mutes', defaultMessage: 'Muted users' },
   filters: { id: 'navigation_bar.filters', defaultMessage: 'Muted words' },
   administration: {
     id: 'navigation_bar.administration',
@@ -55,16 +50,8 @@ export const MoreLink: React.FC = () => {
         text: intl.formatMessage(messages.filters),
       },
       {
-        to: '/mutes',
-        text: intl.formatMessage(messages.mutes),
-      },
-      {
         to: '/blocks',
         text: intl.formatMessage(messages.blocks),
-      },
-      {
-        to: '/domain_blocks',
-        text: intl.formatMessage(messages.domainBlocks),
       },
       null,
       {

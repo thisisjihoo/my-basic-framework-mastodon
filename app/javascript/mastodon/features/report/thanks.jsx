@@ -8,7 +8,6 @@ import { connect } from 'react-redux';
 
 import {
   unfollowAccount,
-  muteAccount,
   blockAccount,
 } from 'mastodon/actions/accounts';
 import { Button } from 'mastodon/components/button';
@@ -36,12 +35,6 @@ class Thanks extends PureComponent {
     onClose();
   };
 
-  handleMuteClick = () => {
-    const { dispatch, account, onClose } = this.props;
-    dispatch(muteAccount(account.get('id')));
-    onClose();
-  };
-
   handleBlockClick = () => {
     const { dispatch, account, onClose } = this.props;
     dispatch(blockAccount(account.get('id')));
@@ -66,12 +59,6 @@ class Thanks extends PureComponent {
             <hr />
           </>
         )}
-
-        <h4 className='report-dialog-modal__subtitle'><FormattedMessage id='account.mute' defaultMessage='Mute @{name}' values={{ name: account.get('username') }} /></h4>
-        <p className='report-dialog-modal__lead'><FormattedMessage id='report.mute_explanation' defaultMessage='You will not see their posts. They can still follow you and see your posts and will not know that they are muted.' /></p>
-        <Button secondary onClick={this.handleMuteClick}>{!account.getIn(['relationship', 'muting']) ? <FormattedMessage id='report.mute' defaultMessage='Mute' /> : <FormattedMessage id='account.muted' defaultMessage='Muted' />}</Button>
-
-        <hr />
 
         <h4 className='report-dialog-modal__subtitle'><FormattedMessage id='account.block' defaultMessage='Block @{name}' values={{ name: account.get('username') }} /></h4>
         <p className='report-dialog-modal__lead'><FormattedMessage id='report.block_explanation' defaultMessage='You will not see their posts. They will not be able to see your posts or follow you. They will be able to tell that they are blocked.' /></p>

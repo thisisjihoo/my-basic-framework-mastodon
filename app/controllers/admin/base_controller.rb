@@ -5,6 +5,7 @@ module Admin
     include Authorization
     include AccountableConcern
     include Admin::PermissionsConcern
+    include CommunityFederationGuard
 
     layout 'admin'
 
