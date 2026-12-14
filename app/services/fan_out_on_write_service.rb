@@ -27,6 +27,7 @@ class FanOutOnWriteService < BaseService
 
   def fan_out_to_local_recipients!
     deliver_to_self!
+    deliver_to_operators! if @account.local?
 
     unless @options[:skip_notifications]
       notify_quoted_account!
@@ -95,6 +96,22 @@ class FanOutOnWriteService < BaseService
       LocalNotificationWorker.push_bulk(quotes) do |quote|
         [quote.account_id, quote.status_id, 'Status', 'quoted_update']
       end
+    end
+  end
+
+  # 커뮤 서버: 운영 계정의 홈은 모든 로컬 글을 데이터베이스에서 읽는다(HomeFeed#get).
+  # 여기서는 실시간 반영만 한다. 팔로워로도 받으면 같은 글이 두 번 오지만 화면에서 하나로 합친다.
+  def deliver_to_operators!
+    operator_ids = CommunityOperator.account_ids - [@account.id]
+    return if operator_ids.empty?
+
+    Account.where(id: operator_ids).find_each do |operator|
+      next if operator.excluded_from_timeline_account_ids.include?(@status.account_id)
+      next if @status.reblog? && operator.excluded_from_timeline_account_ids.include?(@status.reblog.account_id)
+      next unless subscribed_to_streaming_api?(operator.id)
+      next if HomeFeed.new(operator).duplicate_reblog?(@status)
+
+      PushUpdateWorker.perform_async(operator.id, @status.id, "timeline:#{operator.id}", { 'update' => update? })
     end
   end
 
