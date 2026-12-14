@@ -6,10 +6,10 @@ class HomeFeed < Feed
     super(:home, account.id)
   end
 
-  # 커뮤 서버: 운영 계정은 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
+  # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
   # Redis 피드는 팔로우한 사람의 글만 받으므로 데이터베이스에서 직접 읽는다.
   def get(limit, max_id = nil, since_id = nil, min_id = nil)
-    return super unless CommunityOperator.operator?(@account)
+    return super unless CommunityOperator.view_all?(@account)
 
     from_database(limit.to_i, max_id, since_id, min_id)
   end
@@ -19,7 +19,7 @@ class HomeFeed < Feed
   UNMENTIONED_BATCH_SIZE = 40
   UNMENTIONED_MAX_BATCHES = 20
 
-  # 커뮤 서버: 운영 계정 홈에서 겹치는 부스트를 빼고 limit을 채울 때 최대 반복 횟수.
+  # 커뮤 서버: 모든 글 열람 권한자의 홈에서 겹치는 부스트를 빼고 limit을 채울 때 최대 반복 횟수.
   OPERATOR_MAX_BATCHES = 20
 
   # 커뮤 서버: 홈 피드에서 아무도 멘션하지 않은 글만 돌려준다(퍼블릭 탭).
@@ -91,7 +91,7 @@ class HomeFeed < Feed
 
   private
 
-  # 운영 계정 홈에 들어갈 수 있는 글: 로컬 글 전체에서 차단·뮤트한 계정의 글과
+  # 모든 글 열람 권한자의 홈에 들어갈 수 있는 글: 로컬 글 전체에서 차단·뮤트한 계정의 글과
   # 그 계정의 글을 부스트한 것을 뺀다.
   def operator_scope
     excluded_ids = @account.excluded_from_timeline_account_ids

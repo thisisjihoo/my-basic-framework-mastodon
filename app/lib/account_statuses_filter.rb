@@ -36,9 +36,14 @@ class AccountStatusesFilter
 
     if anonymous?
       account.statuses.distributable_visibility
-    elsif author? || operator?
-      # 커뮤 서버: 운영 계정은 작성자 본인과 같은 범위(모든 공개 범위)를 본다.
+    elsif author?
       exclude_direct? ? account.statuses.where(visibility: %i(public unlisted private)) : account.statuses.all # NOTE: #merge! does not work without the #all
+    elsif view_all? && (operator? || !blocked?)
+      # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 작성자 본인과 같은 범위(모든 공개 범위)를 본다.
+      # 글쓴이의 차단은 소유자만 무시한다. 뮤트·차단한 사람의 글을 부스트한 것은 다른 사람처럼 걸러 낸다.
+      scope = exclude_direct? ? account.statuses.where(visibility: %i(public unlisted private)) : account.statuses.all
+      scope.merge!(filtered_reblogs_scope) if reblogs_may_occur?
+      scope
     elsif blocked?
       Status.none
     else
@@ -139,6 +144,10 @@ class AccountStatusesFilter
 
   def only_media?
     truthy_param?(:only_media)
+  end
+
+  def view_all?
+    CommunityOperator.view_all?(current_account)
   end
 
   def operator?

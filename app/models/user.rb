@@ -517,7 +517,19 @@ class User < ApplicationRecord
   end
 
   def validate_role_elevation
-    errors.add(:role_id, :elevated) if defined?(@current_account) && role&.overrides?(@current_account&.user_role)
+    errors.add(:role_id, :elevated) if defined?(@current_account) && (role&.overrides?(@current_account&.user_role) || community_permission_elevation?)
+  end
+
+  # 커뮤 서버: 커뮤 전용 권한(모든 글 열람 등)이 든 역할은 그 권한을 가진 사람만 남에게 붙일 수 있다.
+  # 공식은 역할 순위만 비교해서, 순위가 높은 관리자가 자기에게 없는 열람 권한을 남에게 줄 수 있었다.
+  def community_permission_elevation?
+    return false if role.nil?
+
+    community_flags = UserRole::Flags::CATEGORIES[:community].sum { |privilege| UserRole::FLAGS[privilege] }
+    granted         = role.permissions & community_flags
+    held            = @current_account&.user_role&.computed_permissions.to_i
+
+    granted & held != granted
   end
 
   def invite_text_required?

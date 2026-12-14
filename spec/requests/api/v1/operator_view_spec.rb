@@ -173,4 +173,97 @@ RSpec.describe 'Operator view' do
       expect(response.parsed_body).to be_empty
     end
   end
+
+  # 커뮤 서버: 소유자가 역할에 view_all_content 권한을 주면 그 역할의 사람도 똑같이 본다.
+  describe 'delegated view_all_content role' do
+    let(:viewer_role) { Fabricate(:user_role, name: 'Viewer', permissions: UserRole::FLAGS[:view_all_content], position: 50) }
+    let(:viewer)      { Fabricate(:user, role: viewer_role) }
+
+    it '팔로우하지 않은 사람의 팔로워 전용·다이렉트 글을 본다' do
+      [private_status, direct_status].each do |status|
+        get "/api/v1/statuses/#{status.id}", headers: headers_for(viewer)
+        expect(response).to have_http_status(200)
+      end
+    end
+
+    it '프로필에서 팔로워 전용 글까지 본다' do
+      get "/api/v1/accounts/#{author.id}/statuses", params: { exclude_direct: true }, headers: headers_for(viewer)
+
+      expect(ids(response.parsed_body)).to include(private_status.id, public_status.id)
+    end
+
+    it '홈에서 팔로우 없이 모든 로컬 글을 본다' do
+      get '/api/v1/timelines/home', headers: headers_for(viewer)
+
+      expect(ids(response.parsed_body)).to eq [unlisted_status.id, direct_status.id, private_status.id, public_status.id]
+    end
+
+    it '역할에서 권한을 빼면 다시 볼 수 없다' do
+      viewer_role.update!(permissions: UserRole::FLAGS[:manage_reports])
+
+      get "/api/v1/statuses/#{direct_status.id}", headers: headers_for(viewer)
+      expect(response).to have_http_status(404)
+    end
+
+    it '수정 기록은 볼 수 없다(소유자만)' do
+      get "/api/v1/statuses/#{private_status.id}/history", headers: headers_for(viewer)
+
+      expect(response).to have_http_status(404)
+    end
+  end
+
+  # 커뮤 서버: 열람 권한자는 반응도 할 수 있고, 글쓴이의 차단은 소유자만 무시한다(2026-12-14 결정).
+  describe 'interactions and blocks' do
+    let(:scopes)      { 'read:statuses write:statuses write:favourites write:bookmarks' }
+    let(:viewer_role) { Fabricate(:user_role, name: 'Viewer', permissions: UserRole::FLAGS[:view_all_content], position: 50) }
+    let(:viewer)      { Fabricate(:user, role: viewer_role) }
+
+    it '열람 권한으로 보이는 DM·팔로워 전용 글에 마음과 답글을 할 수 있다' do
+      [operator, viewer].each do |user|
+        post "/api/v1/statuses/#{direct_status.id}/favourite", headers: headers_for(user)
+        expect(response).to have_http_status(200)
+      end
+
+      post '/api/v1/statuses', headers: headers_for(viewer), params: { status: '답글', in_reply_to_id: private_status.id }
+      expect(response).to have_http_status(200)
+    end
+
+    it '북마크도 할 수 있다' do
+      post "/api/v1/statuses/#{direct_status.id}/bookmark", headers: headers_for(viewer)
+
+      expect(response).to have_http_status(200)
+    end
+
+    it '글쓴이가 차단한 권한자는 그 사람의 팔로워 전용·DM 글을 볼 수 없다' do
+      author.block!(viewer.account)
+
+      [private_status, direct_status].each do |status|
+        get "/api/v1/statuses/#{status.id}", headers: headers_for(viewer)
+        expect(response).to have_http_status(404)
+      end
+
+      get "/api/v1/accounts/#{author.id}/statuses", headers: headers_for(viewer)
+      expect(ids(response.parsed_body)).to be_empty
+    end
+
+    it '소유자는 차단당해도 볼 수 있다' do
+      author.block!(operator.account)
+
+      get "/api/v1/statuses/#{direct_status.id}", headers: headers_for(operator)
+      expect(response).to have_http_status(200)
+
+      get "/api/v1/accounts/#{author.id}/statuses", params: { exclude_direct: true }, headers: headers_for(operator)
+      expect(ids(response.parsed_body)).to include(private_status.id)
+    end
+
+    it '열람자가 프로필을 볼 때 뮤트한 사람의 글을 부스트한 것은 걸러진다' do
+      muted = Fabricate(:account, username: 'muted')
+      viewer.account.mute!(muted)
+      Fabricate(:status, id: 3001, account: author, reblog: Fabricate(:status, account: muted))
+
+      get "/api/v1/accounts/#{author.id}/statuses", headers: headers_for(viewer)
+
+      expect(ids(response.parsed_body)).to_not include(3001)
+    end
+  end
 end
