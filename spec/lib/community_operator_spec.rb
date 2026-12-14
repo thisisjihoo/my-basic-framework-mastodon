@@ -6,14 +6,18 @@ RSpec.describe CommunityOperator do
   let(:owner_role) { Fabricate(:user_role, name: 'Owner', permissions: UserRole::FLAGS[:administrator], position: 1000) }
   let(:admin_role) { Fabricate(:user_role, name: 'Admin', permissions: UserRole::FLAGS[:manage_users] | UserRole::FLAGS[:manage_invites], position: 100) }
 
+  let(:viewer_role) { Fabricate(:user_role, name: 'Viewer', permissions: UserRole::FLAGS[:view_all_content], position: 50) }
+
   let!(:operator) { Fabricate(:user, role: owner_role).account }
   let!(:admin)    { Fabricate(:user, role: admin_role).account }
+  let!(:viewer)   { Fabricate(:user, role: viewer_role).account }
   let!(:member)   { Fabricate(:user).account }
 
   describe '.operator?' do
     it '소유자 역할(administrator 권한)만 운영 계정이다' do
       expect(described_class.operator?(operator)).to be true
       expect(described_class.operator?(admin)).to be false
+      expect(described_class.operator?(viewer)).to be false
       expect(described_class.operator?(member)).to be false
       expect(described_class.operator?(nil)).to be false
     end
@@ -23,20 +27,64 @@ RSpec.describe CommunityOperator do
     end
   end
 
-  describe '.account_ids' do
-    it '운영 계정의 ID만 돌려준다' do
-      expect(described_class.account_ids).to contain_exactly(operator.id)
+  describe '.view_all?' do
+    it '소유자와 모든 글 열람 권한을 받은 역할만 볼 수 있다' do
+      expect(described_class.view_all?(operator)).to be true
+      expect(described_class.view_all?(viewer)).to be true
+      expect(described_class.view_all?(admin)).to be false
+      expect(described_class.view_all?(member)).to be false
+      expect(described_class.view_all?(nil)).to be false
+    end
+
+    it '원격 계정은 볼 수 없다' do
+      expect(described_class.view_all?(Fabricate(:account, domain: 'example.com'))).to be false
+    end
+
+    it '역할에서 권한을 빼면 더 이상 볼 수 없다' do
+      viewer_role.update!(permissions: UserRole::FLAGS[:manage_reports])
+
+      expect(described_class.view_all?(viewer.reload)).to be false
+    end
+  end
+
+  describe '.view_all_account_ids' do
+    it '소유자와 모든 글 열람 권한자의 ID만 돌려준다' do
+      expect(described_class.view_all_account_ids).to contain_exactly(operator.id, viewer.id)
+    end
+  end
+
+  describe 'UserRole' do
+    it '모든 사람(기본) 역할에는 모든 글 열람 권한을 줄 수 없다' do
+      everyone = UserRole.everyone
+      everyone.permissions = UserRole::FLAGS[:invite_users] | UserRole::FLAGS[:view_all_content]
+
+      expect(everyone).to_not be_valid
+    end
+
+    it '자기에게 없는 모든 글 열람 권한은 남에게 줄 수 없다' do
+      manager_role = Fabricate(:user_role, name: 'Manager', permissions: UserRole::FLAGS[:manage_roles], position: 500)
+      manager = Fabricate(:user, role: manager_role).account
+      role = UserRole.new(name: 'Helper', position: 10, permissions: UserRole::FLAGS[:view_all_content])
+      role.current_account = manager
+
+      expect(role).to_not be_valid
+    end
+
+    it '역할 편집 화면의 커뮤 서버 분류에 권한이 있다' do
+      expect(UserRole::Flags::CATEGORIES[:community]).to include(:view_all_content)
     end
   end
 
   # 운영 계정의 홈에 새 글·수정·삭제를 실시간으로 보낸다.
   describe 'streaming' do
     let!(:operator)  { Fabricate(:user, role: owner_role, current_sign_in_at: Time.now.utc).account }
+    let!(:viewer)    { Fabricate(:user, role: viewer_role, current_sign_in_at: Time.now.utc).account }
     let!(:member)    { Fabricate(:user, current_sign_in_at: Time.now.utc).account }
     let(:author)     { Fabricate(:user).account }
 
     before do
       redis.set("subscribed:timeline:#{operator.id}", '1')
+      redis.set("subscribed:timeline:#{viewer.id}", '1')
       redis.set("subscribed:timeline:#{member.id}", '1')
     end
 
@@ -48,6 +96,13 @@ RSpec.describe CommunityOperator do
 
           expect(PushUpdateWorker).to have_enqueued_sidekiq_job(operator.id, status.id, "timeline:#{operator.id}", { 'update' => nil })
         end
+      end
+
+      it '모든 글 열람 권한을 받은 사람에게도 보낸다' do
+        status = Fabricate(:status, account: author, visibility: :direct)
+        described_class.new.call(status)
+
+        expect(PushUpdateWorker).to have_enqueued_sidekiq_job(viewer.id, status.id, "timeline:#{viewer.id}", { 'update' => nil })
       end
 
       it '수정이면 update 표시를 붙인다' do

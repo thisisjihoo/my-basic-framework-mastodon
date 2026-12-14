@@ -99,10 +99,10 @@ class FanOutOnWriteService < BaseService
     end
   end
 
-  # 커뮤 서버: 운영 계정의 홈은 모든 로컬 글을 데이터베이스에서 읽는다(HomeFeed#get).
+  # 커뮤 서버: 모든 글 열람 권한자의 홈은 모든 로컬 글을 데이터베이스에서 읽는다(HomeFeed#get).
   # 여기서는 실시간 반영만 한다. 팔로워로도 받으면 같은 글이 두 번 오지만 화면에서 하나로 합친다.
   def deliver_to_operators!
-    operator_ids = CommunityOperator.account_ids - [@account.id]
+    operator_ids = CommunityOperator.view_all_account_ids - [@account.id]
     return if operator_ids.empty?
 
     Account.where(id: operator_ids).find_each do |operator|

@@ -36,8 +36,8 @@ class AccountStatusesFilter
 
     if anonymous?
       account.statuses.distributable_visibility
-    elsif author? || operator?
-      # 커뮤 서버: 운영 계정은 작성자 본인과 같은 범위(모든 공개 범위)를 본다.
+    elsif author? || view_all?
+      # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 작성자 본인과 같은 범위(모든 공개 범위)를 본다.
       exclude_direct? ? account.statuses.where(visibility: %i(public unlisted private)) : account.statuses.all # NOTE: #merge! does not work without the #all
     elsif blocked?
       Status.none
@@ -141,8 +141,8 @@ class AccountStatusesFilter
     truthy_param?(:only_media)
   end
 
-  def operator?
-    CommunityOperator.operator?(current_account)
+  def view_all?
+    CommunityOperator.view_all?(current_account)
   end
 
   def exclude_direct?

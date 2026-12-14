@@ -173,4 +173,42 @@ RSpec.describe 'Operator view' do
       expect(response.parsed_body).to be_empty
     end
   end
+
+  # 커뮤 서버: 소유자가 역할에 view_all_content 권한을 주면 그 역할의 사람도 똑같이 본다.
+  describe 'delegated view_all_content role' do
+    let(:viewer_role) { Fabricate(:user_role, name: 'Viewer', permissions: UserRole::FLAGS[:view_all_content], position: 50) }
+    let(:viewer)      { Fabricate(:user, role: viewer_role) }
+
+    it '팔로우하지 않은 사람의 팔로워 전용·다이렉트 글을 본다' do
+      [private_status, direct_status].each do |status|
+        get "/api/v1/statuses/#{status.id}", headers: headers_for(viewer)
+        expect(response).to have_http_status(200)
+      end
+    end
+
+    it '프로필에서 팔로워 전용 글까지 본다' do
+      get "/api/v1/accounts/#{author.id}/statuses", params: { exclude_direct: true }, headers: headers_for(viewer)
+
+      expect(ids(response.parsed_body)).to include(private_status.id, public_status.id)
+    end
+
+    it '홈에서 팔로우 없이 모든 로컬 글을 본다' do
+      get '/api/v1/timelines/home', headers: headers_for(viewer)
+
+      expect(ids(response.parsed_body)).to eq [unlisted_status.id, direct_status.id, private_status.id, public_status.id]
+    end
+
+    it '역할에서 권한을 빼면 다시 볼 수 없다' do
+      viewer_role.update!(permissions: UserRole::FLAGS[:manage_reports])
+
+      get "/api/v1/statuses/#{direct_status.id}", headers: headers_for(viewer)
+      expect(response).to have_http_status(404)
+    end
+
+    it '수정 기록은 볼 수 없다(소유자만)' do
+      get "/api/v1/statuses/#{private_status.id}/history", headers: headers_for(viewer)
+
+      expect(response).to have_http_status(404)
+    end
+  end
 end

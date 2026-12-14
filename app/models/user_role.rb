@@ -41,6 +41,10 @@ class UserRole < ApplicationRecord
     view_feeds: (1 << 20),
     invite_bypass_approval: (1 << 21),
     manage_email_subscriptions: (1 << 22),
+    # 커뮤 서버 전용 권한. 공식 마스토돈이 앞으로 늘릴 비트와 겹치지 않게 높은 자리를 쓴다.
+    # 웹 화면(JS)의 비트 연산은 32비트까지라 30번째 자리 이하로 둔다.
+    # 팔로우 없이 모든 글·DM·채팅을 보기 전용으로 본다(소유자는 administrator로 항상 가짐).
+    view_all_content: (1 << 30),
   }.freeze
 
   EVERYONE_ROLE_ID = -99
@@ -92,6 +96,10 @@ class UserRole < ApplicationRecord
 
       devops: %i(
         view_devops
+      ).freeze,
+
+      community: %i(
+        view_all_content
       ).freeze,
 
       special: %i(
