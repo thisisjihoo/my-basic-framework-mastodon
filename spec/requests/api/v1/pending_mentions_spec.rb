@@ -36,6 +36,16 @@ RSpec.describe 'Pending mentions' do
       expect(response.parsed_body.pluck(:id)).to eq [newer.id.to_s, older.id.to_s]
     end
 
+    it 'excludes statuses by suspended accounts' do
+      kept = mention_me(alice)
+      mention_me(bob)
+      bob.suspend!
+
+      subject
+
+      expect(response.parsed_body.pluck(:id)).to eq [kept.id.to_s]
+    end
+
     it 'excludes statuses I favourited or replied to' do
       pending_one = mention_me(alice)
       favourited = mention_me(alice)

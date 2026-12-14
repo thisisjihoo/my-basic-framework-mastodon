@@ -26,7 +26,9 @@ module TextEffects
   ].freeze
 
   CODE_REGEX  = /`([^`\n]+)`/
-  QUOTE_REGEX = /\A&gt; ?/
+  # 꺾쇠 뒤에 공백이 있어야 인용이다. ">_<", ">.<" 같은 이모티콘은 그대로 둔다.
+  QUOTE_REGEX = /\A&gt; /
+  EFFECT_TAG_REGEX = %r{<(/?)(strong|u|del|em)>}
 
   def placeholder(index)
     "\u0000#{index}\u0000"
@@ -45,10 +47,29 @@ module TextEffects
     end
 
     INLINE_RULES.each do |regex, tag|
-      html = html.gsub(regex) { "<#{tag}>#{Regexp.last_match(1)}</#{tag}>" }
+      html = html.gsub(regex) do |match|
+        inner = Regexp.last_match(1)
+        # 앞 규칙이 만든 태그와 엇갈리면(예: "**a *b** c*") 효과를 넣지 않고 글자 그대로 둔다.
+        balanced_tags?(inner) ? "<#{tag}>#{inner}</#{tag}>" : match
+      end
     end
 
     restore(html, placeholders)
+  end
+
+  # 효과 태그가 안에서 모두 짝을 이루는지
+  def balanced_tags?(html)
+    stack = []
+
+    html.scan(EFFECT_TAG_REGEX) do |closing, tag|
+      if closing.empty?
+        stack.push(tag)
+      elsif stack.pop != tag
+        return false
+      end
+    end
+
+    stack.empty?
   end
 
   def quote_lines?(html)
