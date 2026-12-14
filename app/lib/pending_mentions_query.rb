@@ -2,7 +2,7 @@
 
 # 커뮤 서버: 답장할 멘션.
 # 나를 멘션한 글 중 아직 반응하지 않은 글(내가 마음을 누르지도, 답글을 달지도 않은 글)을 고른다.
-# 내 글, 조용한(silent) 멘션, 지운 글, 차단·뮤트한 계정의 글은 뺀다.
+# 내 글, 조용한(silent) 멘션, 지운 글, 차단·뮤트한 계정의 글, 정지·삭제 요청된 계정의 글은 뺀다.
 class PendingMentionsQuery
   def initialize(account)
     @account = account
@@ -13,6 +13,7 @@ class PendingMentionsQuery
     Status
       .where(id: mentioned_status_ids)
       .where.not(account_id: excluded_account_ids)
+      .where(account_id: Account.without_suspended.select(:id))
       .where.not(id: favourited_status_ids)
       .where.not(id: replied_status_ids)
   end

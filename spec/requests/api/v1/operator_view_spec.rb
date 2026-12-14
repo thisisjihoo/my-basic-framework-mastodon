@@ -112,6 +112,33 @@ RSpec.describe 'Operator view' do
       expect(ids(response.parsed_body)).to eq [unlisted_status.id, private_status.id, public_status.id]
     end
 
+    it '퍼블릭 탭은 최근 글이 모두 답글이어도 더 오래된 멘션 없는 글까지 넘길 수 있다' do
+      stub_const('HomeFeed::UNMENTIONED_BATCH_SIZE', 1)
+      stub_const('HomeFeed::UNMENTIONED_MAX_BATCHES', 1)
+      3.times { |i| Fabricate(:status, id: 1100 + i, account: friend, thread: public_status, text: '답글') }
+
+      get '/api/v1/timelines/home', headers: headers_for(operator), params: { exclude_mentions: true, limit: 1 }
+
+      expect(ids(response.parsed_body)).to eq [unlisted_status.id]
+    end
+
+    it '정지된 계정의 글과 그 글의 부스트는 뺀다' do
+      Fabricate(:status, id: 1200, account: friend, reblog: public_status)
+      author.suspend!
+
+      get '/api/v1/timelines/home', headers: headers_for(operator)
+
+      expect(ids(response.parsed_body)).to eq [mention_reply.id]
+    end
+
+    it '누군가를 뮤트해도 다른 사람의 일반 글은 그대로 보인다' do
+      operator.account.mute!(Fabricate(:account, username: 'stranger'))
+
+      get '/api/v1/timelines/home', headers: headers_for(operator)
+
+      expect(ids(response.parsed_body)).to eq [mention_reply.id, unlisted_status.id, direct_status.id, private_status.id, public_status.id]
+    end
+
     it '차단·뮤트한 계정의 글은 뺀다' do
       operator.account.mute!(friend)
       operator.account.block!(author)
@@ -196,6 +223,16 @@ RSpec.describe 'Operator view' do
       get '/api/v1/timelines/home', headers: headers_for(viewer)
 
       expect(ids(response.parsed_body)).to eq [unlisted_status.id, direct_status.id, private_status.id, public_status.id]
+    end
+
+    it '퍼블릭 탭도 최근 글이 모두 답글이어도 오래된 멘션 없는 글까지 넘길 수 있다' do
+      stub_const('HomeFeed::UNMENTIONED_BATCH_SIZE', 1)
+      stub_const('HomeFeed::UNMENTIONED_MAX_BATCHES', 1)
+      3.times { |i| Fabricate(:status, id: 1300 + i, account: friend, thread: public_status, text: '답글') }
+
+      get '/api/v1/timelines/home', headers: headers_for(viewer), params: { exclude_mentions: true, limit: 1 }
+
+      expect(ids(response.parsed_body)).to eq [unlisted_status.id]
     end
 
     it '역할에서 권한을 빼면 다시 볼 수 없다' do

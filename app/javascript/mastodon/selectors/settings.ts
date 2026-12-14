@@ -16,7 +16,7 @@ export const selectSettingsNotificationsShows = createSelector(
   (shows) => shows.toJS() as Record<string, boolean>,
 );
 
-// 커뮤 서버: 전체 탭은 마음·답글만 보인다(mastodon/community/notifications).
+// 커뮤 서버: 전체 탭은 SHOWN_NOTIFICATION_TYPES 중 톱니바퀴에서 켠 종류만 보인다(mastodon/community/notifications).
 export const selectSettingsNotificationsExcludedTypes = createSelector(
   [selectSettingsNotificationsShows],
   (shows) => excludedTypesForAll(shows),

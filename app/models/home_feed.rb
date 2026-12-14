@@ -9,7 +9,7 @@ class HomeFeed < Feed
   # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
   # Redis 피드는 팔로우한 사람의 글만 받으므로 데이터베이스에서 직접 읽는다.
   def get(limit, max_id = nil, since_id = nil, min_id = nil)
-    return super unless CommunityOperator.view_all?(@account)
+    return super unless reads_from_database?
 
     from_database(limit.to_i, max_id, since_id, min_id)
   end
@@ -28,7 +28,9 @@ class HomeFeed < Feed
   # 걸러진 만큼 피드를 더 읽어 limit을 채운다.
   # 결과는 #get과 같이 최신순이다.
   def get_without_mentions(limit, max_id = nil, since_id = nil, min_id = nil)
-    limit   = limit.to_i
+    limit = limit.to_i
+    return from_database(limit, max_id, since_id, min_id, scope: operator_unmentioned_scope) if reads_from_database?
+
     forward = min_id.present?
     found   = []
 
@@ -56,15 +58,31 @@ class HomeFeed < Feed
   # FeedManager::REBLOG_FALLOFF(80)개 안에 있으면 부스트를 다시 보여 주지 않는다.
   # 환경설정 "타임라인에서 부스트 묶기"를 끈 사람은 모두 보여 준다.
   def duplicate_reblog?(status)
-    return false unless status.reblog?
-    return false if @account.user&.aggregates_reblogs? == false
+    duplicate_reblog_ids([status]).include?(status.id)
+  end
 
-    operator_scope
-      .where(id: ...status.id)
+  # 여러 글을 한 번에 검사한다. 부스트 수와 상관없이 쿼리 1번이다.
+  # 부스트마다 바로 앞 REBLOG_FALLOFF개만 보는 상관 서브쿼리라, 부스트끼리 멀리 떨어져 있어도
+  # 그 사이 글을 전부 읽지 않는다.
+  # @return [Set<Integer>] 다시 보여 주지 않을 부스트의 ID
+  def duplicate_reblog_ids(statuses)
+    reblogs = statuses.select(&:reblog?)
+    return Set.new if reblogs.empty? || @account.user&.aggregates_reblogs? == false
+
+    values = reblogs.map { |status| "(#{status.id.to_i}::bigint, #{status.reblog_of_id.to_i}::bigint)" }.join(', ')
+    window = operator_scope
+      .where('statuses.id < candidates.id')
       .reorder(id: :desc)
       .limit(FeedManager::REBLOG_FALLOFF)
-      .pluck(:id, :reblog_of_id)
-      .any? { |id, reblog_of_id| id == status.reblog_of_id || reblog_of_id == status.reblog_of_id }
+      .select(:id, :reblog_of_id)
+
+    Status.connection.select_values(<<~SQL.squish).to_set(&:to_i)
+      SELECT candidates.id FROM (VALUES #{values}) AS candidates(id, reblog_of_id)
+      WHERE EXISTS (
+        SELECT 1 FROM (#{window.to_sql}) AS recent
+        WHERE recent.id = candidates.reblog_of_id OR recent.reblog_of_id = candidates.reblog_of_id
+      )
+    SQL
   end
 
   def async_refresh
@@ -91,26 +109,51 @@ class HomeFeed < Feed
 
   private
 
-  # 모든 글 열람 권한자의 홈에 들어갈 수 있는 글: 로컬 글 전체에서 차단·뮤트한 계정의 글과
+  # 모든 글 열람 권한자(소유자 포함)의 홈은 Redis가 아니라 데이터베이스에서 읽는다(#get).
+  def reads_from_database?
+    CommunityOperator.view_all?(@account)
+  end
+
+  # 모든 글 열람 권한자의 홈에 들어갈 수 있는 글: 로컬 글 전체에서 정지된 계정의 글, 차단·뮤트한 계정의 글과
   # 그 계정의 글을 부스트한 것을 뺀다.
   def operator_scope
     excluded_ids = @account.excluded_from_timeline_account_ids
 
+    hidden_original_ids = Status.where(account_id: excluded_ids)
+      .or(Status.where.not(account_id: Account.without_suspended.select(:id)))
+      .select(:id)
+
     Status.local
+      .where(account_id: Account.without_suspended.select(:id))
       .where.not(account_id: excluded_ids)
-      .where.not(reblog_of_id: Status.where(account_id: excluded_ids).select(:id))
+      # reblog_of_id가 NULL인 일반 글이 NOT IN에서 빠지지 않도록 따로 허용한다.
+      .where('statuses.reblog_of_id IS NULL OR statuses.reblog_of_id NOT IN (:ids)', ids: hidden_original_ids)
+  end
+
+  # 퍼블릭 탭용: operator_scope에서 아무도 멘션하지 않은 글만 데이터베이스에서 바로 고른다.
+  # without_mentions와 같은 기준(부스트는 원글로 판단, 남에게 단 답글은 뺌).
+  # 홈 전체를 읽은 뒤 거르면 최근 글이 전부 답글일 때 퍼블릭 탭이 중간에 끝나므로 이렇게 한다.
+  def operator_unmentioned_scope
+    operator_scope
+      .joins('LEFT OUTER JOIN statuses AS originals ON originals.id = statuses.reblog_of_id')
+      .where('NOT EXISTS (SELECT 1 FROM mentions WHERE mentions.status_id = COALESCE(statuses.reblog_of_id, statuses.id))')
+      .where(<<~SQL.squish)
+        COALESCE(originals.in_reply_to_id, statuses.in_reply_to_id) IS NULL
+        OR COALESCE(originals.in_reply_to_account_id, statuses.in_reply_to_account_id) = COALESCE(originals.account_id, statuses.account_id)
+      SQL
   end
 
   # 겹치는 부스트를 빼고 나서도 limit을 채우도록 더 읽는다.
-  def from_database(limit, max_id, since_id, min_id)
+  def from_database(limit, max_id, since_id, min_id, scope: operator_scope)
     forward = min_id.present?
     found   = []
 
     OPERATOR_MAX_BATCHES.times do
-      batch = operator_scope.to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
+      batch = scope.to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
       break if batch.empty?
 
-      found.concat(batch.reject { |status| duplicate_reblog?(status) })
+      duplicates = duplicate_reblog_ids(batch)
+      found.concat(batch.reject { |status| duplicates.include?(status.id) })
       break if found.size >= limit || batch.size < limit
 
       if forward

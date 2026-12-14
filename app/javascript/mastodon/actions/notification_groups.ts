@@ -168,7 +168,8 @@ export const processNewNotificationForGroups = createAppAsyncThunk(
     const activeFilter = selectSettingsNotificationsQuickFilterActive(state);
     const notificationShows = selectSettingsNotificationsShows(state);
 
-    // 커뮤 서버: 마음·답글 외의 알림은 실시간으로 받아도 목록에 넣지 않는다.
+    // 커뮤 서버: 보여 주는 종류(SHOWN_NOTIFICATION_TYPES)가 아니거나 톱니바퀴에서 끈 종류는
+    // 실시간으로 받아도 목록에 넣지 않는다.
     const showInColumn = showsNotificationInColumn(
       notification.type,
       activeFilter,

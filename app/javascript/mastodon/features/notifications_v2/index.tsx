@@ -270,7 +270,7 @@ export const Notifications: React.FC<{
         multiColumn={multiColumn}
         extraButton={extraButton}
       >
-        {/* 커뮤 서버: 시안대로 마음·답글 표시만 고르는 설정 */}
+        {/* 커뮤 서버: 보여 주는 알림 종류를 하나씩 켜고 끄는 설정 */}
         <CommunityColumnSettings />
       </ColumnHeader>
 

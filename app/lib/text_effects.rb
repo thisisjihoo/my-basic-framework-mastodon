@@ -26,7 +26,10 @@ module TextEffects
   ].freeze
 
   CODE_REGEX  = /`([^`\n]+)`/
-  QUOTE_REGEX = /\A&gt; ?/
+  # 꺾쇠 뒤에 공백이 있어야 인용이다. ">_<", ">.<" 같은 이모티콘은 그대로 둔다.
+  # 꺾쇠만 있는 줄은 인용 안의 빈 줄로 본다(인용이 둘로 갈라지지 않게).
+  QUOTE_REGEX = /\A&gt;(?: |\z)/
+  EFFECT_TAG_REGEX = %r{<(/?)(strong|u|del|em)>}
 
   def placeholder(index)
     "\u0000#{index}\u0000"
@@ -45,10 +48,45 @@ module TextEffects
     end
 
     INLINE_RULES.each do |regex, tag|
-      html = html.gsub(regex) { "<#{tag}>#{Regexp.last_match(1)}</#{tag}>" }
+      html = apply_rule(html, regex, tag)
     end
 
     restore(html, placeholders)
+  end
+
+  # 앞 규칙이 만든 태그와 엇갈리면(예: "**a *b** c*") 그 짝은 효과를 넣지 않는다.
+  # 이때 여는 기호 한 글자만 글자로 넘기고 바로 다음부터 다시 찾아서,
+  # 뒤에 오는 정상적인 효과(예: "**x *y** *z*"의 *z*)는 살린다.
+  def apply_rule(html, regex, tag)
+    output   = +''
+    position = 0
+
+    while (match = regex.match(html, position))
+      if balanced_tags?(match[1])
+        output << html[position...match.begin(0)] << "<#{tag}>#{match[1]}</#{tag}>"
+        position = match.end(0)
+      else
+        output << html[position..match.begin(0)]
+        position = match.begin(0) + 1
+      end
+    end
+
+    output << html[position..]
+  end
+
+  # 효과 태그가 안에서 모두 짝을 이루는지
+  def balanced_tags?(html)
+    stack = []
+
+    html.scan(EFFECT_TAG_REGEX) do |closing, tag|
+      if closing.empty?
+        stack.push(tag)
+      elsif stack.pop != tag
+        return false
+      end
+    end
+
+    stack.empty?
   end
 
   def quote_lines?(html)

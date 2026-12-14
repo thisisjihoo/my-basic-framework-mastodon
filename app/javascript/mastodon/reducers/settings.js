@@ -7,10 +7,14 @@ import { LIST_DELETE_SUCCESS, LIST_FETCH_FAIL } from '../actions/lists';
 import { NOTIFICATIONS_FILTER_SET } from '../actions/notifications';
 import { SETTING_CHANGE, SETTING_SAVE } from '../actions/settings';
 import { STORE_HYDRATE } from '../actions/store';
+import { migrateCommunitySettings, COMMUNITY_SETTINGS_VERSION } from '../community/settings_migration';
 import { uuid } from '../uuid';
 
 const initialState = ImmutableMap({
   saved: true,
+
+  // 커뮤 서버: 저장된 설정을 우리 기본값으로 맞춘 버전(community/settings_migration.ts)
+  communitySettingsVersion: COMMUNITY_SETTINGS_VERSION,
 
   skinTone: 1,
 
@@ -132,7 +136,14 @@ const defaultColumns = fromJS([
   { id: 'NOTIFICATIONS', uuid: uuid(), params: {} },
 ]);
 
-const hydrate = (state, settings) => state.mergeDeep(settings).update('columns', (val = defaultColumns) => val);
+const hydrate = (state, settings) => {
+  // 커뮤 서버: 저장된 설정이 있으면 버전을 보고 한 번만 우리 기본값으로 맞춘다.
+  // 저장된 설정에 버전이 없으면 예전에 저장된 것이므로 0으로 본다.
+  const saved = settings ? settings.update('communitySettingsVersion', (version = 0) => version) : settings;
+  const merged = state.mergeDeep(saved).update('columns', (val = defaultColumns) => val);
+
+  return settings ? migrateCommunitySettings(merged) : merged;
+};
 
 const moveColumn = (state, uuid, direction) => {
   const columns  = state.get('columns');
