@@ -60,6 +60,8 @@ class Auth::RegistrationsController < Devise::RegistrationsController
     resource.sign_up_ip             = request.remote_ip
 
     resource.build_account if resource.account.nil?
+    # 이 서버의 새 계정은 비공개(팔로우 승인제)로 시작한다. 프로필 설정에서 끌 수 있다.
+    resource.account.locked = true if resource.account.new_record?
   end
 
   def configure_sign_up_params
