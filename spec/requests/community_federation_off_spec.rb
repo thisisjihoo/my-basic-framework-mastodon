@@ -18,6 +18,14 @@ RSpec.describe 'Community federation off' do
       end
     end
 
+    it 'treats an empty variable as not set' do
+      allow(Rails.env).to receive(:test?).and_return(false)
+
+      ClimateControl.modify(LIMITED_FEDERATION_MODE: '', WHITELIST_MODE: '') do
+        expect(limited_mode_from_config).to be true
+      end
+    end
+
     it 'can still be turned off explicitly' do
       allow(Rails.env).to receive(:test?).and_return(false)
 
@@ -62,10 +70,38 @@ RSpec.describe 'Community federation off' do
           .to not_include(admin_instances_path)
           .and not_include(admin_relays_path)
           .and not_include(admin_trends_statuses_path)
+          .and not_include(admin_trends_tags_path)
       end
 
       it 'keeps other admin pages' do
         get admin_email_domain_blocks_path
+
+        expect(response).to have_http_status(200)
+      end
+    end
+
+    describe 'admin federation API' do
+      let(:user) { Fabricate(:admin_user) }
+      let(:token) { Fabricate(:accessible_access_token, resource_owner_id: user.id, scopes: 'admin:read admin:write') }
+      let(:headers) { { 'Authorization' => "Bearer #{token.token}" } }
+
+      it 'responds with 404 and does not add an allowed domain', :aggregate_failures do
+        post '/api/v1/admin/domain_allows', params: { domain: 'remote.example' }, headers: headers
+        expect(response).to have_http_status(404)
+        expect(DomainAllow.count).to eq 0
+
+        get '/api/v1/admin/domain_allows', headers: headers
+        expect(response).to have_http_status(404)
+
+        get '/api/v1/admin/domain_blocks', headers: headers
+        expect(response).to have_http_status(404)
+
+        get '/api/v1/admin/trends/tags', headers: headers
+        expect(response).to have_http_status(404)
+      end
+
+      it 'keeps other admin API endpoints' do
+        get '/api/v1/admin/accounts', headers: headers
 
         expect(response).to have_http_status(200)
       end

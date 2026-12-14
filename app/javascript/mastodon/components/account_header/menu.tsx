@@ -426,7 +426,9 @@ function getMenuItems({
     });
   }
 
-  items.push(null);
+  if (items.at(-1) !== null) {
+    items.push(null);
+  }
 
   if (relationship?.followed_by) {
     items.push({

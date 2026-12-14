@@ -13,7 +13,7 @@ class ResolveURLService < BaseService
 
     if local_url?
       process_local_url
-    elsif domain_not_allowed?(@url)
+    elsif limited_federation_mode? && domain_not_allowed?(@url)
       # 연합 제한 모드에서 허용하지 않은 서버 주소로는 접속하지 않는다.
       nil
     elsif !fetched_resource.nil?

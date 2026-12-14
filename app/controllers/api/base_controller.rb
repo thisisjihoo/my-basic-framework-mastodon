@@ -10,6 +10,7 @@ class Api::BaseController < ApplicationController
   include Api::ContentSecurityPolicy
   include Api::ErrorHandling
   include Api::Pagination
+  include CommunityFederationGuard
 
   skip_before_action :require_functional!, unless: :limited_federation_mode?
 

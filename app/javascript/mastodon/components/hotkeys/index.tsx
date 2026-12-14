@@ -152,7 +152,6 @@ const hotkeyMatcherMap = {
   goToPinned: sequence('g', 'p'),
   goToProfile: sequence('g', 'u'),
   goToBlocked: sequence('g', 'b'),
-  goToMuted: sequence('g', 'm'),
   goToRequests: sequence('g', 'r'),
   cheat: sequence(
     'up',
