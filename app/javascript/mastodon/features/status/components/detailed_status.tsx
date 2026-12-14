@@ -16,6 +16,7 @@ import { AnimatedNumber } from 'mastodon/components/animated_number';
 import { Avatar } from 'mastodon/components/avatar';
 import { ContentWarning } from 'mastodon/components/content_warning';
 import { DisplayName } from 'mastodon/components/display_name';
+import { EditedTimestamp } from 'mastodon/components/edited_timestamp';
 import { FilterWarning } from 'mastodon/components/filter_warning';
 import { FormattedDateWrapper } from 'mastodon/components/formatted_date';
 import type { StatusLike } from 'mastodon/components/hashtag_bar';
@@ -33,6 +34,7 @@ import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
 import { useIdentity } from 'mastodon/identity_context';
 import type { CollectionAttachment } from 'mastodon/models/status';
+import { isCommunityOperator } from 'mastodon/permissions';
 import { compareUrls } from 'mastodon/utils/compare_urls';
 
 import Card from './card';
@@ -81,7 +83,7 @@ export const DetailedStatus: React.FC<{
   const [showDespiteFilter, setShowDespiteFilter] = useState(false);
   const nodeRef = useRef<HTMLDivElement>(null);
 
-  const { signedIn } = useIdentity();
+  const { signedIn, permissions } = useIdentity();
 
   const handleOpenVideo = useCallback(
     (options: VideoModalOptions) => {
@@ -519,7 +521,16 @@ export const DetailedStatus: React.FC<{
             {applicationLink}
           </div>
 
-          {/* 커뮤 서버: "편집됨" 줄과 수정 기록 진입점을 보여 주지 않는다 */}
+          {/* 커뮤 서버: "편집됨" 줄(수정 기록 진입점)은 운영 계정에게만 보여 준다 */}
+          {isCommunityOperator(permissions) && status.get('edited_at') && (
+            <div className='detailed-status__meta__line'>
+              <EditedTimestamp
+                statusId={status.get('id')}
+                timestamp={status.get('edited_at')}
+              />
+            </div>
+          )}
+
           <div className='detailed-status__meta__line'>
             {reblogLink}
             {reblogLink && <>·</>}
