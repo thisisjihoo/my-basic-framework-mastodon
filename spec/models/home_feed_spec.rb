@@ -100,6 +100,47 @@ RSpec.describe HomeFeed do
     end
   end
 
+  # 커뮤 서버: 운영 홈의 부스트 중복 검사를 묶어서 한다(쿼리 수가 부스트 수와 상관없음).
+  describe '#duplicate_reblog_ids' do
+    subject { described_class.new(operator) }
+
+    let(:operator) { Fabricate(:owner_user).account }
+    let(:author)   { Fabricate(:account) }
+
+    def sql_count(&block)
+      count = 0
+      counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:sql].start_with?('SAVEPOINT', 'RELEASE') }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &block)
+      count
+    end
+
+    it '글마다 검사한 결과와 같다' do
+      originals = Array.new(3) { Fabricate(:status, account: author) }
+      boosts = Array.new(6) { |i| Fabricate(:status, account: Fabricate(:account), reblog: originals[i % 3]) }
+      old_original = Fabricate(:status, account: author)
+      stub_const('FeedManager::REBLOG_FALLOFF', 3)
+      boosts << Fabricate(:status, account: Fabricate(:account), reblog: old_original)
+
+      expected = boosts.select do |boost|
+        Status.local.where(id: ...boost.id).reorder(id: :desc).limit(3).pluck(:id, :reblog_of_id)
+          .any? { |id, reblog_of_id| id == boost.reblog_of_id || reblog_of_id == boost.reblog_of_id }
+      end
+
+      expect(subject.duplicate_reblog_ids(boosts)).to eq expected.to_set(&:id)
+    end
+
+    it '부스트가 많아도 쿼리 수가 늘지 않는다' do
+      original = Fabricate(:status, account: author)
+      few  = Array.new(2) { Fabricate(:status, account: Fabricate(:account), reblog: original) }
+      many = Array.new(10) { Fabricate(:status, account: Fabricate(:account), reblog: original) }
+
+      # 계정·차단 목록 등 처음 한 번만 읽는 값은 미리 읽어 둔다.
+      subject.duplicate_reblog_ids(few)
+
+      expect(sql_count { subject.duplicate_reblog_ids(many) }).to eq(sql_count { subject.duplicate_reblog_ids(few) })
+    end
+  end
+
   describe '#regenerating?' do
     context 'when an old-style string key is still in use' do
       it 'upgrades the key to a hash' do

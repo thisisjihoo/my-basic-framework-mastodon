@@ -26,6 +26,10 @@ RSpec.describe TextEffects do
       expect(render_effects('__a ~~~b__ c~~~')).to eq '<p><u>a ~~~b</u> c~~~</p>'
     end
 
+    it '엇갈린 표시 뒤의 정상적인 효과는 살린다' do
+      expect(render_effects('**x *y** *z*')).to eq '<p><strong>x *y</strong> <em>z</em></p>'
+    end
+
     it '물결 1·2개는 취소선이 아니다' do
       expect(render_effects('안녕~~ 잘 가~~')).to eq '<p>안녕~~ 잘 가~~</p>'
       expect(render_effects('~~두 개~~ ~한 개~')).to eq '<p>~~두 개~~ ~한 개~</p>'
@@ -93,6 +97,10 @@ RSpec.describe TextEffects do
     it '">" 뒤에 공백이 없으면 인용이 아니다(이모티콘 보호)' do
       expect(render_effects('>_< 아파')).to eq '<p>&gt;_&lt; 아파</p>'
       expect(render_effects(">.<\n> 인용")).to eq '<p>&gt;.&lt;</p><blockquote><p>인용</p></blockquote>'
+    end
+
+    it '꺾쇠만 있는 줄은 인용 안의 빈 줄이다' do
+      expect(render_effects("> a\n>\n> b")).to eq '<blockquote><p>a<br /><br />b</p></blockquote>'
     end
 
     it '줄 가운데의 ">"는 인용이 아니다' do

@@ -58,15 +58,31 @@ class HomeFeed < Feed
   # FeedManager::REBLOG_FALLOFF(80)개 안에 있으면 부스트를 다시 보여 주지 않는다.
   # 환경설정 "타임라인에서 부스트 묶기"를 끈 사람은 모두 보여 준다.
   def duplicate_reblog?(status)
-    return false unless status.reblog?
-    return false if @account.user&.aggregates_reblogs? == false
+    duplicate_reblog_ids([status]).include?(status.id)
+  end
 
-    operator_scope
-      .where(id: ...status.id)
+  # 여러 글을 한 번에 검사한다. 부스트 수와 상관없이 쿼리 1번이다.
+  # 부스트마다 바로 앞 REBLOG_FALLOFF개만 보는 상관 서브쿼리라, 부스트끼리 멀리 떨어져 있어도
+  # 그 사이 글을 전부 읽지 않는다.
+  # @return [Set<Integer>] 다시 보여 주지 않을 부스트의 ID
+  def duplicate_reblog_ids(statuses)
+    reblogs = statuses.select(&:reblog?)
+    return Set.new if reblogs.empty? || @account.user&.aggregates_reblogs? == false
+
+    values = reblogs.map { |status| "(#{status.id.to_i}::bigint, #{status.reblog_of_id.to_i}::bigint)" }.join(', ')
+    window = operator_scope
+      .where('statuses.id < candidates.id')
       .reorder(id: :desc)
       .limit(FeedManager::REBLOG_FALLOFF)
-      .pluck(:id, :reblog_of_id)
-      .any? { |id, reblog_of_id| id == status.reblog_of_id || reblog_of_id == status.reblog_of_id }
+      .select(:id, :reblog_of_id)
+
+    Status.connection.select_values(<<~SQL.squish).to_set(&:to_i)
+      SELECT candidates.id FROM (VALUES #{values}) AS candidates(id, reblog_of_id)
+      WHERE EXISTS (
+        SELECT 1 FROM (#{window.to_sql}) AS recent
+        WHERE recent.id = candidates.reblog_of_id OR recent.reblog_of_id = candidates.reblog_of_id
+      )
+    SQL
   end
 
   def async_refresh
@@ -136,7 +152,8 @@ class HomeFeed < Feed
       batch = scope.to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
       break if batch.empty?
 
-      found.concat(batch.reject { |status| duplicate_reblog?(status) })
+      duplicates = duplicate_reblog_ids(batch)
+      found.concat(batch.reject { |status| duplicates.include?(status.id) })
       break if found.size >= limit || batch.size < limit
 
       if forward
