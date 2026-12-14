@@ -3,6 +3,7 @@
 class ResolveURLService < BaseService
   include JsonLdHelper
   include Authorization
+  include DomainControlHelper
 
   USERNAME_STATUS_RE = %r{/@(?<username>#{Account::USERNAME_RE})/(statuses/)?(?<status_id>[0-9a-zA-Z]+)\Z}
 
@@ -12,6 +13,9 @@ class ResolveURLService < BaseService
 
     if local_url?
       process_local_url
+    elsif domain_not_allowed?(@url)
+      # 연합 제한 모드에서 허용하지 않은 서버 주소로는 접속하지 않는다.
+      nil
     elsif !fetched_resource.nil?
       process_url
     else
