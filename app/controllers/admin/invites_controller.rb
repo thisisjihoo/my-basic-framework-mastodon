@@ -6,7 +6,7 @@ module Admin
       authorize :invite, :index?
 
       @invites = filtered_invites.includes(user: :account).page(params[:page])
-      @invite  = Invite.new
+      @invite  = Invite.new(Invite::COMMUNITY_FORM_DEFAULTS)
     end
 
     def create

@@ -26,6 +26,10 @@ class Invite < ApplicationRecord
   MAX_USES_COUNTS = [1, 5, 10, 25, 50, 100].freeze
   VALID_CODE_CHARACTERS = (ELIGIBLE_CODE_CHARACTERS - HOMOGLYPHS).freeze
 
+  # 커뮤 서버: 초대 링크 만들기 화면의 기본 선택값. 링크가 새도 피해가 작도록
+  # 사용 1회, 1일 뒤 만료로 둔다(화면에서 다른 값으로 바꿀 수 있다).
+  COMMUNITY_FORM_DEFAULTS = { max_uses: 1, expires_in: 1.day.to_i }.freeze
+
   belongs_to :user, inverse_of: :invites
   has_many :users, inverse_of: :invite, dependent: nil
 
