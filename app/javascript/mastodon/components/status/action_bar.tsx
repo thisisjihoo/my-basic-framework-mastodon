@@ -3,11 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
-import {
-  muteAccount,
-  unblockAccount,
-  unmuteAccount,
-} from '@/mastodon/actions/accounts';
+import { unblockAccount, unmuteAccount } from '@/mastodon/actions/accounts';
 import { initBlockModal } from '@/mastodon/actions/blocks';
 import { directCompose, mentionCompose } from '@/mastodon/actions/compose';
 import {
@@ -70,7 +66,6 @@ const messages = defineMessages({
   edit: { id: 'status.edit', defaultMessage: 'Edit' },
   direct: { id: 'status.direct', defaultMessage: 'Privately mention @{name}' },
   mention: { id: 'status.mention', defaultMessage: 'Mention @{name}' },
-  mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
   block: { id: 'account.block', defaultMessage: 'Block @{name}' },
   reply: { id: 'status.reply', defaultMessage: 'Reply' },
   share: { id: 'status.share', defaultMessage: 'Share' },
@@ -495,20 +490,17 @@ function getMenuItems({
     });
   }
 
-  const isMuted = !!relationship?.get('muting');
-  menu.push({
-    text: intl.formatMessage(isMuted ? messages.unmute : messages.mute, {
-      name: account.username,
-    }),
-    action: () => {
-      if (isMuted) {
+  // 이 서버에는 계정 뮤트가 없다(차단만 둔다). 예전에 뮤트한 계정만 풀 수 있게 남긴다.
+  if (relationship?.get('muting')) {
+    menu.push({
+      text: intl.formatMessage(messages.unmute, {
+        name: account.username,
+      }),
+      action: () => {
         dispatch(unmuteAccount(account.id));
-      } else {
-        dispatch(muteAccount(account.id));
-      }
-    },
-    dangerous: !isMuted,
-  });
+      },
+    });
+  }
 
   const isBlocking = !!relationship?.blocking;
   menu.push({

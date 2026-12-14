@@ -19,7 +19,6 @@ import {
   unblockDomain,
 } from '@/mastodon/actions/domain_blocks';
 import { openModal } from '@/mastodon/actions/modal';
-import { initMuteModal } from '@/mastodon/actions/mutes';
 import { initReport } from '@/mastodon/actions/reports';
 import {
   canAccountBeAdded,
@@ -187,7 +186,6 @@ const redesignMessages = defineMessages({
     id: 'account.menu.direct',
     defaultMessage: 'Privately mention',
   },
-  mute: { id: 'account.menu.mute', defaultMessage: 'Mute account' },
   unmute: {
     id: 'account.menu.unmute',
     defaultMessage: 'Unmute account',
@@ -418,21 +416,17 @@ function getMenuItems({
     );
   }
 
-  items.push(
-    {
-      text: intl.formatMessage(
-        relationship?.muting ? redesignMessages.unmute : redesignMessages.mute,
-      ),
+  // 이 서버에는 계정 뮤트가 없다(차단만 둔다). 예전에 뮤트한 계정만 풀 수 있게 남긴다.
+  if (relationship?.muting) {
+    items.push({
+      text: intl.formatMessage(redesignMessages.unmute),
       action: () => {
-        if (relationship?.muting) {
-          dispatch(unmuteAccount(account.id));
-        } else {
-          dispatch(initMuteModal(account));
-        }
+        dispatch(unmuteAccount(account.id));
       },
-    },
-    null,
-  );
+    });
+  }
+
+  items.push(null);
 
   if (relationship?.followed_by) {
     items.push({

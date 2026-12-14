@@ -597,10 +597,6 @@ class UI extends PureComponent {
     this.props.history.push('/blocks');
   };
 
-  handleHotkeyGoToMuted = () => {
-    this.props.history.push('/mutes');
-  };
-
   handleHotkeyGoToRequests = () => {
     this.props.history.push('/follow_requests');
   };
@@ -632,7 +628,6 @@ class UI extends PureComponent {
       goToPinned: this.handleHotkeyGoToPinned,
       goToProfile: this.handleHotkeyGoToProfile,
       goToBlocked: this.handleHotkeyGoToBlocked,
-      goToMuted: this.handleHotkeyGoToMuted,
       goToRequests: this.handleHotkeyGoToRequests,
       cheat: this.handleDonate,
     };
