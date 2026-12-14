@@ -6,6 +6,14 @@ class HomeFeed < Feed
     super(:home, account.id)
   end
 
+  # 커뮤 서버: 운영 계정은 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
+  # Redis 피드는 팔로우한 사람의 글만 받으므로 데이터베이스에서 직접 읽는다.
+  def get(limit, max_id = nil, since_id = nil, min_id = nil)
+    return super unless CommunityOperator.operator?(@account)
+
+    from_database(limit.to_i, max_id, since_id, min_id)
+  end
+
   # 커뮤 서버: 퍼블릭 탭에 쓰는 한 번에 읽는 개수와 최대 반복 횟수.
   # 홈 피드는 Redis에 최대 FeedManager::MAX_ITEMS(800)개까지 있으므로 끝까지 훑을 수 있다.
   UNMENTIONED_BATCH_SIZE = 40
@@ -64,6 +72,12 @@ class HomeFeed < Feed
   end
 
   private
+
+  def from_database(limit, max_id, since_id, min_id)
+    Status.local
+      .where.not(account_id: @account.excluded_from_timeline_account_ids)
+      .to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
+  end
 
   def without_mentions(statuses)
     originals = statuses.map { |status| status.reblog || status }

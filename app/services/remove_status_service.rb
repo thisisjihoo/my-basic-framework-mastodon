@@ -26,6 +26,7 @@ class RemoveStatusService < BaseService
 
       remove_from_self if @account.local?
       remove_from_followers
+      remove_from_operators if @account.local?
       remove_from_lists
 
       # There is no reason to send out Undo activities when the
@@ -72,6 +73,15 @@ class RemoveStatusService < BaseService
   def remove_from_lists
     @account.lists_for_local_distribution.select(:id, :account_id).includes(account: :user).reorder(nil).find_each do |list|
       FeedManager.instance.unpush_from_list(list, @status)
+    end
+  end
+
+  # 커뮤 서버: 운영 계정의 홈은 모든 글을 보여 주므로, 팔로우 여부와 상관없이 삭제를 알린다.
+  def remove_from_operators
+    return if skip_streaming?
+
+    CommunityOperator.account_ids.each do |account_id|
+      redis.publish("timeline:#{account_id}", @payload) unless account_id == @account.id
     end
   end
 
