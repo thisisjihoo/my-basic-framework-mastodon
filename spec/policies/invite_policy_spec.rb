@@ -17,13 +17,21 @@ RSpec.describe InvitePolicy do
   end
 
   permissions :create? do
-    context 'with privilege' do
+    # 커뮤 서버: 초대 링크는 운영 계정(소유자 역할)만 만든다.
+    context 'when operator' do
+      it 'permits' do
+        expect(subject).to permit(Fabricate(:owner_user).account, Invite)
+      end
+    end
+
+    context 'with privilege but not operator' do
       before do
         UserRole.everyone.update(permissions: UserRole::FLAGS[:invite_users])
       end
 
-      it 'permits' do
-        expect(subject).to permit(john, Invite)
+      it 'denies' do
+        expect(subject).to_not permit(john, Invite)
+        expect(subject).to_not permit(admin, Invite)
       end
     end
 
