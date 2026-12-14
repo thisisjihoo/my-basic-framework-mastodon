@@ -134,6 +134,10 @@ export function BookmarkedStatuses () {
   return import('../../bookmarked_statuses');
 }
 
+export function PendingMentions () {
+  return import('../../pending_mentions');
+}
+
 export function Blocks () {
   return import('../../blocks');
 }

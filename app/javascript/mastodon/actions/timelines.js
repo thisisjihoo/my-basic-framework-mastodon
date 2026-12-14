@@ -157,6 +157,9 @@ export const expandHomeTimeline            = ({ maxId } = {}) => expandTimeline(
 // 커뮤 서버: 퍼블릭 탭. 홈 피드 중 아무도 멘션하지 않은 글만 받는다.
 export const HOME_PUBLIC_TIMELINE_ID       = 'home_public';
 export const expandHomePublicTimeline      = ({ maxId } = {}) => expandTimeline(HOME_PUBLIC_TIMELINE_ID, '/api/v1/timelines/home', { max_id: maxId, exclude_mentions: true });
+// 답장할 멘션: 나에게 온 멘션 중 아직 답글도 마음도 남기지 않은 글
+export const PENDING_MENTIONS_TIMELINE_ID  = 'pending_mentions';
+export const expandPendingMentionsTimeline = ({ maxId } = {}) => expandTimeline(PENDING_MENTIONS_TIMELINE_ID, '/api/v1/pending_mentions', { max_id: maxId });
 export const expandPublicTimeline          = ({ maxId, onlyMedia, onlyRemote } = {}) => expandTimeline(`public${onlyRemote ? ':remote' : ''}${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { remote: !!onlyRemote, max_id: maxId, only_media: !!onlyMedia });
 export const expandCommunityTimeline       = ({ maxId, onlyMedia } = {}) => expandTimeline(`community${onlyMedia ? ':media' : ''}`, '/api/v1/timelines/public', { local: true, max_id: maxId, only_media: !!onlyMedia });
 export const expandAccountTimeline         = (accountId, { maxId, withReplies, tagged } = {}) => expandTimeline(`account:${accountId}${withReplies ? ':with_replies' : ''}${tagged ? `:${tagged}` : ''}`, `/api/v1/accounts/${accountId}/statuses`, { exclude_replies: !withReplies, exclude_reblogs: withReplies, tagged, max_id: maxId });
