@@ -11,7 +11,7 @@ class InvitesController < ApplicationController
     authorize :invite, :create?
 
     @invites = invites
-    @invite  = Invite.new
+    @invite  = Invite.new(Invite::COMMUNITY_FORM_DEFAULTS)
   end
 
   def create

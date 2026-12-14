@@ -55,6 +55,7 @@ class User < ApplicationRecord
   include Redisable
   include User::Activity
   include User::Confirmation
+  include User::CommunityInviteConfirmation
   include User::HasSettings
   include User::LdapAuthenticable
   include User::Omniauthable
