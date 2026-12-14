@@ -1,0 +1,188 @@
+// 이 서버 화면 배치(시안: docs/design/Main.dc.html)
+// 왼쪽 아이콘 메뉴 | 가운데 피드(최대 620px) | 오른쪽 검색·글쓰기 패널(1100px 이상)
+
+$community-accent: #4a99e9;
+$community-shell-width: 1120px;
+$community-main-width: 620px;
+$community-rail-width: 96px;
+$community-rail-width-narrow: 60px;
+
+.columns-area__panels.community-shell {
+  max-width: $community-shell-width;
+  margin: 0 auto;
+  gap: 0;
+  padding-inline: 0;
+  align-items: stretch;
+}
+
+.community-rail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  box-sizing: border-box;
+  flex: 0 0 $community-rail-width;
+  height: 100vh;
+  height: 100dvh;
+  padding: 8px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  // 로고 자리(비워 둠)
+  &__logo {
+    box-sizing: border-box;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 4px;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: 12px;
+  }
+
+  &__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    color: var(--color-text-primary);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+  }
+
+  &__icon {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &__item--active &__icon {
+    stroke-width: 2.8;
+  }
+
+  &__item--active &__icon--solid {
+    fill: currentColor;
+  }
+
+  &__badge {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 3px;
+    box-sizing: border-box;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: $community-accent;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  &__compose {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 26px;
+    background: $community-accent;
+    color: #fff;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, $community-accent 85%, #000);
+    }
+
+    svg {
+      width: 25px;
+      height: 25px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+}
+
+.columns-area__panels.community-shell .community-shell__main {
+  flex: 0 1 $community-main-width;
+  width: auto;
+  min-width: 0;
+  max-width: $community-main-width;
+}
+
+.community-shell__panel {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  padding: 8px 8px 20px 28px;
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .compose-panel {
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    gap: 16px;
+  }
+}
+
+// 1100px 미만: 오른쪽 패널 없이 가운데 열만 가운데 정렬
+@media screen and (width < 1100px) {
+  .columns-area__panels.community-shell {
+    justify-content: center;
+  }
+}
+
+// 640px 미만: 왼쪽 메뉴만 좁게
+@media screen and (width < 640px) {
+  .community-rail {
+    flex-basis: $community-rail-width-narrow;
+  }
+
+  .community-rail__item {
+    width: 46px;
+    height: 46px;
+  }
+
+  .community-rail__compose {
+    width: 46px;
+    height: 46px;
+  }
+}

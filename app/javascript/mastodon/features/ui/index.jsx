@@ -655,7 +655,8 @@ class UI extends PureComponent {
             {children}
           </SwitchingColumnsArea>
 
-          {!minimalShell && <NavigationBar />}
+          {/* 이 서버: 로그인하면 아래 탭 대신 왼쪽 아이콘 메뉴(CommunityRail)를 쓴다. */}
+          {!minimalShell && !this.props.identity.signedIn && <NavigationBar />}
           {layout !== 'mobile' && <PictureInPicture />}
           <AlertsController />
           {!disableHoverCards && <HoverCardController />}
