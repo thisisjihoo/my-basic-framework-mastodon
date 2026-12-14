@@ -10,6 +10,7 @@ import { openModal } from '@/mastodon/actions/modal';
 import { AccountBio } from '@/mastodon/components/account_bio';
 import { Avatar } from '@/mastodon/components/avatar';
 import { Button } from '@/mastodon/components/button';
+import { Callout } from '@/mastodon/components/callout';
 import { DismissibleCallout } from '@/mastodon/components/callout/dismissible';
 import { CustomEmojiProvider } from '@/mastodon/components/emoji/context';
 import { EmojiHTML } from '@/mastodon/components/emoji/html';
@@ -203,6 +204,14 @@ export const AccountEdit: FC = () => {
       title={intl.formatMessage(messages.columnTitle)}
       to={`/@${account.acct}`}
     >
+      {/* 커뮤 서버: 시안의 환경설정 > 프로필 맨 위 안내 문구 */}
+      <Callout variant='subtle' className={classes.communityNotice}>
+        <FormattedMessage
+          id='account_edit.community_notice'
+          defaultMessage='Posts are followers-only by default. Server operators can see all posts and chats.'
+        />
+      </Callout>
+
       <header>
         <div className={classes.profileImage}>
           {headerSrc && <img src={headerSrc} alt='' />}

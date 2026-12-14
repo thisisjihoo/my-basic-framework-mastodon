@@ -109,6 +109,7 @@ class FanOutOnWriteService < BaseService
       next if operator.excluded_from_timeline_account_ids.include?(@status.account_id)
       next if @status.reblog? && operator.excluded_from_timeline_account_ids.include?(@status.reblog.account_id)
       next unless subscribed_to_streaming_api?(operator.id)
+      next if HomeFeed.new(operator).duplicate_reblog?(@status)
 
       PushUpdateWorker.perform_async(operator.id, @status.id, "timeline:#{operator.id}", { 'update' => update? })
     end

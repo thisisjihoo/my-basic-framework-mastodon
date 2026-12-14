@@ -76,6 +76,14 @@ RSpec.describe CommunityOperator do
         expect(PushUpdateWorker).to have_enqueued_sidekiq_job(operator.id, own.id, "timeline:#{operator.id}", anything).once
       end
 
+      it '원글이 바로 앞에 있는 부스트는 보내지 않는다' do
+        original = Fabricate(:status, account: author, visibility: :public)
+        boost = Fabricate(:status, account: member, reblog: original)
+        described_class.new.call(boost)
+
+        expect(PushUpdateWorker).to_not have_enqueued_sidekiq_job(operator.id, boost.id, anything, anything)
+      end
+
       it '스트리밍에 접속하지 않았으면 보내지 않는다' do
         redis.del("subscribed:timeline:#{operator.id}")
         status = Fabricate(:status, account: author, visibility: :private)

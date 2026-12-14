@@ -121,6 +121,52 @@ RSpec.describe 'Operator view' do
       expect(response.parsed_body).to be_empty
     end
 
+    context 'with boosts' do
+      let(:booster)       { Fabricate(:account, username: 'booster') }
+      let(:other_booster) { Fabricate(:account, username: 'other_booster') }
+
+      it '원글이 바로 앞 80개 안에 있으면 부스트를 다시 보여 주지 않는다(공식 홈과 같음)' do
+        Fabricate(:status, id: 2001, account: booster, reblog: public_status)
+
+        get '/api/v1/timelines/home', headers: headers_for(operator)
+
+        expect(ids(response.parsed_body)).to_not include(2001)
+        expect(ids(response.parsed_body)).to include(public_status.id)
+      end
+
+      it '같은 글의 두 번째 부스트도 보여 주지 않는다' do
+        old_original = Fabricate(:status, id: 900, account: author, visibility: :public)
+        Fabricate.times(FeedManager::REBLOG_FALLOFF, :status, account: friend, visibility: :public)
+        first_boost = Fabricate(:status, account: booster, reblog: old_original)
+        second_boost = Fabricate(:status, account: other_booster, reblog: old_original)
+
+        get '/api/v1/timelines/home', headers: headers_for(operator), params: { limit: 5 }
+
+        expect(ids(response.parsed_body)).to include(first_boost.id)
+        expect(ids(response.parsed_body)).to_not include(second_boost.id)
+        expect(response.parsed_body.size).to eq 5
+      end
+
+      it '부스트 묶기를 끈 운영 계정에게는 모두 보여 준다' do
+        operator.settings['aggregate_reblogs'] = false
+        operator.save!
+        Fabricate(:status, id: 2001, account: booster, reblog: public_status)
+
+        get '/api/v1/timelines/home', headers: headers_for(operator)
+
+        expect(ids(response.parsed_body)).to include(2001)
+      end
+
+      it '뮤트한 사람의 글을 부스트한 것은 뺀다' do
+        operator.account.mute!(author)
+        Fabricate(:status, id: 2001, account: booster, reblog: public_status)
+
+        get '/api/v1/timelines/home', headers: headers_for(operator)
+
+        expect(ids(response.parsed_body)).to_not include(2001)
+      end
+    end
+
     it '일반 계정의 홈은 그대로 팔로우한 사람의 글만 보여 준다' do
       get '/api/v1/timelines/home', headers: headers_for(member)
 

@@ -163,6 +163,7 @@
   "account_edit.bio_modal.edit_title": "Edit bio",
   "account_edit.column_button": "Done",
   "account_edit.column_title": "Edit Profile",
+  "account_edit.community_notice": "Posts are followers-only by default. Server operators can see all posts and chats.",
   "account_edit.custom_fields.add_label": "Add field",
   "account_edit.custom_fields.edit_label": "Edit field",
   "account_edit.custom_fields.placeholder": "Add your pronouns, external links, or anything else you’d like to share.",

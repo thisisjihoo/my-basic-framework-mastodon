@@ -19,6 +19,9 @@ class HomeFeed < Feed
   UNMENTIONED_BATCH_SIZE = 40
   UNMENTIONED_MAX_BATCHES = 20
 
+  # 커뮤 서버: 운영 계정 홈에서 겹치는 부스트를 빼고 limit을 채울 때 최대 반복 횟수.
+  OPERATOR_MAX_BATCHES = 20
+
   # 커뮤 서버: 홈 피드에서 아무도 멘션하지 않은 글만 돌려준다(퍼블릭 탭).
   # 다른 사람에게 단 답글은 멘션이 없어도(@를 지웠거나 멘션이 인정되지 않은 경우) 뺀다.
   # 자기 글에 이어 쓴 타래는 남긴다. 부스트는 원글로 판단한다.
@@ -49,6 +52,21 @@ class HomeFeed < Feed
     picked.reverse
   end
 
+  # 공식 홈 피드와 같은 규칙: 원글이나 같은 글의 다른 부스트가 바로 앞
+  # FeedManager::REBLOG_FALLOFF(80)개 안에 있으면 부스트를 다시 보여 주지 않는다.
+  # 환경설정 "타임라인에서 부스트 묶기"를 끈 사람은 모두 보여 준다.
+  def duplicate_reblog?(status)
+    return false unless status.reblog?
+    return false if @account.user&.aggregates_reblogs? == false
+
+    operator_scope
+      .where(id: ...status.id)
+      .reorder(id: :desc)
+      .limit(FeedManager::REBLOG_FALLOFF)
+      .pluck(:id, :reblog_of_id)
+      .any? { |id, reblog_of_id| id == status.reblog_of_id || reblog_of_id == status.reblog_of_id }
+  end
+
   def async_refresh
     @async_refresh ||= AsyncRefresh.new(redis_regeneration_key)
   end
@@ -73,10 +91,37 @@ class HomeFeed < Feed
 
   private
 
-  def from_database(limit, max_id, since_id, min_id)
+  # 운영 계정 홈에 들어갈 수 있는 글: 로컬 글 전체에서 차단·뮤트한 계정의 글과
+  # 그 계정의 글을 부스트한 것을 뺀다.
+  def operator_scope
+    excluded_ids = @account.excluded_from_timeline_account_ids
+
     Status.local
-      .where.not(account_id: @account.excluded_from_timeline_account_ids)
-      .to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
+      .where.not(account_id: excluded_ids)
+      .where.not(reblog_of_id: Status.where(account_id: excluded_ids).select(:id))
+  end
+
+  # 겹치는 부스트를 빼고 나서도 limit을 채우도록 더 읽는다.
+  def from_database(limit, max_id, since_id, min_id)
+    forward = min_id.present?
+    found   = []
+
+    OPERATOR_MAX_BATCHES.times do
+      batch = operator_scope.to_a_paginated_by_id(limit, max_id: max_id, since_id: since_id, min_id: min_id)
+      break if batch.empty?
+
+      found.concat(batch.reject { |status| duplicate_reblog?(status) })
+      break if found.size >= limit || batch.size < limit
+
+      if forward
+        min_id = batch.map(&:id).max
+      else
+        max_id = batch.map(&:id).min
+      end
+    end
+
+    found = found.sort_by(&:id)
+    (forward ? found.first(limit) : found.last(limit)).reverse
   end
 
   def without_mentions(statuses)

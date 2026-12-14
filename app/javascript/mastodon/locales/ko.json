@@ -162,6 +162,7 @@
   "account_edit.bio_modal.edit_title": "자기소개 편집",
   "account_edit.column_button": "완료",
   "account_edit.column_title": "프로필 편집",
+  "account_edit.community_notice": "기본 공개 범위는 팔로워 전용이에요. 운영진은 모든 게시글과 채팅을 볼 수 있어요.",
   "account_edit.custom_fields.add_label": "필드 추가",
   "account_edit.custom_fields.edit_label": "필드 편집",
   "account_edit.custom_fields.placeholder": "내 호칭, 외부 링크, 혹은 공유하기를 원하는 무엇이든지 추가하세요.",
