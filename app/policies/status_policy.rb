@@ -3,8 +3,10 @@
 class StatusPolicy < ApplicationPolicy
   def show?
     return false if author.unavailable?
-    # 커뮤 서버: 운영 계정은 팔로우 없이 모든 공개 범위의 글을 본다.
-    return true if CommunityOperator.operator?(current_account)
+    # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우 없이 모든 공개 범위의 글을 본다.
+    # 마음·답글 등 반응도 할 수 있다(2026-12-14 결정). 글쓴이의 차단은 소유자만 무시하고,
+    # 권한을 받은 사람이 차단당했으면 공식 규칙으로 판단한다.
+    return true if CommunityOperator.view_all?(current_account) && (CommunityOperator.operator?(current_account) || !author_blocking?)
 
     if requires_mention?
       owned? || mention_exists?

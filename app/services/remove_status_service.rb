@@ -76,11 +76,11 @@ class RemoveStatusService < BaseService
     end
   end
 
-  # 커뮤 서버: 운영 계정의 홈은 모든 글을 보여 주므로, 팔로우 여부와 상관없이 삭제를 알린다.
+  # 커뮤 서버: 모든 글 열람 권한자의 홈은 모든 글을 보여 주므로, 팔로우 여부와 상관없이 삭제를 알린다.
   def remove_from_operators
     return if skip_streaming?
 
-    CommunityOperator.account_ids.each do |account_id|
+    CommunityOperator.view_all_account_ids.each do |account_id|
       redis.publish("timeline:#{account_id}", @payload) unless account_id == @account.id
     end
   end
