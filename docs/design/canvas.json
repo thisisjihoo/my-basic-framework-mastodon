@@ -1,0 +1,568 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T00:20:00Z"
+  },
+  "title": "커뮤 서버 화면 시안 v1",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "1. 홈",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OperatorHome.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2. 홈 (운영 계정)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Narrow.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "3. 홈 · 답장 쓰기",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PostMenuMine.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "4. 홈 · 게시물 메뉴 (내 글)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PostMenuOther.dc.html": {
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "5. 홈 · 게시물 메뉴 (상대 글)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReportForm.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 7600,
+      "y": 0,
+      "title": "6. 홈 · 글 신고하기"
+    },
+    "ReportDone.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 9120,
+      "y": 0,
+      "title": "7. 홈 · 신고 완료 (뮤트·차단 제안)"
+    },
+    "PostEdit.dc.html": {
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "8. 홈 · 게시물 수정",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PostDetailNarrow.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 12160,
+      "y": 0,
+      "title": "9. 홈 · 게시글 상세 (좁은 창)"
+    },
+    "PostDetail.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 13680,
+      "y": 0,
+      "title": "10. 홈 · 게시글 상세 (넓은 창)"
+    },
+    "Search.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "11. 검색",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Notifications.dc.html": {
+      "x": 0,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "12. 알림 · 전체",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Mentions.dc.html": {
+      "x": 1520,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "13. 알림 · 멘션",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Pending.dc.html": {
+      "x": 0,
+      "y": 3060,
+      "w": 1440,
+      "h": 900,
+      "title": "14. 답장할 멘션",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FollowRequests.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 0,
+      "y": 4080,
+      "title": "15. 팔로우 요청 (비공개 계정 받는 쪽)"
+    },
+    "Chat.dc.html": {
+      "x": 0,
+      "y": 5100,
+      "w": 1440,
+      "h": 900,
+      "title": "16. 채팅",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Operator.dc.html": {
+      "x": 1520,
+      "y": 5100,
+      "w": 1440,
+      "h": 900,
+      "title": "17. 채팅 · 전체 채팅 (운영 계정)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ChatNewNarrow.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 5100,
+      "title": "18. 채팅 · 새 채팅 (좁은 창)"
+    },
+    "ChatNewWide.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 4560,
+      "y": 5100,
+      "title": "19. 채팅 · 새 채팅 (넓은 창)"
+    },
+    "ChatGroupNarrow.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 6080,
+      "y": 5100,
+      "title": "20. 채팅 · 그룹 만들기 (좁은 창)"
+    },
+    "ChatRoomNew.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 7600,
+      "y": 5100,
+      "title": "21. 채팅 · 한 명 고르면 바로 대화방 (좁은 창)"
+    },
+    "ChatLeaveMenu.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 9120,
+      "y": 5100,
+      "title": "22. 채팅 · 대화 메뉴 (나가기)"
+    },
+    "ChatLeaveConfirm.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 10640,
+      "y": 5100,
+      "title": "23. 채팅 · 나가기 확인"
+    },
+    "Groups.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 0,
+      "y": 6120,
+      "title": "24. 그룹 · 목록 (운영 계정)"
+    },
+    "GroupDetail.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 6120,
+      "title": "25. 그룹 · 구성원 관리 (운영 계정만 목록 확인)"
+    },
+    "GroupNew.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 6120,
+      "title": "26. 그룹 · 새 그룹 만들기"
+    },
+    "GroupsHolder.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 4560,
+      "y": 6120,
+      "title": "27. 그룹 · 목록 (태그 권한 서버원)"
+    },
+    "GroupDetailHolder.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 6080,
+      "y": 6120,
+      "title": "28. 그룹 · 추가·빼기 (구성원 목록은 숨김)"
+    },
+    "GroupSuggest.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 7600,
+      "y": 6120,
+      "title": "29. 글쓰기 · @그룹 자동완성"
+    },
+    "GroupTagged.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 9120,
+      "y": 6120,
+      "title": "30. 글쓰기 · 그룹 전용 글 안내"
+    },
+    "GroupPostMember.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 10640,
+      "y": 6120,
+      "title": "31. 그룹 글 · 받는 사람 화면"
+    },
+    "GroupPostOperator.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 12160,
+      "y": 6120,
+      "title": "32. 그룹 글 · 운영 계정 화면"
+    },
+    "Schedule.dc.html": {
+      "x": 0,
+      "y": 7140,
+      "w": 1440,
+      "h": 900,
+      "title": "33. 예약 게시물",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Bookmarks.dc.html": {
+      "x": 0,
+      "y": 8160,
+      "w": 1440,
+      "h": 900,
+      "title": "34. 북마크",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Likes.dc.html": {
+      "x": 1520,
+      "y": 8160,
+      "w": 1440,
+      "h": 900,
+      "title": "35. 북마크 · 마음에 들어요",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MyProfile.dc.html": {
+      "x": 0,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "36. 프로필 · 내 게시물",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MyProfileReplies.dc.html": {
+      "x": 1520,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "37. 프로필 · 내 답글",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MyProfileMedia.dc.html": {
+      "x": 3040,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "38. 프로필 · 내 미디어",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Profile.dc.html": {
+      "x": 4560,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "39. 프로필 · 상대 게시물",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ProfileReplies.dc.html": {
+      "x": 6080,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "40. 프로필 · 상대 답글",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ProfileMedia.dc.html": {
+      "x": 7600,
+      "y": 9180,
+      "w": 1440,
+      "h": 900,
+      "title": "41. 프로필 · 상대 미디어",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Following.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 9120,
+      "y": 9180,
+      "title": "42. 프로필 · 팔로잉 목록"
+    },
+    "Followers.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 10640,
+      "y": 9180,
+      "title": "43. 프로필 · 팔로워 목록"
+    },
+    "LockedProfile.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 12160,
+      "y": 9180,
+      "title": "44. 프로필 · 비공개 계정 팔로우 대기"
+    },
+    "Settings.dc.html": {
+      "x": 0,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "45. 환경설정 · 프로필 (비공개 계정 스위치 포함)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Display.dc.html": {
+      "x": 1520,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "46. 환경설정 · 화면",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Filters.dc.html": {
+      "x": 3040,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "47. 환경설정 · 뮤트한 단어",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Blocks.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 4560,
+      "y": 10200,
+      "title": "48. 환경설정 · 차단한 계정"
+    },
+    "NotifySettings.dc.html": {
+      "x": 6080,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "49. 환경설정 · 알림",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Account.dc.html": {
+      "x": 7600,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "50. 환경설정 · 계정",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Invites.dc.html": {
+      "x": 9120,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "51. 환경설정 · 초대하기 (운영 계정)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Members.dc.html": {
+      "x": 10640,
+      "y": 10200,
+      "w": 1440,
+      "h": 900,
+      "title": "52. 환경설정 · 서버원 관리 + 역할 (운영 계정)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Roles.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 12160,
+      "y": 10200,
+      "title": "53. 환경설정 · 역할 목록 (운영 계정)"
+    },
+    "RoleEdit.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "is_interactive": true,
+      "x": 13680,
+      "y": 10200,
+      "title": "54. 환경설정 · 역할 편집 (운영 계정)"
+    },
+    "Accounts.dc.html": {
+      "x": 0,
+      "y": 11220,
+      "w": 1440,
+      "h": 900,
+      "title": "55. 계정 전환",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "OperatorHome.dc.html",
+    "Narrow.dc.html",
+    "PostMenuMine.dc.html",
+    "PostMenuOther.dc.html",
+    "ReportForm.dc.html",
+    "ReportDone.dc.html",
+    "PostEdit.dc.html",
+    "PostDetailNarrow.dc.html",
+    "PostDetail.dc.html",
+    "Search.dc.html",
+    "Notifications.dc.html",
+    "Mentions.dc.html",
+    "Pending.dc.html",
+    "FollowRequests.dc.html",
+    "Chat.dc.html",
+    "Operator.dc.html",
+    "ChatNewNarrow.dc.html",
+    "ChatNewWide.dc.html",
+    "ChatGroupNarrow.dc.html",
+    "ChatRoomNew.dc.html",
+    "ChatLeaveMenu.dc.html",
+    "ChatLeaveConfirm.dc.html",
+    "Groups.dc.html",
+    "GroupDetail.dc.html",
+    "GroupNew.dc.html",
+    "GroupsHolder.dc.html",
+    "GroupDetailHolder.dc.html",
+    "GroupSuggest.dc.html",
+    "GroupTagged.dc.html",
+    "GroupPostMember.dc.html",
+    "GroupPostOperator.dc.html",
+    "Schedule.dc.html",
+    "Bookmarks.dc.html",
+    "Likes.dc.html",
+    "MyProfile.dc.html",
+    "MyProfileReplies.dc.html",
+    "MyProfileMedia.dc.html",
+    "Profile.dc.html",
+    "ProfileReplies.dc.html",
+    "ProfileMedia.dc.html",
+    "Following.dc.html",
+    "Followers.dc.html",
+    "LockedProfile.dc.html",
+    "Settings.dc.html",
+    "Display.dc.html",
+    "Filters.dc.html",
+    "Blocks.dc.html",
+    "NotifySettings.dc.html",
+    "Account.dc.html",
+    "Invites.dc.html",
+    "Members.dc.html",
+    "Roles.dc.html",
+    "RoleEdit.dc.html",
+    "Accounts.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}
