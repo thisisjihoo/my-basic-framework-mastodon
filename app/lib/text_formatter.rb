@@ -21,6 +21,7 @@ class TextFormatter
   # @option options [Boolean] :with_domains
   # @option options [Boolean] :with_rel_me
   # @option options [Array<Account>] :preloaded_accounts
+  # @option options [Boolean] :text_effects 커뮤 서버: **굵게** 같은 텍스트 효과(TextEffects)
   def initialize(text, options = {})
     @text    = text
     @options = DEFAULT_OPTIONS.merge(options)
@@ -33,17 +34,15 @@ class TextFormatter
   def to_s
     return add_quote_fallback('').html_safe if text.blank? # rubocop:disable Rails/OutputSafety
 
-    html = rewrite do |entity|
-      if entity[:url]
-        link_to_url(entity)
-      elsif entity[:hashtag]
-        link_to_hashtag(entity)
-      elsif entity[:screen_name]
-        link_to_mention(entity)
-      end
-    end
+    html = text_effects? ? rewrite_with_text_effects : rewrite { |entity| link_to_entity(entity) }
 
-    html = simple_format(html, {}, sanitize: false).delete("\n") if multiline?
+    if multiline?
+      html = if text_effects? && TextEffects.quote_lines?(html)
+               TextEffects.paragraphs(html.delete("\r"))
+             else
+               simple_format(html, {}, sanitize: false).delete("\n")
+             end
+    end
     html = add_quote_fallback(html) if options[:quoted_status].present?
 
     html.html_safe # rubocop:disable Rails/OutputSafety
@@ -108,6 +107,28 @@ class TextFormatter
     result
   end
 
+  def link_to_entity(entity)
+    if entity[:url]
+      link_to_url(entity)
+    elsif entity[:hashtag]
+      link_to_hashtag(entity)
+    elsif entity[:screen_name]
+      link_to_mention(entity)
+    end
+  end
+
+  # 커뮤 서버: 링크·멘션·해시태그를 자리표시로 바꿔 둔 채 텍스트 효과를 적용한다.
+  def rewrite_with_text_effects
+    placeholders = []
+
+    escaped = rewrite do |entity|
+      placeholders << link_to_entity(entity)
+      TextEffects.placeholder(placeholders.size - 1)
+    end
+
+    TextEffects.apply_inline(escaped, placeholders)
+  end
+
   def link_to_url(entity)
     TextFormatter.shortened_link(entity[:url], rel_me: with_rel_me?)
   end
@@ -164,6 +185,10 @@ class TextFormatter
 
   def with_domains?
     options[:with_domains]
+  end
+
+  def text_effects?
+    options[:text_effects]
   end
 
   def with_rel_me?
