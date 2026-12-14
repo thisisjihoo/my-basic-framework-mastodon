@@ -40,6 +40,13 @@ RSpec.describe CommunityOperator do
       expect(described_class.view_all?(Fabricate(:account, domain: 'example.com'))).to be false
     end
 
+    it '사용 중지된 계정은 권한이 있어도 볼 수 없고 실시간 대상에서도 빠진다' do
+      viewer.user.update!(disabled: true)
+
+      expect(described_class.view_all?(viewer.reload)).to be false
+      expect(described_class.view_all_account_ids).to contain_exactly(operator.id)
+    end
+
     it '역할에서 권한을 빼면 더 이상 볼 수 없다' do
       viewer_role.update!(permissions: UserRole::FLAGS[:manage_reports])
 
@@ -68,6 +75,31 @@ RSpec.describe CommunityOperator do
       role.current_account = manager
 
       expect(role).to_not be_valid
+    end
+
+    it '역할 순위가 높아도 열람 권한이 없는 사람은 열람 역할을 남에게 붙일 수 없다' do
+      manager_role = Fabricate(:user_role, name: 'Manager', permissions: UserRole::FLAGS[:manage_roles], position: 500)
+      manager = Fabricate(:user, role: manager_role).account
+      target = Fabricate(:user)
+      target.current_account = manager
+      target.role = viewer_role
+
+      expect(target).to_not be_valid
+      expect(target.errors[:role_id]).to be_present
+    end
+
+    it '소유자는 열람 역할을 붙일 수 있고, 관리자는 열람 권한이 없는 역할은 그대로 붙일 수 있다' do
+      target = Fabricate(:user)
+      target.current_account = operator
+      target.role = viewer_role
+      expect(target).to be_valid
+
+      manager_role = Fabricate(:user_role, name: 'Manager', permissions: UserRole::FLAGS[:manage_roles], position: 500)
+      helper_role  = Fabricate(:user_role, name: 'Helper', permissions: UserRole::FLAGS[:manage_reports], position: 10)
+      other = Fabricate(:user)
+      other.current_account = Fabricate(:user, role: manager_role).account
+      other.role = helper_role
+      expect(other).to be_valid
     end
 
     it '역할 편집 화면의 커뮤 서버 분류에 권한이 있다' do

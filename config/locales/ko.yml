@@ -889,7 +889,7 @@ ko:
         manage_webhooks: 웹훅 관리
         manage_webhooks_description: 사용자가 관리용 웹훅을 설정할 수 있도록 허용
         view_all_content: 모든 글·DM·채팅 열람
-        view_all_content_description: 팔로우하지 않아도 모든 글, 다이렉트 메시지, 채팅을 보기 전용으로 볼 수 있도록 허용
+        view_all_content_description: 팔로우하지 않아도 모든 글과 다이렉트 메시지를 볼 수 있도록 허용(마음·답글 등 반응 가능, 나를 차단한 사람의 글은 안 보임, 채팅은 기능이 생기면 포함)
         view_audit_log: 감사 기록 보기
         view_audit_log_description: 사용자가 서버의 감사 기록을 볼 수 있도록 허용
         view_dashboard: 대시보드 보기
