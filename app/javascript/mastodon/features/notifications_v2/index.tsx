@@ -45,8 +45,8 @@ import {
   FilteredNotificationsIconButton,
 } from '../notifications/components/filtered_notifications_banner';
 import NotificationsPermissionBanner from '../notifications/components/notifications_permission_banner';
-import ColumnSettingsContainer from '../notifications/containers/column_settings_container';
 
+import { CommunityColumnSettings } from './components/community_column_settings';
 import { NotificationGroup } from './components/notification_group';
 import { FilterBar } from './filter_bar';
 
@@ -270,7 +270,8 @@ export const Notifications: React.FC<{
         multiColumn={multiColumn}
         extraButton={extraButton}
       >
-        <ColumnSettingsContainer />
+        {/* 커뮤 서버: 시안대로 마음·답글 표시만 고르는 설정 */}
+        <CommunityColumnSettings />
       </ColumnHeader>
 
       {filterBar}

@@ -11,8 +11,11 @@ import type {
   ApiNotificationJSON,
   NotificationType,
 } from 'mastodon/api_types/notifications';
-import { allNotificationTypes } from 'mastodon/api_types/notifications';
 import type { ApiStatusJSON } from 'mastodon/api_types/statuses';
+import {
+  excludedTypesForQuickFilter,
+  showsNotificationInColumn,
+} from 'mastodon/community/notifications';
 import { usePendingItems } from 'mastodon/initial_state';
 import type { NotificationGap } from 'mastodon/reducers/notification_groups';
 import {
@@ -33,30 +36,9 @@ import { importFetchedAccounts, importFetchedStatuses } from './importer';
 import { NOTIFICATIONS_FILTER_SET } from './notifications';
 import { saveSettings } from './settings';
 
-function notificationTypeForFilter(type: NotificationType) {
-  if (type === 'quoted_update') return 'update';
-  else return type;
-}
-
-function notificationTypeForQuickFilter(type: NotificationType) {
-  switch (type) {
-    case 'quoted_update':
-      return 'update';
-    case 'quote':
-      return 'mention';
-    case 'collection_update':
-      return 'collection';
-    case 'added_to_collection':
-      return 'collection';
-    default:
-      return type;
-  }
-}
-
+// 커뮤 서버: 멘션 탭은 답글(mention)만, 인용(quote)은 뺀다.
 function excludeAllTypesExcept(filter: string) {
-  return allNotificationTypes.filter(
-    (item) => notificationTypeForQuickFilter(item) !== filter,
-  );
+  return excludedTypesForQuickFilter(filter);
 }
 
 function getExcludedTypes(state: RootState) {
@@ -186,11 +168,12 @@ export const processNewNotificationForGroups = createAppAsyncThunk(
     const activeFilter = selectSettingsNotificationsQuickFilterActive(state);
     const notificationShows = selectSettingsNotificationsShows(state);
 
-    const showInColumn =
-      activeFilter === 'all'
-        ? notificationShows[notificationTypeForFilter(notification.type)] !==
-          false
-        : activeFilter === notificationTypeForQuickFilter(notification.type);
+    // 커뮤 서버: 마음·답글 외의 알림은 실시간으로 받아도 목록에 넣지 않는다.
+    const showInColumn = showsNotificationInColumn(
+      notification.type,
+      activeFilter,
+      notificationShows,
+    );
 
     if (!showInColumn) return;
 
