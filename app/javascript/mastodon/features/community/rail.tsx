@@ -13,6 +13,7 @@ import { getNavigationSkipLinkId } from 'mastodon/features/ui/components/skip_li
 import { useAccount } from 'mastodon/hooks/useAccount';
 import { useIdentity } from 'mastodon/identity_context';
 import { me } from 'mastodon/initial_state';
+import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 const messages = defineMessages({
@@ -23,6 +24,10 @@ const messages = defineMessages({
   notifications: {
     id: 'tabs_bar.notifications',
     defaultMessage: 'Notifications',
+  },
+  notificationsCount: {
+    id: 'community.rail.notifications_count',
+    defaultMessage: 'Notifications ({count} unread)',
   },
   pendingMentions: {
     id: 'navigation_bar.pending_mentions',
@@ -136,6 +141,11 @@ const RailLink: React.FC<{
 const isHomeActive = (_match: unknown, location: { pathname: string }) =>
   location.pathname === '/' || location.pathname.startsWith('/home');
 
+// 마음 목록은 북마크 화면의 탭이라 북마크 메뉴를 선택된 것으로 본다.
+const isBookmarksActive = (_match: unknown, location: { pathname: string }) =>
+  location.pathname.startsWith('/bookmarks') ||
+  location.pathname.startsWith('/favourites');
+
 const useFollowRequestsCount = (signedIn: boolean) => {
   const dispatch = useAppDispatch();
   const count = useAppSelector(
@@ -166,6 +176,9 @@ export const CommunityRail: React.FC = () => {
   const { signedIn } = useIdentity();
   const account = useAccount(me);
   const followRequestsCount = useFollowRequestsCount(signedIn);
+  const unreadNotifications = useAppSelector(
+    selectUnreadNotificationGroupsCount,
+  );
 
   const handleCompose = useCallback(() => {
     dispatch(focusCompose());
@@ -201,8 +214,21 @@ export const CommunityRail: React.FC = () => {
       <RailLink
         to='/notifications'
         icon='notifications'
-        label={intl.formatMessage(messages.notifications)}
-      />
+        label={
+          unreadNotifications > 0
+            ? intl.formatMessage(messages.notificationsCount, {
+                count: unreadNotifications,
+              })
+            : intl.formatMessage(messages.notifications)
+        }
+        title={intl.formatMessage(messages.notifications)}
+      >
+        {unreadNotifications > 0 && (
+          <span className='community-rail__badge' aria-hidden='true'>
+            {unreadNotifications > 99 ? '99+' : unreadNotifications}
+          </span>
+        )}
+      </RailLink>
       <RailLink
         to='/pending_mentions'
         icon='pendingMentions'
@@ -228,6 +254,7 @@ export const CommunityRail: React.FC = () => {
         to='/bookmarks'
         icon='bookmarks'
         label={intl.formatMessage(messages.bookmarks)}
+        isActive={isBookmarksActive}
       />
 
       {account && (

@@ -164,7 +164,8 @@ $community-rail-width-narrow: 60px;
 }
 
 // 1100px 미만: 오른쪽 패널 없이 가운데 열만 가운데 정렬
-@media screen and (width < 1100px) {
+// JS 기준(useBreakpoint("panel"): max-width 1099px)과 같은 질의를 쓴다.
+@media screen and (width <= 1099px) {
   .columns-area__panels.community-shell {
     justify-content: center;
   }

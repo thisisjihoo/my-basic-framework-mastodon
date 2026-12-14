@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import { Router } from '@/mastodon/components/router';
 import { useIdentity } from 'mastodon/identity_context';
+import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppSelector } from 'mastodon/store';
 
 import { CommunityRail } from '../rail';
@@ -18,12 +19,23 @@ vi.mock('mastodon/identity_context', () => ({
   useIdentity: vi.fn(),
 }));
 
+vi.mock('mastodon/selectors/notifications', () => ({
+  selectUnreadNotificationGroupsCount: vi.fn(),
+}));
+
 vi.mock('mastodon/hooks/useAccount', () => ({
   useAccount: () => ({ acct: 'admin' }),
 }));
 
+let followRequests = 0;
+let unreadNotifications = 0;
+
 const setFollowRequests = (count: number) => {
-  vi.mocked(useAppSelector).mockReturnValue(count);
+  followRequests = count;
+};
+
+const setUnreadNotifications = (count: number) => {
+  unreadNotifications = count;
 };
 
 const setSignedIn = (signedIn: boolean) => {
@@ -46,6 +58,12 @@ describe('<CommunityRail />', () => {
     vi.clearAllMocks();
     setSignedIn(true);
     setFollowRequests(0);
+    setUnreadNotifications(0);
+    vi.mocked(useAppSelector).mockImplementation((selector: unknown) =>
+      selector === selectUnreadNotificationGroupsCount
+        ? unreadNotifications
+        : followRequests,
+    );
   });
 
   it('shows the menu in the order from the design', () => {
@@ -99,6 +117,27 @@ describe('<CommunityRail />', () => {
     expect(labels.indexOf('Follow requests (3)')).toBe(
       labels.indexOf('Mentions to reply') + 1,
     );
+  });
+
+  it('shows an unread badge on notifications', () => {
+    setUnreadNotifications(5);
+    renderRail();
+
+    const link = screen.getByRole('link', {
+      name: 'Notifications (5 unread)',
+    });
+    expect(link.getAttribute('href')).toBe('/notifications');
+    expect(link.textContent).toBe('5');
+  });
+
+  it('caps the notification badge at 99+', () => {
+    setUnreadNotifications(150);
+    renderRail();
+
+    expect(
+      screen.getByRole('link', { name: 'Notifications (150 unread)' })
+        .textContent,
+    ).toBe('99+');
   });
 
   it('renders nothing when signed out', () => {

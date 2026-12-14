@@ -14,6 +14,7 @@ import { Column } from 'mastodon/components/column';
 import type { ColumnRef } from 'mastodon/components/column';
 import { ColumnHeader } from 'mastodon/components/column_header';
 import StatusList from 'mastodon/components/status_list';
+import { BookmarkTabs } from 'mastodon/features/community/bookmark_tabs';
 import { getStatusList } from 'mastodon/selectors';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -91,6 +92,8 @@ const Bookmarks: React.FC<{
         pinned={pinned}
         multiColumn={multiColumn}
       />
+
+      {!multiColumn && <BookmarkTabs />}
 
       <StatusList
         trackScroll={!pinned}

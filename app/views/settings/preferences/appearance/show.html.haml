@@ -128,11 +128,7 @@
 
     %h2= t 'appearance.advanced_settings'
 
-    .fields-group
-      = ff.input :'web.advanced_layout',
-                 hint: I18n.t('simple_form.hints.defaults.setting_advanced_layout'),
-                 label: I18n.t('simple_form.labels.defaults.setting_advanced_layout'),
-                 wrapper: :with_label
+    -# 이 서버는 항상 한 열 화면만 써서 고급 웹 인터페이스(여러 열) 설정은 뺐다.
 
     .fields-group
       = ff.input :'web.delete_modal', wrapper: :with_label, label: I18n.t('simple_form.labels.defaults.setting_delete_modal')
