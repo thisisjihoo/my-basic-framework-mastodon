@@ -1,7 +1,5 @@
 import type { FC, HTMLAttributes, MouseEventHandler, ReactNode } from 'react';
 
-import { defineMessage, useIntl } from 'react-intl';
-
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
@@ -48,7 +46,6 @@ export const StatusHeader: FC<StatusHeaderProps> = ({
     return null;
   }
   const statusAccount = status.account;
-  const editedAt = status.edited_at;
 
   return (
     /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */
@@ -75,36 +72,11 @@ export const StatusHeader: FC<StatusHeaderProps> = ({
           <VisibilityIcon visibility={status.visibility} />
         </span>
         <RelativeTimestamp timestamp={status.created_at} />
-        {editedAt && <StatusEditedAt editedAt={editedAt} />}
+        {/* 커뮤 서버: 수정한 글에도 수정 표시(*)를 붙이지 않는다 */}
       </Link>
 
       {contentAfterDate}
     </div>
-  );
-};
-
-const editMessage = defineMessage({
-  id: 'status.edited',
-  defaultMessage: 'Edited {date}',
-});
-
-const StatusEditedAt: FC<{ editedAt: string }> = ({ editedAt }) => {
-  const intl = useIntl();
-  return (
-    <abbr
-      title={intl.formatMessage(editMessage, {
-        date: intl.formatDate(editedAt, {
-          year: 'numeric',
-          month: 'short',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      })}
-    >
-      {' '}
-      *
-    </abbr>
   );
 };
 
