@@ -16,7 +16,6 @@ import { AnimatedNumber } from 'mastodon/components/animated_number';
 import { Avatar } from 'mastodon/components/avatar';
 import { ContentWarning } from 'mastodon/components/content_warning';
 import { DisplayName } from 'mastodon/components/display_name';
-import { EditedTimestamp } from 'mastodon/components/edited_timestamp';
 import { FilterWarning } from 'mastodon/components/filter_warning';
 import { FormattedDateWrapper } from 'mastodon/components/formatted_date';
 import type { StatusLike } from 'mastodon/components/hashtag_bar';
@@ -520,15 +519,7 @@ export const DetailedStatus: React.FC<{
             {applicationLink}
           </div>
 
-          {status.get('edited_at') && (
-            <div className='detailed-status__meta__line'>
-              <EditedTimestamp
-                statusId={status.get('id')}
-                timestamp={status.get('edited_at')}
-              />
-            </div>
-          )}
-
+          {/* 커뮤 서버: "편집됨" 줄과 수정 기록 진입점을 보여 주지 않는다 */}
           <div className='detailed-status__meta__line'>
             {reblogLink}
             {reblogLink && <>·</>}
