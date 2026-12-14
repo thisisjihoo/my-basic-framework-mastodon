@@ -5,7 +5,8 @@ require 'rails_helper'
 RSpec.describe 'Invites' do
   include ActionView::RecordIdentifier
 
-  let(:user) { Fabricate :user }
+  # 커뮤 서버: 초대 링크는 운영 계정(소유자 역할)만 만든다.
+  let(:user) { Fabricate :owner_user }
 
   before { sign_in user }
 

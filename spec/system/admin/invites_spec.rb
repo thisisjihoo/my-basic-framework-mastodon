@@ -11,6 +11,8 @@ RSpec.describe 'Admin Invites' do
     before { sign_in user }
 
     it 'allows invite listing and creation' do
+      # 커뮤 서버: 초대 링크는 운영 계정(소유자 역할)만 만든다.
+      user.update!(role: UserRole.find_by(name: 'Owner'))
       visit admin_invites_path
 
       expect(page)
