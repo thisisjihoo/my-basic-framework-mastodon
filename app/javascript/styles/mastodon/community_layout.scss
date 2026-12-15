@@ -254,6 +254,28 @@ $community-rail-width-narrow: 60px;
     background: transparent;
   }
 
+  // 공개 범위 버튼(입력칸 위, 작은 둥근 버튼)
+  &__dropdowns {
+    margin: 12px 16px 0;
+
+    .dropdown-button {
+      border-color: $community-accent;
+      border-radius: 999px;
+      padding: 3px 10px;
+      color: $community-accent;
+      font-weight: 600;
+    }
+
+    .dropdown-button[disabled] {
+      border-color: var(--color-border-primary);
+      color: var(--color-text-tertiary);
+    }
+  }
+
+  &__dropdowns ~ .autosuggest-textarea .autosuggest-textarea__textarea {
+    padding-top: 8px;
+  }
+
   &__footer {
     padding: 4px 8px 8px;
   }

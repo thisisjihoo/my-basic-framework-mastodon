@@ -14,6 +14,7 @@ import { Dropdown } from '@/mastodon/components/dropdown';
 import type { SelectItem } from '@/mastodon/components/dropdown_selector';
 import { IconButton } from '@/mastodon/components/icon_button';
 import { NavigationFocusTarget } from '@/mastodon/components/navigation_focus_target';
+import { withoutDirectVisibility } from '@/mastodon/features/community/compose/visibility_options';
 import { messages as privacyMessages } from '@/mastodon/features/compose/components/privacy_dropdown';
 import { createAppSelector, useAppSelector } from '@/mastodon/store';
 import AlternateEmailIcon from '@/material-icons/400-24px/alternate_email.svg?react';
@@ -173,8 +174,8 @@ export const VisibilityModal: FC<VisibilityModalProps> = forwardRef(
         );
       }
 
-      return items;
-    }, [intl, disablePublicVisibilities]);
+      return withoutDirectVisibility(items, currentVisibility);
+    }, [intl, disablePublicVisibilities, currentVisibility]);
     const quoteItems = useMemo<SelectItem<ApiQuotePolicy>[]>(
       () => [
         { value: 'public', text: intl.formatMessage(messages.quotePublic) },
