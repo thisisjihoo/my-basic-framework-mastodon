@@ -187,3 +187,323 @@ $community-rail-width-narrow: 60px;
     height: 46px;
   }
 }
+
+// ── 오른쪽 패널 · 글쓰기 상자(시안: .panel, .composer, .box) ──
+
+.community-shell__panel .compose-panel {
+  gap: 16px;
+}
+
+.community-panel-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-text-primary);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.community-panel-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+
+  a {
+    color: inherit;
+  }
+}
+
+.compose-form {
+  gap: 16px;
+
+  &__highlightable {
+    border: 0;
+    border-radius: 8px;
+    background: var(--color-bg-secondary);
+    outline: 0;
+  }
+
+  &__highlightable:has(textarea:focus) {
+    box-shadow: 0 0 0 2px color-mix(in srgb, $community-accent 45%, transparent);
+  }
+
+  .autosuggest-textarea__textarea {
+    padding: 16px;
+    font-size: 16px;
+    line-height: 1.6;
+    background: transparent;
+  }
+
+  &__footer {
+    padding: 4px 8px 8px;
+  }
+
+  &__actions .icon-button,
+  &__actions .icon-button:hover,
+  &__actions .icon-button:focus {
+    color: var(--color-text-secondary);
+  }
+
+  &__actions .icon-button.active {
+    background: var(--color-bg-tertiary);
+    color: var(--color-text-primary);
+  }
+
+  &__submit {
+    gap: 10px;
+    justify-content: flex-end;
+
+    .button {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 20px;
+      background: $community-accent;
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+}
+
+// 글쓰기 머리: 내 사진, 이름, 아이디(또는 "님에게 답글")
+.community-compose-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.4;
+
+  &__avatar {
+    flex: none;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    overflow: hidden;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.community-compose__close {
+  flex: none;
+  align-self: flex-start;
+}
+
+// 원글 4줄 접기(줄 높이 1.6 × 4)
+.community-collapsible {
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  &--clamped {
+    max-height: 6.4em;
+    overflow: hidden;
+  }
+
+  &__toggle {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $community-accent;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+// 답글: 원글 작성자 사진 아래로 선이 내려와 내 사진과 이어진다.
+.community-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__target {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__gutter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    width: 48px;
+  }
+
+  &__line {
+    flex: 1;
+    width: 2px;
+    min-height: 14px;
+    background: var(--color-border-primary);
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 14px;
+  }
+
+  &__who {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  &__handle {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+  }
+
+  &__to {
+    color: $community-accent;
+  }
+
+  &__extra {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+}
+
+// 수정: 회색 "수정 전" 글과 "수정 중" 점
+.community-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__before {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__gutter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    width: 24px;
+  }
+
+  &__dot {
+    box-sizing: border-box;
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    border: 2px solid var(--color-text-tertiary, var(--color-text-secondary));
+    border-radius: 50%;
+
+    &--now {
+      margin-top: 0;
+      border: 0;
+      background: $community-accent;
+    }
+  }
+
+  &__line {
+    flex: 1;
+    width: 2px;
+    min-height: 14px;
+    background: var(--color-border-primary);
+  }
+
+  &__main {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 14px;
+    color: var(--color-text-secondary);
+  }
+
+  &__label {
+    color: var(--color-text-primary);
+  }
+
+  &__cw,
+  &__extra {
+    font-size: 13px;
+  }
+
+  &__now {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+
+// 텍스트 효과 버튼 줄
+.community-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border-primary);
+
+  &__button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 18px;
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    cursor: pointer;
+
+    &--bold {
+      font-weight: 700;
+    }
+
+    &--italic {
+      font-style: italic;
+    }
+
+    &--underline {
+      text-decoration: underline;
+    }
+
+    &--strike {
+      text-decoration: line-through;
+    }
+
+    &--code {
+      font-family: monospace;
+    }
+  }
+}
+
+// 텍스트 효과 아이콘은 선으로만 그린다(공식 아이콘은 채우기라 덮어씀).
+.icon.icon-text-effects {
+  fill: none;
+  stroke: currentColor;
+}

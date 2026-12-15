@@ -9,6 +9,10 @@ import {
 } from 'mastodon/actions/compose';
 import { useAppHistory } from 'mastodon/components/router';
 import ServerBanner from 'mastodon/components/server_banner';
+import {
+  PanelFooter,
+  PanelSearchButton,
+} from 'mastodon/features/community/panel_extras';
 import { Search } from 'mastodon/features/compose/components/search';
 import ComposeFormContainer from 'mastodon/features/compose/containers/compose_form_container';
 import { LinkFooter } from 'mastodon/features/ui/components/link_footer';
@@ -39,7 +43,11 @@ export const ComposePanel: React.FC = () => {
 
   return (
     <div className='compose-panel' onFocus={handleFocus}>
-      <Search singleColumn={singleColumn} />
+      {signedIn ? (
+        <PanelSearchButton />
+      ) : (
+        <Search singleColumn={singleColumn} />
+      )}
 
       {!signedIn && (
         <>
@@ -51,7 +59,11 @@ export const ComposePanel: React.FC = () => {
       {signedIn && !hideComposer && <ComposeFormContainer singleColumn />}
       {signedIn && hideComposer && <div className='compose-form' />}
 
-      <LinkFooter context={singleColumn ? 'default' : 'multi-column'} />
+      {signedIn ? (
+        <PanelFooter />
+      ) : (
+        <LinkFooter context={singleColumn ? 'default' : 'multi-column'} />
+      )}
     </div>
   );
 };
