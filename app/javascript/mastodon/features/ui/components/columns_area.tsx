@@ -13,9 +13,11 @@ import classNames from 'classnames';
 import type { List, Record } from 'immutable';
 
 import { useAppSelector } from '@/mastodon/store';
+import { CommunityRail } from 'mastodon/features/community/rail';
 import { Footer } from 'mastodon/features/custom_homepage/components/footer';
 import { Header } from 'mastodon/features/custom_homepage/components/header';
 import { CollapsibleNavigationPanel } from 'mastodon/features/navigation_panel';
+import { useIdentity } from 'mastodon/identity_context';
 
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import {
@@ -92,7 +94,9 @@ export const ColumnsArea = forwardRef<
     children: React.ReactElement | React.ReactElement[];
   }
 >(({ children, minimalShell, singleColumn }, ref) => {
-  const renderComposePanel = !useBreakpoint('full');
+  // 오른쪽 글쓰기 패널은 1100px 이상에서만 보인다(시안).
+  const renderComposePanel = !useBreakpoint('panel');
+  const { signedIn } = useIdentity();
   const columns = useAppSelector(
     (state) => state.settings.get('columns') as List<Record<Column>>,
   );
@@ -120,15 +124,11 @@ export const ColumnsArea = forwardRef<
 
   if (singleColumn) {
     return (
-      <div className='columns-area__panels'>
-        <div className='columns-area__panels__pane columns-area__panels__pane--compositional'>
-          <div className='columns-area__panels__pane__inner'>
-            {renderComposePanel && <ComposePanel />}
-            <RedirectToMobileComposeIfNeeded />
-          </div>
-        </div>
+      // 시안 배치: 왼쪽 아이콘 메뉴 | 가운데 피드 | 오른쪽 검색·글쓰기 패널
+      <div className='columns-area__panels community-shell'>
+        {signedIn && <CommunityRail />}
 
-        <main className='columns-area__panels__main'>
+        <main className='columns-area__panels__main community-shell__main'>
           <div className='tabs-bar__wrapper'>
             <TabsBarPortal />
           </div>
@@ -136,7 +136,15 @@ export const ColumnsArea = forwardRef<
           <div className='columns-area columns-area--mobile'>{children}</div>
         </main>
 
-        <CollapsibleNavigationPanel />
+        {renderComposePanel && (
+          <aside className='community-shell__panel'>
+            <ComposePanel />
+          </aside>
+        )}
+        <RedirectToMobileComposeIfNeeded />
+
+        {/* 로그아웃·사용 중지 상태: 로그인 안내와 계정 상태 배너가 있는 공식 메뉴를 그대로 쓴다. */}
+        {!signedIn && <CollapsibleNavigationPanel />}
       </div>
     );
   }

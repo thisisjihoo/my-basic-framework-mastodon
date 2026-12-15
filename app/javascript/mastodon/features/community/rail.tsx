@@ -1,0 +1,290 @@
+import { useCallback, useEffect } from 'react';
+
+import { defineMessages, useIntl } from 'react-intl';
+
+import classNames from 'classnames';
+import { NavLink } from 'react-router-dom';
+
+import type { Map as ImmutableMap } from 'immutable';
+
+import { fetchFollowRequests } from 'mastodon/actions/accounts';
+import { focusCompose } from 'mastodon/actions/compose';
+import { getNavigationSkipLinkId } from 'mastodon/features/ui/components/skip_links';
+import { useAccount } from 'mastodon/hooks/useAccount';
+import { useIdentity } from 'mastodon/identity_context';
+import { me } from 'mastodon/initial_state';
+import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
+import { useAppDispatch, useAppSelector } from 'mastodon/store';
+
+const messages = defineMessages({
+  main: { id: 'navigation_bar.main', defaultMessage: 'Main' },
+  logo: { id: 'community.rail.logo', defaultMessage: 'Go to home (logo)' },
+  home: { id: 'tabs_bar.home', defaultMessage: 'Home' },
+  search: { id: 'navigation_bar.search', defaultMessage: 'Search' },
+  notifications: {
+    id: 'tabs_bar.notifications',
+    defaultMessage: 'Notifications',
+  },
+  notificationsCount: {
+    id: 'community.rail.notifications_count',
+    defaultMessage: 'Notifications ({count} unread)',
+  },
+  pendingMentions: {
+    id: 'navigation_bar.pending_mentions',
+    defaultMessage: 'Mentions to reply',
+  },
+  followRequests: {
+    id: 'navigation_bar.follow_requests',
+    defaultMessage: 'Follow requests',
+  },
+  followRequestsCount: {
+    id: 'community.rail.follow_requests_count',
+    defaultMessage: 'Follow requests ({count})',
+  },
+  bookmarks: { id: 'navigation_bar.bookmarks', defaultMessage: 'Bookmarks' },
+  profile: { id: 'community.rail.profile', defaultMessage: 'Profile' },
+  preferences: {
+    id: 'navigation_bar.preferences',
+    defaultMessage: 'Preferences',
+  },
+  compose: { id: 'tabs_bar.publish', defaultMessage: 'New Post' },
+});
+
+// 시안(docs/design/Main.dc.html)의 아이콘을 그대로 쓴다. solid는 선택됐을 때 채운다.
+const icons = {
+  home: { solid: true, body: <path d='M3 11l9-8 9 8v10h-6v-6H9v6H3z' /> },
+  search: {
+    solid: false,
+    body: (
+      <>
+        <circle cx='11' cy='11' r='7' />
+        <path d='M16 16l5 5' />
+      </>
+    ),
+  },
+  notifications: {
+    solid: true,
+    body: <path d='M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4' />,
+  },
+  pendingMentions: {
+    solid: false,
+    body: <path d='M3 5h12v9H8l-5 4zM18 9h3v11l-4-3h-6' />,
+  },
+  followRequests: {
+    solid: false,
+    body: (
+      <>
+        <circle cx='10' cy='8' r='4' />
+        <path d='M2 21c1-6 15-6 16 0M19 8v6M16 11h6' />
+      </>
+    ),
+  },
+  bookmarks: { solid: true, body: <path d='M6 4h12v17l-6-4-6 4z' /> },
+  profile: {
+    solid: true,
+    body: (
+      <>
+        <circle cx='12' cy='8' r='4' />
+        <path d='M4 21c1-6 15-6 16 0z' />
+      </>
+    ),
+  },
+  preferences: {
+    solid: false,
+    body: (
+      <>
+        <path d='M4 7h10M18 7h2M4 17h2M10 17h10' />
+        <circle cx='16' cy='7' r='2' />
+        <circle cx='8' cy='17' r='2' />
+      </>
+    ),
+  },
+} as const;
+
+type IconName = keyof typeof icons;
+
+const RailIcon: React.FC<{ name: IconName }> = ({ name }) => (
+  <svg
+    viewBox='0 0 24 24'
+    aria-hidden='true'
+    className={classNames('community-rail__icon', {
+      'community-rail__icon--solid': icons[name].solid,
+    })}
+  >
+    {icons[name].body}
+  </svg>
+);
+
+const RailLink: React.FC<{
+  to: string;
+  icon: IconName;
+  label: string;
+  title?: string;
+  exact?: boolean;
+  isActive?: (match: unknown, location: { pathname: string }) => boolean;
+  children?: React.ReactNode;
+}> = ({ to, icon, label, title, exact, isActive, children }) => (
+  <NavLink
+    to={to}
+    exact={exact}
+    isActive={isActive}
+    className='community-rail__item'
+    activeClassName='community-rail__item--active'
+    aria-label={label}
+    title={title ?? label}
+  >
+    <RailIcon name={icon} />
+    {children}
+  </NavLink>
+);
+
+const isHomeActive = (_match: unknown, location: { pathname: string }) =>
+  location.pathname === '/' || location.pathname.startsWith('/home');
+
+// 마음 목록은 북마크 화면의 탭이라 북마크 메뉴를 선택된 것으로 본다.
+const isBookmarksActive = (_match: unknown, location: { pathname: string }) =>
+  location.pathname.startsWith('/bookmarks') ||
+  location.pathname.startsWith('/favourites');
+
+const useFollowRequestsCount = (signedIn: boolean) => {
+  const dispatch = useAppDispatch();
+  const count = useAppSelector(
+    (state) =>
+      (
+        state.user_lists.getIn(['follow_requests', 'items']) as
+          | ImmutableMap<string, unknown>
+          | undefined
+      )?.size ?? 0,
+  );
+
+  useEffect(() => {
+    if (signedIn) {
+      dispatch(fetchFollowRequests());
+    }
+  }, [dispatch, signedIn]);
+
+  return count;
+};
+
+/**
+ * 왼쪽 아이콘 메뉴. 순서는 CLAUDE.md "레이아웃"을 따른다.
+ * 채팅·그룹·예약 게시물·계정 전환은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
+ */
+export const CommunityRail: React.FC = () => {
+  const intl = useIntl();
+  const dispatch = useAppDispatch();
+  const { signedIn } = useIdentity();
+  const account = useAccount(me);
+  const followRequestsCount = useFollowRequestsCount(signedIn);
+  const unreadNotifications = useAppSelector(
+    selectUnreadNotificationGroupsCount,
+  );
+
+  const handleCompose = useCallback(() => {
+    dispatch(focusCompose());
+  }, [dispatch]);
+
+  if (!signedIn) {
+    return null;
+  }
+
+  return (
+    <nav
+      className='community-rail'
+      aria-label={intl.formatMessage(messages.main)}
+    >
+      <NavLink
+        to='/home'
+        className='community-rail__logo'
+        aria-label={intl.formatMessage(messages.logo)}
+        id={getNavigationSkipLinkId()}
+      />
+
+      <RailLink
+        to='/home'
+        icon='home'
+        label={intl.formatMessage(messages.home)}
+        isActive={isHomeActive}
+      />
+      <RailLink
+        to='/search'
+        icon='search'
+        label={intl.formatMessage(messages.search)}
+      />
+      <RailLink
+        to='/notifications'
+        icon='notifications'
+        label={
+          unreadNotifications > 0
+            ? intl.formatMessage(messages.notificationsCount, {
+                count: unreadNotifications,
+              })
+            : intl.formatMessage(messages.notifications)
+        }
+        title={intl.formatMessage(messages.notifications)}
+      >
+        {unreadNotifications > 0 && (
+          <span className='community-rail__badge' aria-hidden='true'>
+            {unreadNotifications > 99 ? '99+' : unreadNotifications}
+          </span>
+        )}
+      </RailLink>
+      <RailLink
+        to='/pending_mentions'
+        icon='pendingMentions'
+        label={intl.formatMessage(messages.pendingMentions)}
+      />
+
+      {followRequestsCount > 0 && (
+        <RailLink
+          to='/follow_requests'
+          icon='followRequests'
+          label={intl.formatMessage(messages.followRequestsCount, {
+            count: followRequestsCount,
+          })}
+          title={intl.formatMessage(messages.followRequests)}
+        >
+          <span className='community-rail__badge' aria-hidden='true'>
+            {followRequestsCount}
+          </span>
+        </RailLink>
+      )}
+
+      <RailLink
+        to='/bookmarks'
+        icon='bookmarks'
+        label={intl.formatMessage(messages.bookmarks)}
+        isActive={isBookmarksActive}
+      />
+
+      {account && (
+        <RailLink
+          to={`/@${account.acct}`}
+          icon='profile'
+          label={intl.formatMessage(messages.profile)}
+        />
+      )}
+
+      <a
+        href='/settings/preferences'
+        className='community-rail__item'
+        aria-label={intl.formatMessage(messages.preferences)}
+        title={intl.formatMessage(messages.preferences)}
+      >
+        <RailIcon name='preferences' />
+      </a>
+
+      <button
+        type='button'
+        className='community-rail__compose'
+        aria-label={intl.formatMessage(messages.compose)}
+        title={intl.formatMessage(messages.compose)}
+        onClick={handleCompose}
+      >
+        <svg viewBox='0 0 24 24' aria-hidden='true'>
+          <path d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5M9 15l1-4 8-8 3 3-8 8z' />
+        </svg>
+      </button>
+    </nav>
+  );
+};

@@ -4,6 +4,7 @@ const breakpoints = {
   narrow: 479, // Device width under which horizontal space is constrained
   openable: 759, // Device width at which the sidebar becomes an openable hamburger menu
   full: 1174, // Device width at which all 3 columns can be displayed
+  panel: 1099, // 이 서버: 오른쪽 글쓰기 패널이 사라지는 폭(시안 1100px 미만)
 };
 
 type Breakpoint = keyof typeof breakpoints;
