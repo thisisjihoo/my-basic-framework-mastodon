@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
@@ -39,16 +39,26 @@ export const ReplyIndicator: React.FC = () => {
     state.accounts.get(status?.get('account') as string),
   );
 
+  const [cwOpen, setCwOpen] = useState(false);
+
   const handleClose = useCallback(() => {
     dispatch(cancelReplyCompose());
   }, [dispatch]);
+
+  const handleToggleCw = useCallback(() => {
+    setCwOpen((value) => !value);
+  }, []);
 
   if (!status || !account) {
     return null;
   }
 
   const mentions = (status.get('mentions') ?? []) as ImmutableList<Mention>;
-  const recipients = [`@${account.acct}`];
+  // 받는 사람: 원글 작성자와 원글의 멘션. 나는 뺀다(내 글에 답글을 달 때도).
+  const recipients: string[] = [];
+  if (account.id !== me) {
+    recipients.push(`@${account.acct}`);
+  }
   mentions.forEach((mention) => {
     const handle = `@${mention.get('acct')}`;
     if (mention.get('id') !== me && !recipients.includes(handle)) {
@@ -59,6 +69,9 @@ export const ReplyIndicator: React.FC = () => {
   const mediaCount = (status.get('media_attachments') as ImmutableList<unknown>)
     .size;
   const hasPoll = !!status.get('poll');
+  const spoilerText = status.get('spoiler_text') as string;
+  // 내용 경고가 있는 원글은 본문을 접어 두고 경고 문구만 보여 준다.
+  const bodyHidden = !!spoilerText && !cwOpen;
 
   return (
     <div className='community-reply'>
@@ -75,13 +88,42 @@ export const ReplyIndicator: React.FC = () => {
             <DisplayName account={account} variant='simple' />{' '}
             <span className='community-reply__handle'>@{account.acct}</span>
           </div>
-          <Collapsible key={status.get('id') as string}>
-            <EmbeddedStatusContent
-              className='community-reply__content translate'
-              status={status}
-            />
-          </Collapsible>
-          {(mediaCount > 0 || hasPoll) && (
+          {spoilerText && (
+            <div className='community-reply__cw'>
+              <FormattedMessage
+                id='community.compose.content_warning'
+                defaultMessage='Content warning: {text}'
+                values={{ text: spoilerText }}
+              />{' '}
+              <button
+                type='button'
+                className='community-collapsible__toggle'
+                aria-expanded={cwOpen}
+                onClick={handleToggleCw}
+              >
+                {cwOpen ? (
+                  <FormattedMessage
+                    id='community.compose.hide_content'
+                    defaultMessage='Hide content'
+                  />
+                ) : (
+                  <FormattedMessage
+                    id='community.compose.show_content'
+                    defaultMessage='Show content'
+                  />
+                )}
+              </button>
+            </div>
+          )}
+          {!bodyHidden && (
+            <Collapsible key={status.get('id') as string}>
+              <EmbeddedStatusContent
+                className='community-reply__content translate'
+                status={status}
+              />
+            </Collapsible>
+          )}
+          {!bodyHidden && (mediaCount > 0 || hasPoll) && (
             <div className='community-reply__extra'>
               {mediaCount > 0 && (
                 <FormattedMessage
@@ -110,17 +152,19 @@ export const ReplyIndicator: React.FC = () => {
       </div>
 
       <ComposeHeader>
-        <FormattedMessage
-          id='community.compose.replying_to'
-          defaultMessage='Replying to {names}'
-          values={{
-            names: (
-              <span className='community-reply__to'>
-                {recipients.join(' ')}
-              </span>
-            ),
-          }}
-        />
+        {recipients.length > 0 ? (
+          <FormattedMessage
+            id='community.compose.replying_to'
+            defaultMessage='Replying to {names}'
+            values={{
+              names: (
+                <span className='community-reply__to'>
+                  {recipients.join(' ')}
+                </span>
+              ),
+            }}
+          />
+        ) : undefined}
       </ComposeHeader>
     </div>
   );

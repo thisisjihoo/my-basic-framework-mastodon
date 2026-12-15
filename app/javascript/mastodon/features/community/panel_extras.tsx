@@ -2,7 +2,7 @@ import { FormattedMessage } from 'react-intl';
 
 import { Link } from 'react-router-dom';
 
-import { source_url } from 'mastodon/initial_state';
+import { source_url, termsOfServiceEnabled } from 'mastodon/initial_state';
 
 // 오른쪽 패널 위쪽의 검색 버튼(시안: 회색 둥근 버튼, 누르면 검색 화면).
 export const PanelSearchButton: React.FC = () => (
@@ -25,6 +25,24 @@ export const PanelFooter: React.FC = () => (
         defaultMessage='About this server'
       />
     </Link>
+    {' · '}
+    <Link to='/privacy-policy'>
+      <FormattedMessage
+        id='footer.privacy_policy'
+        defaultMessage='Privacy policy'
+      />
+    </Link>
+    {termsOfServiceEnabled && (
+      <>
+        {' · '}
+        <Link to='/terms-of-service'>
+          <FormattedMessage
+            id='footer.terms_of_service'
+            defaultMessage='Terms of service'
+          />
+        </Link>
+      </>
+    )}
     {' · '}
     <a href={source_url} rel='noopener' target='_blank'>
       <FormattedMessage

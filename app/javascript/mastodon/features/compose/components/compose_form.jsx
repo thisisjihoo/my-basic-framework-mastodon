@@ -94,16 +94,21 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   // 텍스트 효과 버튼: 선택한 글자를 기호로 감싸고, 감싼 글자를 다시 선택해 둔다.
+  // 한글 입력기가 아직 글자를 조합 중일 수 있어서 먼저 포커스를 빼 조합을 끝낸 뒤 값을 읽는다.
   handleTextEffect = (effect, sample) => {
     const textarea = this.textareaRef.current;
     if (!textarea) return;
 
-    const result = applyTextEffect(textarea.value, textarea.selectionStart, textarea.selectionEnd, effect, sample);
-    this.props.onChange(result.text);
+    textarea.blur();
 
     setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
+      const result = applyTextEffect(textarea.value, textarea.selectionStart, textarea.selectionEnd, effect, sample);
+      this.props.onChange(result.text);
+
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
+      }, 0);
     }, 0);
   };
 
@@ -280,7 +285,7 @@ class ComposeForm extends ImmutablePureComponent {
         onSubmit={this.handleSubmit}
       >
         {/* 이 서버: 공개 범위·언어 선택과 경고 문구는 쓰지 않는다(기본 공개 범위는 팔로워 전용). */}
-        <ReplyIndicator />
+        {!this.props.isEditing && <ReplyIndicator />}
         <EditIndicator />
         {!withoutNavigation && !this.props.isInReply && !this.props.isEditing && <ComposeHeader />}
 
@@ -313,7 +318,7 @@ class ComposeForm extends ImmutablePureComponent {
 
           <AutosuggestTextarea
             ref={this.textareaRef}
-            placeholder={intl.formatMessage(this.props.isInReply ? messages.replyPlaceholder : messages.placeholder)}
+            placeholder={intl.formatMessage(this.props.isInReply && !this.props.isEditing ? messages.replyPlaceholder : messages.placeholder)}
             disabled={isSubmitting}
             value={this.props.text}
             onChange={this.handleChange}

@@ -15,10 +15,23 @@ export const Collapsible: React.FC<{
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
 
+  // 처음 그릴 때와, 글꼴·이모지·패널 폭 때문에 높이가 바뀔 때마다 넘침을 다시 잰다.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || expanded) return;
-    setOverflowing(el.scrollHeight > el.clientHeight + 1);
+
+    const measure = () => {
+      setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => {
+      observer.disconnect();
+    };
   }, [children, expanded]);
 
   const handleToggle = useCallback(() => {

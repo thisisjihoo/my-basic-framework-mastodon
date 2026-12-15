@@ -50,7 +50,7 @@ vi.mock('mastodon/actions/compose', () => ({
 const status = fromJS({
   id: '10',
   account: '2',
-  spoiler_text: '스포일러',
+  spoiler_text: '',
   media_attachments: [{ id: 'm' }],
   poll: null,
   mentions: [
@@ -60,11 +60,17 @@ const status = fromJS({
   ],
 });
 
-const setState = (compose: Record<string, string | null>) => {
+const setState = (
+  compose: Record<string, string | null>,
+  overrides: Record<string, unknown> = {},
+) => {
   const state = {
     compose: ImmutableMap(compose),
-    statuses: ImmutableMap({ '10': status }),
-    accounts: ImmutableMap({ '2': { acct: 'chara_a' } }),
+    statuses: ImmutableMap({ '10': status.merge(overrides) }),
+    accounts: ImmutableMap({
+      '1': { id: '1', acct: 'admin' },
+      '2': { id: '2', acct: 'chara_a' },
+    }),
   };
   vi.mocked(useAppSelector).mockImplementation((selector) =>
     // 테스트에 필요한 부분만 있는 가짜 상태
@@ -96,6 +102,27 @@ describe('ReplyIndicator', () => {
     expect(screen.getByText('Has attachments')).toBeTruthy();
   });
 
+  it('leaves me out when replying to my own post', () => {
+    setState({ in_reply_to: '10' }, { account: '1', mentions: fromJS([]) });
+    const { container } = renderWithIntl(<ReplyIndicator />);
+
+    expect(container.querySelector('.community-reply__to')).toBeNull();
+    expect(
+      container.querySelector('.community-compose-me__sub')?.textContent,
+    ).toBe('@admin');
+  });
+
+  it('keeps a content-warned post folded until asked', () => {
+    setState({ in_reply_to: '10' }, { spoiler_text: '스포일러' });
+    renderWithIntl(<ReplyIndicator />);
+
+    expect(screen.getByText(/Content warning: 스포일러/)).toBeTruthy();
+    expect(screen.queryByText('원글 본문')).toBeNull();
+
+    fireEvent.click(screen.getByText('Show content'));
+    expect(screen.getByText('원글 본문')).toBeTruthy();
+  });
+
   it('closes the reply', () => {
     setState({ in_reply_to: '10' });
     renderWithIntl(<ReplyIndicator />);
@@ -112,7 +139,7 @@ describe('ReplyIndicator', () => {
 
 describe('EditIndicator', () => {
   it('shows the post before editing with its content warning', () => {
-    setState({ id: '10' });
+    setState({ id: '10' }, { spoiler_text: '스포일러' });
     const { container } = renderWithIntl(<EditIndicator />);
 
     expect(screen.getByText('Before edit')).toBeTruthy();
