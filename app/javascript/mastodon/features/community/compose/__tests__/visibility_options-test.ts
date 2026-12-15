@@ -24,4 +24,16 @@ describe('withoutDirectVisibility', () => {
       withoutDirectVisibility(items, 'direct').map((i) => i.value),
     ).toEqual(['public', 'unlisted', 'private', 'direct']);
   });
+
+  it('DM에 답글을 다는 중이면 범위를 바꾼 뒤에도 "언급된 사람만"을 남긴다', () => {
+    expect(
+      withoutDirectVisibility(items, 'private', 'direct').map((i) => i.value),
+    ).toEqual(['public', 'unlisted', 'private', 'direct']);
+  });
+
+  it('DM이 아닌 글에 답글을 달 때는 뺀다', () => {
+    expect(
+      withoutDirectVisibility(items, 'private', 'public').map((i) => i.value),
+    ).toEqual(['public', 'unlisted', 'private']);
+  });
 });

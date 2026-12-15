@@ -124,6 +124,15 @@ export const VisibilityModal: FC<VisibilityModalProps> = forwardRef(
       selectStatusPolicy(state, statusId),
     );
 
+    const replyToVisibility = useAppSelector((state) => {
+      const inReplyTo = state.compose.get('in_reply_to') as string | null;
+      return inReplyTo
+        ? (state.statuses.getIn([inReplyTo, 'visibility']) as
+            | StatusVisibility
+            | undefined)
+        : undefined;
+    });
+
     const [visibility, setVisibility] = useState(currentVisibility);
     const [quotePolicy, setQuotePolicy] = useState(currentQuotePolicy);
 
@@ -174,8 +183,12 @@ export const VisibilityModal: FC<VisibilityModalProps> = forwardRef(
         );
       }
 
-      return withoutDirectVisibility(items, currentVisibility);
-    }, [intl, disablePublicVisibilities, currentVisibility]);
+      return withoutDirectVisibility(
+        items,
+        currentVisibility,
+        replyToVisibility,
+      );
+    }, [intl, disablePublicVisibilities, currentVisibility, replyToVisibility]);
     const quoteItems = useMemo<SelectItem<ApiQuotePolicy>[]>(
       () => [
         { value: 'public', text: intl.formatMessage(messages.quotePublic) },
