@@ -22,14 +22,15 @@ import SpoilerButtonContainer from '../containers/spoiler_button_container';
 import UploadButtonContainer from '../containers/upload_button_container';
 import { countableText } from '../util/counter';
 
+import { ComposeHeader } from 'mastodon/features/community/compose/compose_header';
+import { EditIndicator } from 'mastodon/features/community/compose/edit_indicator';
+import { ReplyIndicator } from 'mastodon/features/community/compose/reply_indicator';
+import { TextEffectBar, TextEffectButton } from 'mastodon/features/community/compose/text_effect_controls';
+import { applyTextEffect } from 'mastodon/features/community/compose/text_effects';
+
 import { CharacterCounter } from './character_counter';
-import { EditIndicator } from './edit_indicator';
-import { LanguageDropdown } from './language_dropdown';
-import { NavigationBar } from './navigation_bar';
 import { PollForm } from "./poll_form";
-import { ReplyIndicator } from './reply_indicator';
 import { UploadForm } from './upload_form';
-import { Warning } from './warning';
 import { ComposeQuotedStatus } from './quoted_post';
 import { VisibilityButton } from './visibility_button';
 
@@ -37,6 +38,7 @@ const allowedAroundShortCode = '><\u0085\u0020\u00a0\u1680\u2000\u2001\u2002\u20
 
 const messages = defineMessages({
   placeholder: { id: 'compose_form.placeholder', defaultMessage: 'What is on your mind?' },
+  replyPlaceholder: { id: 'community.compose.reply_placeholder', defaultMessage: 'Write your reply' },
   spoiler_placeholder: { id: 'compose_form.spoiler_placeholder', defaultMessage: 'Content warning (optional)' },
   publish: { id: 'compose_form.publish', defaultMessage: 'Post' },
   saveChanges: { id: 'compose_form.save_changes', defaultMessage: 'Update' },
@@ -85,7 +87,31 @@ class ComposeForm extends ImmutablePureComponent {
   constructor(props) {
     super(props);
     this.textareaRef = createRef(null);
+    this.state = { textEffectsOpen: false };
   }
+
+  handleToggleTextEffects = () => {
+    this.setState(({ textEffectsOpen }) => ({ textEffectsOpen: !textEffectsOpen }));
+  };
+
+  // 텍스트 효과 버튼: 선택한 글자를 기호로 감싸고, 감싼 글자를 다시 선택해 둔다.
+  // 한글 입력기가 아직 글자를 조합 중일 수 있어서 먼저 포커스를 빼 조합을 끝낸 뒤 값을 읽는다.
+  handleTextEffect = (effect, sample) => {
+    const textarea = this.textareaRef.current;
+    if (!textarea) return;
+
+    textarea.blur();
+
+    setTimeout(() => {
+      const result = applyTextEffect(textarea.value, textarea.selectionStart, textarea.selectionEnd, effect, sample);
+      this.props.onChange(result.text);
+
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
+      }, 0);
+    }, 0);
+  };
 
   handleChange = (e) => {
     this.props.onChange(e.target.value);
@@ -259,16 +285,14 @@ class ComposeForm extends ImmutablePureComponent {
         })}
         onSubmit={this.handleSubmit}
       >
-        <ReplyIndicator />
-        {!withoutNavigation && <NavigationBar />}
-        <Warning />
+        {/* 이 서버: 언어 선택과 경고 문구는 쓰지 않는다. 공개 범위는 입력칸 위에서 고른다("언급된 사람만"은 채팅이 대신해서 뺌). */}
+        {!this.props.isEditing && <ReplyIndicator />}
+        <EditIndicator />
+        {!withoutNavigation && !this.props.isInReply && !this.props.isEditing && <ComposeHeader />}
 
         <div className='compose-form__highlightable' ref={this.setRef}>
-          <EditIndicator />
-
           <div className='compose-form__dropdowns'>
             <VisibilityButton disabled={this.props.isEditing} />
-            <LanguageDropdown />
           </div>
 
           {this.props.spoiler && (
@@ -299,7 +323,7 @@ class ComposeForm extends ImmutablePureComponent {
 
           <AutosuggestTextarea
             ref={this.textareaRef}
-            placeholder={intl.formatMessage(messages.placeholder)}
+            placeholder={intl.formatMessage(this.props.isInReply && !this.props.isEditing ? messages.replyPlaceholder : messages.placeholder)}
             disabled={isSubmitting}
             value={this.props.text}
             onChange={this.handleChange}
@@ -316,6 +340,8 @@ class ComposeForm extends ImmutablePureComponent {
             className='compose-form__input'
           />
 
+          {this.state.textEffectsOpen && <TextEffectBar onApply={this.handleTextEffect} />}
+
           <PollForm />
           <UploadForm />
           <ComposeQuotedStatus />
@@ -327,10 +353,11 @@ class ComposeForm extends ImmutablePureComponent {
                 <PollButtonContainer />
                 <SpoilerButtonContainer />
                 <EmojiPickerDropdown onPickEmoji={this.handleEmojiPick} />
-                <CharacterCounter max={maxChars} text={this.getFulltextForCharacterCounting()} />
+                <TextEffectButton active={this.state.textEffectsOpen} onClick={this.handleToggleTextEffects} />
               </div>
 
               <div className='compose-form__submit'>
+                <CharacterCounter max={maxChars} text={this.getFulltextForCharacterCounting()} />
                 <Button
                   type='submit'
                   compact

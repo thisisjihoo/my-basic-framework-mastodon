@@ -60,6 +60,13 @@ import { me } from '../initial_state';
 import { unescapeHTML } from '../utils/html';
 import { uuid } from '../uuid';
 
+// 이 서버: "언급된 사람만"(DM)은 채팅이 대신하므로 새 글의 기본값이 될 수 없다.
+// (공유 링크의 ?visibility=direct 가 기본값으로 들어오는 경우를 막는다.)
+export function communityDefaultPrivacy(state) {
+  const value = state.get('default_privacy');
+  return value === 'direct' ? 'private' : value;
+}
+
 const initialState = ImmutableMap({
   mounted: 0,
   sensitive: false,
@@ -125,7 +132,7 @@ function clearAll(state) {
     map.set('is_submitting', false);
     map.set('is_changing_upload', false);
     map.set('in_reply_to', null);
-    map.set('privacy', state.get('default_privacy'));
+    map.set('privacy', communityDefaultPrivacy(state));
     map.set('sensitive', state.get('default_sensitive'));
     map.set('language', state.get('default_language'));
     map.update('media_attachments', list => list.clear());
@@ -424,7 +431,7 @@ export const composeReducer = (state = initialState, action) => {
       map.set('id', null);
       map.set('in_reply_to', action.status.get('id'));
       map.set('text', statusToTextMentions(state, action.status));
-      map.set('privacy', privacyPreference(action.status.get('visibility'), state.get('default_privacy')));
+      map.set('privacy', privacyPreference(action.status.get('visibility'), communityDefaultPrivacy(state)));
       map.set('focusDate', new Date());
       map.set('caretPosition', null);
       map.set('preselectDate', new Date());
