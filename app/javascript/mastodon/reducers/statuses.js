@@ -1,5 +1,6 @@
 import { Map as ImmutableMap, fromJS } from 'immutable';
 
+import { followAccountSuccess } from 'mastodon/actions/accounts_typed';
 import { timelineDelete } from 'mastodon/actions/timelines_typed';
 
 import { STATUS_IMPORT, STATUSES_IMPORT } from '../actions/importer';
@@ -165,7 +166,13 @@ export default function statuses(state = initialState, action) {
       return state.setIn([action.meta.arg.statusId, 'reblogged'], false);
     else if(unreblog.rejected.match(action))
       return state.get(action.meta.arg.statusId) === undefined ? state : state.setIn([action.meta.arg.statusId, 'reblogged'], true);
-    else
+    else if (followAccountSuccess.match(action)) {
+      // 이 서버: 팔로우하면 팔로워 전용 글은 일반 규칙으로도 볼 수 있으니 "열람 권한으로 보는 글" 표시를 뗀다.
+      const { id, following } = action.payload.relationship;
+      return following ? state.map(status => (
+        status.get('viewed_by_permission') && status.get('account') === id && status.get('visibility') === 'private'
+      ) ? status.delete('viewed_by_permission') : status) : state;
+    } else
       return state;
   }
 }

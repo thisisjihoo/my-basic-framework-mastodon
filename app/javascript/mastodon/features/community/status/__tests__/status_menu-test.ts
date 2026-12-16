@@ -19,6 +19,7 @@ const base = {
   permissions: 0,
   writtenByMe: false,
   pinned: false,
+  mentionsOthers: false,
   mutingConversation: false,
   muting: false,
   blocking: false,
@@ -73,6 +74,13 @@ describe('buildStatusMenu', () => {
     expect(labels({ writtenByMe: true, visibility: 'direct' })).not.toContain(
       'status.pin',
     );
+  });
+
+  it('cannot pin a post that mentions others, but can unpin it', () => {
+    const mine = { writtenByMe: true, mentionsOthers: true };
+
+    expect(labels(mine)).not.toContain('status.pin');
+    expect(labels({ ...mine, pinned: true })).toContain('status.unpin');
   });
 
   it('switches pin and conversation items by state', () => {

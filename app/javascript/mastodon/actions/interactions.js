@@ -376,20 +376,17 @@ export function expandFavouritesFail(id, error) {
 }
 
 export function pin(status) {
-  return (dispatch, getState) => {
+  return (dispatch) => {
     dispatch(pinRequest(status));
-
-    // 이 서버: 고정 글은 1개라서 새로 고정하면 예전 고정 글과 바뀐다.
-    const replacing = getState().get('statuses').some((other) => (
-      other.get('pinned') && other.get('id') !== status.get('id') && other.get('account') === status.getIn(['account', 'id'])
-    ));
 
     api().post(`/api/v1/statuses/${status.get('id')}/pin`).then(response => {
       dispatch(importFetchedStatus(response.data));
       dispatch(pinSuccess(status));
       dispatch(clearPinnedTimelines());
       dispatch(insertPinnedStatusIntoTimelines(status));
-      dispatch(showAlert({ message: replacing ? messages.pinReplaced : messages.pinned }));
+      // 이 서버: 고정 글은 1개라서 새로 고정하면 서버가 예전 고정 글과 바꾸고 헤더로 알려 준다.
+      const replaced = response.headers['x-pin-replaced'] === 'true';
+      dispatch(showAlert({ message: replaced ? messages.pinReplaced : messages.pinned }));
     }).catch(error => {
       dispatch(pinFail(status, error));
     });

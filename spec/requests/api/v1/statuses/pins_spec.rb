@@ -29,6 +29,7 @@ RSpec.describe 'Pins' do
         expect(response.parsed_body).to match(
           a_hash_including(id: status.id.to_s, pinned: true)
         )
+        expect(response.headers['X-Pin-Replaced']).to be_nil
         expect(ActivityPub::RawDistributionWorker)
           .to have_enqueued_sidekiq_job(match_json_values(type: 'Add'), user.account.id)
       end
@@ -67,6 +68,7 @@ RSpec.describe 'Pins' do
         subject
 
         expect(response).to have_http_status(200)
+        expect(response.headers['X-Pin-Replaced']).to eq 'true'
         expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
         expect(ActivityPub::RawDistributionWorker)
           .to have_enqueued_sidekiq_job(match_json_values(type: 'Remove', object: ActivityPub::TagManager.instance.uri_for(old_pin.status)), user.account.id)
@@ -92,6 +94,17 @@ RSpec.describe 'Pins' do
 
         expect(response).to have_http_status(200)
         expect(response.parsed_body).to include(pinned: true)
+        expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
+      end
+
+      # 고정 글이 5개까지 되던 때에 고정한 글이 남아 있는 경우
+      it 'unpins the other pinned statuses', :aggregate_failures do
+        stub_const('StatusPinValidator::PIN_LIMIT', 2)
+        Fabricate(:status_pin, account: user.account)
+
+        subject
+
+        expect(response).to have_http_status(200)
         expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
       end
     end

@@ -184,7 +184,8 @@ class Status extends ImmutablePureComponent {
 
   handleHeaderClick = e => {
     // Only handle clicks on the empty space above the content
-    if (e.target !== e.currentTarget && e.detail >= 1) {
+    // (이름 링크를 키보드로 누르면 detail이 0이라, 공식 조건대로면 프로필 대신 글이 열린다)
+    if (e.target !== e.currentTarget) {
       return;
     }
 

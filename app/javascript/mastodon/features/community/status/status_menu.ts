@@ -91,6 +91,8 @@ interface StatusMenuOptions {
   permissions: number;
   writtenByMe: boolean;
   pinned: boolean;
+  // 다른 사람을 멘션한 글(답글 포함)
+  mentionsOthers: boolean;
   mutingConversation: boolean;
   muting: boolean;
   blocking: boolean;
@@ -114,6 +116,7 @@ export function buildStatusMenu({
   permissions,
   writtenByMe,
   pinned,
+  mentionsOthers,
   mutingConversation,
   muting,
   blocking,
@@ -161,7 +164,9 @@ export function buildStatusMenu({
   if (writtenByMe) {
     const menu: MenuItem[] = [];
 
-    if (visibility !== 'direct') {
+    // 시안: 멘션한 글은 고정할 수 없다(프로필 게시물 탭은 멘션 없는 글만 보여 준다).
+    // 이미 고정된 글은 풀 수 있어야 한다.
+    if (pinned || (visibility !== 'direct' && !mentionsOthers)) {
       menu.push(
         item(pinned ? messages.unpin : messages.pin, PinIcon, actions.pin),
       );

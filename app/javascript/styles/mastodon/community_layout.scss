@@ -560,6 +560,17 @@ body {
   padding: 12px 16px 6px;
 }
 
+// 스레드 선이 위쪽 안내 줄("개인 멘션" 등, 38px)까지 이어지게 한다.
+.status__wrapper:has(> .status__prepend)
+  > .status
+  > .status__line:not(.status__line--first) {
+  top: -38px;
+
+  &.status__line--full {
+    height: calc(100% + 38px);
+  }
+}
+
 // 알림 카드는 바깥 상자에 이미 여백이 있다.
 .notification-ungrouped .status__wrapper > .status:not(.status--is-quote) {
   padding: 0;

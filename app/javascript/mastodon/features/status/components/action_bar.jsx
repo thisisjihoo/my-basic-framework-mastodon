@@ -174,6 +174,7 @@ class ActionBar extends PureComponent {
       permissions,
       writtenByMe: account.get('id') === me,
       pinned: !!status.get('pinned'),
+      mentionsOthers: status.get('mentions').some((mention) => mention.get('id') !== me),
       mutingConversation: !!status.get('muted'),
       muting: !!relationship?.get('muting'),
       blocking: !!relationship?.get('blocking'),

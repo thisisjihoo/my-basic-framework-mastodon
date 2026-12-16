@@ -25,19 +25,21 @@ class Api::V1::Statuses::PinsController < Api::V1::Statuses::BaseController
   # 커뮤 서버: 고정 글은 1개라서, 새로 고정하면 예전 고정 글을 푼다.
   # 새 글을 고정할 수 없으면(남의 글, 다이렉트 등) 예전 고정 글은 그대로 남는다.
   # 동시에 눌러도 2개가 되지 않도록 계정을 잠근다.
+  # 바뀌었는지는 헤더로 알려 준다(화면 안내 문구용).
   def replace_pin!
     replaced = []
+    already_pinned = false
 
     current_account.with_lock do
-      return if StatusPin.exists?(account: current_account, status: @status)
-
-      replaced = current_account.status_pins.includes(:status).to_a
+      already_pinned = StatusPin.exists?(account: current_account, status: @status)
+      replaced = current_account.status_pins.where.not(status_id: @status.id).includes(:status).to_a
       replaced.each(&:destroy!)
-      StatusPin.create!(account: current_account, status: @status)
+      StatusPin.create!(account: current_account, status: @status) unless already_pinned
     end
 
+    response.headers['X-Pin-Replaced'] = 'true' if replaced.any?
     replaced.filter_map(&:status).each { |status| distribute_remove_activity!(status) }
-    distribute_add_activity!
+    distribute_add_activity! unless already_pinned
   end
 
   def distribute_add_activity!
