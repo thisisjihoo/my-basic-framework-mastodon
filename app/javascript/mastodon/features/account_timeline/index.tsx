@@ -1,7 +1,5 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { FC } from 'react';
-
-import { FormattedMessage } from 'react-intl';
 
 import classNames from 'classnames';
 import { useParams } from 'react-router';
@@ -10,30 +8,26 @@ import { List as ImmutableList } from 'immutable';
 
 import {
   expandTimelineByKey,
+  isNonStatusId,
   timelineKey,
 } from '@/mastodon/actions/timelines_typed';
 import { AccountHeader } from '@/mastodon/components/account_header';
 import { Column } from '@/mastodon/components/column';
-import { ColumnBackButton } from '@/mastodon/components/column_back_button';
-import { LimitedAccountHint } from '@/mastodon/components/limited_account_hint';
 import { LoadingIndicator } from '@/mastodon/components/loading_indicator';
 import { RemoteHint } from '@/mastodon/components/remote_hint';
 import StatusList from '@/mastodon/components/status_list';
+import { ProfileEmptyMessage } from '@/mastodon/features/community/profile/empty_message';
+import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
+import { TaggedNotice } from '@/mastodon/features/community/profile/tagged_notice';
+import { useProfileVisibility } from '@/mastodon/features/community/profile/use_profile_visibility';
+import { useTimelineResetCount } from '@/mastodon/features/community/profile/use_timeline_reset_count';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
-import {
-  useAccountId,
-  useCurrentAccountId,
-} from '@/mastodon/hooks/useAccountId';
-import { useAccountVisibility } from '@/mastodon/hooks/useAccountVisibility';
+import { useAccountId } from '@/mastodon/hooks/useAccountId';
 import { selectTimelineByKey } from '@/mastodon/selectors/timelines';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 
-import { FeaturedTags } from './components/featured_tags';
-import { AccountFilters } from './components/filters';
-import { TagSuggestions } from './components/tags_suggestions';
 import {
   AccountTimelineContext,
-  useAccountContext,
   useAccountContextValue,
 } from './hooks/useAccountContext';
 import { usePinnedStatusIds } from './hooks/usePinned';
@@ -41,7 +35,10 @@ import classes from './styles.module.scss';
 
 const emptyList = ImmutableList<string>();
 
-const AccountTimeline: FC<{ multiColumn: boolean }> = ({ multiColumn }) => {
+const AccountTimeline: FC<{ multiColumn: boolean; withReplies?: boolean }> = ({
+  multiColumn,
+  withReplies = false,
+}) => {
   const accountId = useAccountId();
   const accountContext = useAccountContextValue(accountId);
 
@@ -65,35 +62,40 @@ const AccountTimeline: FC<{ multiColumn: boolean }> = ({ multiColumn }) => {
         accountId={accountId}
         key={accountId}
         multiColumn={multiColumn}
+        withReplies={withReplies}
       />
     </AccountTimelineContext.Provider>
   );
 };
 
-const InnerTimeline: FC<{ accountId: string; multiColumn: boolean }> = ({
-  accountId,
-  multiColumn,
-}) => {
+const InnerTimeline: FC<{
+  accountId: string;
+  multiColumn: boolean;
+  withReplies: boolean;
+}> = ({ accountId, multiColumn, withReplies }) => {
   const { tagged } = useParams<{ tagged?: string }>();
-  const { boosts, replies } = useAccountContext();
+  // 이 서버: 게시물 탭은 아무도 멘션하지 않은 글만, 답글 탭은 전부 보여 준다.
+  // 해시태그로 거른 주소는 공식 기본값(부스트 포함, 답글 제외)을 따른다.
   const key = timelineKey({
     type: 'account',
     userId: accountId,
     tagged,
-    boosts,
-    replies,
+    boosts: true,
+    replies: !tagged,
+    withoutMentions: !tagged && !withReplies,
   });
 
   const timeline = useAppSelector((state) => selectTimelineByKey(state, key));
-  const { blockedBy, hidden, suspended } = useAccountVisibility(accountId);
-  const forceEmptyState = blockedBy || hidden || suspended;
+  const { unavailable, forceEmpty } = useProfileVisibility(accountId);
+
+  const resetCount = useTimelineResetCount(key);
 
   const dispatch = useAppDispatch();
   useEffect(() => {
     if (accountId) {
       dispatch(expandTimelineByKey({ key }));
     }
-  }, [accountId, dispatch, key]);
+  }, [accountId, dispatch, key, resetCount]);
 
   const handleLoadMore = useCallback(
     (maxId: number) => {
@@ -105,80 +107,58 @@ const InnerTimeline: FC<{ accountId: string; multiColumn: boolean }> = ({
   );
 
   const { isLoading: isPinnedLoading, statusIds: pinnedStatusIds } =
-    usePinnedStatusIds({ accountId, tagged, forceEmptyState });
+    usePinnedStatusIds({
+      accountId,
+      tagged,
+      // 고정 글은 게시물 탭에만 보인다.
+      forceEmptyState: forceEmpty || withReplies,
+    });
 
   const isLoading = !!timeline?.isLoading || isPinnedLoading;
 
+  // 고정 글은 맨 위에 한 번만 보여 준다.
+  const allIds = timeline?.items;
+  const statusIds = useMemo(() => {
+    if (!allIds || forceEmpty) {
+      return emptyList;
+    }
+    return pinnedStatusIds?.size
+      ? allIds.filterNot((id) => pinnedStatusIds.includes(id))
+      : allIds;
+  }, [allIds, forceEmpty, pinnedStatusIds]);
+
   return (
     <Column bindToDocument={!multiColumn}>
-      <ColumnBackButton />
+      <ProfileColumnHeader accountId={accountId} multiColumn={multiColumn} />
 
       <StatusList
         alwaysPrepend
-        prepend={<Prepend accountId={accountId} forceEmpty={forceEmptyState} />}
+        prepend={
+          <>
+            <AccountHeader accountId={accountId} hideTabs={unavailable} />
+            {tagged && !unavailable && (
+              <TaggedNotice accountId={accountId} tagged={tagged} />
+            )}
+          </>
+        }
         append={<RemoteHint accountId={accountId} />}
         scrollKey='account_timeline'
         // We want to have this component when timeline is undefined (loading),
         // because if we don't the prepended component will re-render with every filter change.
-        statusIds={forceEmptyState ? emptyList : (timeline?.items ?? emptyList)}
+        statusIds={statusIds}
+        // 고정 글을 뺀 목록이 아니라 실제로 받은 마지막 글 다음부터 이어 받는다.
+        lastId={allIds?.findLast((id) => !isNonStatusId(id))}
         featuredStatusIds={pinnedStatusIds}
         isLoading={isLoading}
-        hasMore={!forceEmptyState && !!timeline?.hasMore}
+        hasMore={!forceEmpty && !!timeline?.hasMore}
         onLoadMore={handleLoadMore}
-        emptyMessage={<EmptyMessage accountId={accountId} />}
+        emptyMessage={<ProfileEmptyMessage accountId={accountId} />}
         bindToDocument={!multiColumn}
         timelineId='account'
         withCounters
         className={classNames(classes.statusWrapper)}
       />
     </Column>
-  );
-};
-
-const Prepend: FC<{
-  accountId: string;
-  forceEmpty: boolean;
-}> = ({ forceEmpty, accountId }) => {
-  const me = useCurrentAccountId();
-  if (forceEmpty) {
-    return <AccountHeader accountId={accountId} hideTabs />;
-  }
-
-  return (
-    <>
-      <AccountHeader accountId={accountId} hideTabs />
-      <AccountFilters />
-      <FeaturedTags accountId={accountId} />
-      {me === accountId && <TagSuggestions />}
-    </>
-  );
-};
-
-const EmptyMessage: FC<{ accountId: string }> = ({ accountId }) => {
-  const { blockedBy, hidden, suspended } = useAccountVisibility(accountId);
-  if (suspended) {
-    return (
-      <FormattedMessage
-        id='empty_column.account_suspended'
-        defaultMessage='Account suspended'
-      />
-    );
-  } else if (hidden) {
-    return <LimitedAccountHint accountId={accountId} />;
-  } else if (blockedBy) {
-    return (
-      <FormattedMessage
-        id='empty_column.account_unavailable'
-        defaultMessage='Profile unavailable'
-      />
-    );
-  }
-
-  return (
-    <FormattedMessage
-      id='empty_column.account_timeline'
-      defaultMessage='No posts found'
-    />
   );
 };
 

@@ -131,16 +131,10 @@ class HomeFeed < Feed
   end
 
   # 퍼블릭 탭용: operator_scope에서 아무도 멘션하지 않은 글만 데이터베이스에서 바로 고른다.
-  # without_mentions와 같은 기준(부스트는 원글로 판단, 남에게 단 답글은 뺌).
+  # 기준은 Status.without_mentions에 있고 프로필 게시물 탭(AccountStatusesFilter)과 같이 쓴다.
   # 홈 전체를 읽은 뒤 거르면 최근 글이 전부 답글일 때 퍼블릭 탭이 중간에 끝나므로 이렇게 한다.
   def operator_unmentioned_scope
-    operator_scope
-      .joins('LEFT OUTER JOIN statuses AS originals ON originals.id = statuses.reblog_of_id')
-      .where('NOT EXISTS (SELECT 1 FROM mentions WHERE mentions.status_id = COALESCE(statuses.reblog_of_id, statuses.id))')
-      .where(<<~SQL.squish)
-        COALESCE(originals.in_reply_to_id, statuses.in_reply_to_id) IS NULL
-        OR COALESCE(originals.in_reply_to_account_id, statuses.in_reply_to_account_id) = COALESCE(originals.account_id, statuses.account_id)
-      SQL
+    operator_scope.without_mentions
   end
 
   # 겹치는 부스트를 빼고 나서도 limit을 채우도록 더 읽는다.
@@ -167,18 +161,11 @@ class HomeFeed < Feed
     (forward ? found.first(limit) : found.last(limit)).reverse
   end
 
+  # Redis 피드에서 읽은 글을 같은 기준(Status.without_mentions)으로 거른다. 순서는 그대로 둔다.
   def without_mentions(statuses)
-    originals = statuses.map { |status| status.reblog || status }
-    mentioned_ids = Mention.where(status_id: originals.map(&:id)).distinct.pluck(:status_id).to_set
+    ids = Status.without_mentions.where(id: statuses.map(&:id)).reorder(nil).pluck(:id).to_set
 
-    statuses.reject do |status|
-      original = status.reblog || status
-      mentioned_ids.include?(original.id) || reply_to_someone_else?(original)
-    end
-  end
-
-  def reply_to_someone_else?(status)
-    status.in_reply_to_id.present? && status.in_reply_to_account_id != status.account_id
+    statuses.select { |status| ids.include?(status.id) }
   end
 
   def redis_regeneration_key

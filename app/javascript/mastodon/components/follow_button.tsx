@@ -55,10 +55,31 @@ const shortMessages = {
   }),
 };
 
+// 이 서버의 프로필 버튼(시안): 누르면 할 일이 아니라 지금 상태를 보여 준다.
+const stateMessages = {
+  ...longMessages,
+  ...defineMessages({
+    unfollow: {
+      id: 'community.follow_button.following',
+      defaultMessage: 'Following',
+    },
+    followBack: { id: 'account.follow', defaultMessage: 'Follow' },
+    followRequest: { id: 'account.follow', defaultMessage: 'Follow' },
+    followRequestCancel: {
+      id: 'community.follow_button.requested',
+      defaultMessage: 'Pending',
+    },
+    editProfile: {
+      id: 'community.follow_button.edit_profile',
+      defaultMessage: 'Edit profile',
+    },
+  }),
+};
+
 export const FollowButton: React.FC<{
   accountId?: string;
   compact?: boolean;
-  labelLength?: 'auto' | 'short' | 'long';
+  labelLength?: 'auto' | 'short' | 'long' | 'state';
   className?: string;
   withUnmute?: boolean;
 }> = ({
@@ -132,7 +153,12 @@ export const FollowButton: React.FC<{
   const isNarrow = useBreakpoint('narrow');
   const useShortLabel =
     labelLength === 'short' || (labelLength === 'auto' && isNarrow);
-  const messages = useShortLabel ? shortMessages : longMessages;
+  const showState = labelLength === 'state';
+  const messages = showState
+    ? stateMessages
+    : useShortLabel
+      ? shortMessages
+      : longMessages;
 
   const followMessage = account?.locked
     ? messages.followRequest
@@ -178,11 +204,22 @@ export const FollowButton: React.FC<{
     );
   }
 
+  // 상태만 보여 줄 때는 누르면 무엇을 하는지 설명을 붙인다.
+  let title: string | undefined;
+  if (showState && relationship && !relationship.muting) {
+    if (relationship.following) {
+      title = intl.formatMessage(longMessages.unfollow);
+    } else if (relationship.requested) {
+      title = intl.formatMessage(longMessages.followRequestCancel);
+    }
+  }
+
   return (
     <Button
       onClick={handleClick}
       disabled={disabled}
-      secondary={following || relationship?.blocking}
+      title={title}
+      secondary={following || (!showState && relationship?.blocking)}
       compact={compact}
       className={classNames(className, { 'button--destructive': following })}
     >

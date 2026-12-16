@@ -3,6 +3,8 @@ import { Map as ImmutableMap, List as ImmutableList, OrderedSet as ImmutableOrde
 
 import {
   blockAccountSuccess,
+  fetchRelationshipsSuccess,
+  followAccountSuccess,
   muteAccountSuccess,
   unfollowAccountSuccess
 } from '../actions/accounts';
@@ -165,6 +167,33 @@ const clearTimeline = (state, timeline) => {
   return state.set(timeline, initialTimeline);
 };
 
+// 커뮤 서버: 팔로우 상태가 서버에서 실제로 바뀐 계정들.
+// 요청만 보냈거나 취소했을 때, 이미 팔로우한 계정의 알림 설정을 바꿨을 때는 들어가지 않는다.
+const followChangedAccountIds = (action) => {
+  if (followAccountSuccess.match(action)) {
+    const { relationship, alreadyFollowing } = action.payload;
+    return relationship.following && !alreadyFollowing ? [relationship.id] : [];
+  } else if (unfollowAccountSuccess.match(action)) {
+    return action.payload.alreadyFollowing ? [action.payload.relationship.id] : [];
+  } else if (blockAccountSuccess.match(action)) {
+    // 차단하면 팔로우도 끊긴다.
+    return [action.payload.relationship.id];
+  } else if (fetchRelationshipsSuccess.match(action)) {
+    return action.payload.followChangedIds ?? [];
+  }
+
+  return [];
+};
+
+// 팔로우 상태가 바뀌면 볼 수 있는 글의 범위가 달라지는데(기본 공개 범위가 팔로워 전용),
+// 목록은 새 글만 이어 받는다. 그래서 그 계정의 목록을 모두 비워 처음부터 다시 받게 한다.
+// resetCount가 바뀐 것을 보고 열려 있는 프로필이 바로 다시 불러온다(useTimelineResetCount).
+const resetAccountTimelines = (state, accountId) =>
+  state.map((timeline, key) =>
+    key.startsWith(`account:${accountId}:`)
+      ? initialTimeline.set('resetCount', timeline.get('resetCount', 0) + 1)
+      : timeline);
+
 const filterTimelines = (state, relationship, statuses) => {
   let references;
 
@@ -257,6 +286,8 @@ export default function timelines(state = initialState, action) {
       })
     );
   default:
+    state = followChangedAccountIds(action).reduce(resetAccountTimelines, state);
+
     if (timelineDelete.match(action)) {
       return deleteStatus(state, action.payload.statusId, action.payload.references, action.payload.reblogOf);
     } else if (timelineDeleteStatus.match(action)) {

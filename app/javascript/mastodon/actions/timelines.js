@@ -111,12 +111,18 @@ export function expandTimeline(timelineId, path, params = {}) {
     }
 
     const isLoadingRecent = !!params.since_id;
+    // 커뮤 서버: 기다리는 사이 목록이 비워졌으면(팔로우 상태가 바뀜) 예전 범위의 응답이므로 버린다.
+    const isOutdated = () => getState().getIn(['timelines', timelineId, 'resetCount']) !== timeline.get('resetCount');
 
     dispatch(expandTimelineRequest(timelineId, isLoadingMore));
 
     try {
       const response = await api().get(path, { params });
       const next = getLinks(response).refs.find(link => link.rel === 'next');
+
+      if (isOutdated()) {
+        return;
+      }
 
       dispatch(importFetchedStatuses(response.data));
       dispatch(expandTimelineSuccess(timelineId, response.data, next ? next.uri : null, response.status === 206, isLoadingRecent, isLoadingMore, isLoadingRecent && preferPendingItems));
@@ -134,6 +140,10 @@ export function expandTimeline(timelineId, path, params = {}) {
         dispatch(submitMarkers());
       }
     } catch(error) {
+      if (isOutdated()) {
+        return;
+      }
+
       dispatch(expandTimelineFail(timelineId, error, isLoadingMore));
     }
   };
@@ -179,13 +189,15 @@ export const expandHashtagTimeline         = (hashtag, { maxId, tags, local } = 
 
 export const fillHomeTimelineGaps      = () => fillTimelineGaps('home', '/api/v1/timelines/home', {});
 
-// 커뮤 서버: 서버의 HomeFeed#get_without_mentions와 같은 기준.
-// 멘션이 있거나 다른 사람에게 단 답글이면 퍼블릭 탭에서 뺀다. 부스트는 원글로 판단한다.
-const mentionsNobody = (status) => {
+// 커뮤 서버: 서버의 Status.without_mentions와 같은 기준.
+// API의 mentions에는 본문에서 멘션한 사람만 온다(인용으로 생긴 조용한 멘션은 오지 않는다).
+// 다이렉트 메시지는 멘션이 없어도 뺀다.
+// 멘션이 있거나 다른 사람에게 단 답글이면 퍼블릭 탭과 프로필의 게시물 탭에서 뺀다. 부스트는 원글로 판단한다.
+export const mentionsNobody = (status) => {
   const original = status.reblog ?? status;
   const replyToSomeoneElse = original.in_reply_to_id && original.in_reply_to_account_id !== original.account.id;
 
-  return original.mentions.length === 0 && !replyToSomeoneElse;
+  return original.visibility !== 'direct' && original.mentions.length === 0 && !replyToSomeoneElse;
 };
 
 /**

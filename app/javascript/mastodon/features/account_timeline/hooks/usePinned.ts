@@ -5,6 +5,7 @@ import {
   expandTimelineByKey,
   timelineKey,
 } from '@/mastodon/actions/timelines_typed';
+import { useTimelineResetCount } from '@/mastodon/features/community/profile/use_timeline_reset_count';
 import { selectTimelineByKey } from '@/mastodon/selectors/timelines';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 
@@ -29,9 +30,10 @@ export function usePinnedStatusIds({
   });
 
   const dispatch = useAppDispatch();
+  const resetCount = useTimelineResetCount(pinnedKey);
   useEffect(() => {
     dispatch(expandTimelineByKey({ key: pinnedKey }));
-  }, [dispatch, pinnedKey]);
+  }, [dispatch, pinnedKey, resetCount]);
 
   const pinnedTimeline = useAppSelector((state) =>
     selectTimelineByKey(state, pinnedKey),

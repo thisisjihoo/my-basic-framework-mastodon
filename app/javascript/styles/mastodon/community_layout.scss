@@ -879,3 +879,391 @@ body {
     height: 24px;
   }
 }
+
+// ─────────────────────────────────────────────
+// 프로필(시안 Profile)
+$community-profile-head-height: 57px;
+
+.community-profile-head {
+  .column-header {
+    box-sizing: border-box;
+    min-height: $community-profile-head-height;
+    align-items: center;
+  }
+
+  .column-header__title {
+    padding-block: 4px;
+  }
+
+  .column-header__text {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &__count {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.community-profile-tabs.account__section-headline {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-primary);
+
+  // 한 열 화면은 문서 전체가 스크롤되므로 위쪽 줄 바로 아래에 붙인다.
+  .columns-area__panels & {
+    top: $community-profile-head-height;
+
+    // 1175px부터 위쪽 줄에 10px 여백이 붙는다(.tabs-bar__wrapper).
+    @media screen and (width >= 1175px) {
+      top: $community-profile-head-height + 10px;
+    }
+  }
+
+  a {
+    flex: 1 1 0;
+    font-size: 15px;
+  }
+
+  a.active {
+    font-weight: 700;
+
+    &::before {
+      width: 56px;
+      height: 4px;
+      background: $community-accent;
+    }
+  }
+}
+
+.community-profile {
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    .icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__handle {
+    color: var(--color-text-secondary);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  &__bio {
+    margin: 8px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    p {
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    a {
+      color: $community-accent;
+    }
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  &__field {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    padding: 3px 0;
+    font-size: 14px;
+    line-height: 1.5;
+
+    dt {
+      flex: none;
+      max-width: 45%;
+      color: var(--color-text-secondary);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    dd {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: $community-accent;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .community-profile__verified {
+      width: 16px;
+      height: 16px;
+      margin-inline-start: 4px;
+      color: var(--color-text-success);
+      vertical-align: middle;
+    }
+  }
+
+  &__joined {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+
+    .icon {
+      width: 17px;
+      height: 17px;
+    }
+  }
+
+  &__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin-top: 6px;
+    font-size: 14px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 32px;
+      color: var(--color-text-secondary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    strong {
+      color: var(--color-text-primary);
+      font-weight: 700;
+    }
+  }
+}
+
+// 프로필을 해시태그로 걸러 볼 때 목록 위의 안내
+.community-profile-tagged {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  bdi {
+    color: var(--color-text-primary);
+    font-weight: 700;
+  }
+
+  a {
+    flex: none;
+    color: $community-accent;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// 팔로우 버튼(프로필, 팔로워/팔로잉 목록)
+// 시안: 팔로우·차단 해제는 검은 바탕, 팔로잉·대기 중·프로필 수정은 흰 바탕
+.button.community-follow-button {
+  flex: none;
+  min-width: 80px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+
+  &:hover,
+  &:focus,
+  &:active {
+    background: color-mix(
+      in srgb,
+      var(--color-text-primary) 85%,
+      var(--color-bg-primary)
+    );
+    color: var(--color-bg-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &.button-secondary {
+    border-color: var(--color-border-primary);
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+
+    &:hover,
+    &:focus,
+    &:active {
+      border-color: var(--color-border-primary);
+      background: var(--color-bg-secondary);
+      color: var(--color-text-primary);
+    }
+
+    // 팔로우를 끊거나 요청을 취소하는 버튼임을 알려 준다.
+    &.button--destructive:hover {
+      border-color: var(--color-border-error);
+      color: var(--color-text-error);
+    }
+  }
+}
+
+// 계정 한 줄(시안 Followers·FollowRequests)
+.community-account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+
+  &__link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--color-text-primary);
+    font-size: 14px;
+    line-height: 1.4;
+    text-decoration: none;
+
+    &:hover .community-account-row__name {
+      text-decoration: underline;
+    }
+  }
+
+  .account__avatar,
+  .account__avatar img {
+    border-radius: 50%;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16px;
+    font-weight: 700;
+
+    bdi {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__handle,
+  &__bio {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__handle {
+    color: var(--color-text-secondary);
+  }
+
+  &__bio {
+    margin-top: 2px;
+  }
+}
+
+// 팔로우 요청 수락(초록)·거절(빨강) 버튼
+.community-request-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-bg-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &--accept {
+    color: #11683a;
+
+    [data-color-scheme='dark'] & {
+      color: #5fd08f;
+    }
+  }
+
+  &--reject {
+    color: #b3261e;
+
+    [data-color-scheme='dark'] & {
+      color: #ff8a80;
+    }
+  }
+}

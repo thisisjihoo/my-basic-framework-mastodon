@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import type { FC, ReactNode } from 'react';
 
-import { AccountListItem } from '@/mastodon/components/account_list_item';
 import { Column } from '@/mastodon/components/column';
-import { ColumnBackButton } from '@/mastodon/components/column_back_button';
 import { LoadingIndicator } from '@/mastodon/components/loading_indicator';
 import ScrollableList from '@/mastodon/components/scrollable_list';
+import { FollowListRow } from '@/mastodon/features/community/profile/account_row';
+import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
 import { useAccount } from '@/mastodon/hooks/useAccount';
 import { useAccountVisibility } from '@/mastodon/hooks/useAccountVisibility';
@@ -16,6 +16,7 @@ import { RemoteHint } from './remote';
 export interface AccountList {
   hasMore: boolean;
   isLoading: boolean;
+  isLoaded: boolean;
   items: string[];
 }
 
@@ -28,7 +29,6 @@ interface AccountListProps {
   list?: AccountList | null;
   loadMore: () => void;
   prependAccountId?: string | null;
-  withoutFollowsYouBadge?: boolean;
   scrollKey: string;
 }
 
@@ -41,7 +41,6 @@ export const AccountList: FC<AccountListProps> = ({
   list,
   loadMore,
   prependAccountId,
-  withoutFollowsYouBadge,
   scrollKey,
 }) => {
   const account = useAccount(accountId);
@@ -55,26 +54,16 @@ export const AccountList: FC<AccountListProps> = ({
     }
     const children =
       list?.items.map((followerId) => (
-        <AccountListItem
-          key={followerId}
-          accountId={followerId}
-          withBio={false}
-          badge={withoutFollowsYouBadge ? false : null}
-        />
+        <FollowListRow key={followerId} accountId={followerId} />
       )) ?? [];
 
     if (prependAccountId) {
       children.unshift(
-        <AccountListItem
-          key={prependAccountId}
-          accountId={prependAccountId}
-          withBio={false}
-          badge={withoutFollowsYouBadge ? false : null}
-        />,
+        <FollowListRow key={prependAccountId} accountId={prependAccountId} />,
       );
     }
     return children;
-  }, [prependAccountId, list, forceEmptyState, withoutFollowsYouBadge]);
+  }, [prependAccountId, list, forceEmptyState]);
 
   const { multiColumn } = useLayout();
 
@@ -91,16 +80,23 @@ export const AccountList: FC<AccountListProps> = ({
     );
   }
 
+  // 비어 있던 목록을 다시 불러오는 동안에도 빈 문구를 그대로 둔다.
+  const refreshingEmpty = !!list?.isLoaded && children.length === 0;
+
   const domain = account.acct.split('@')[1];
 
   return (
     <Column>
-      <ColumnBackButton />
+      <ProfileColumnHeader
+        accountId={accountId}
+        multiColumn={multiColumn}
+        withHandle
+      />
 
       <ScrollableList
         scrollKey={scrollKey}
         hasMore={!forceEmptyState && list?.hasMore}
-        isLoading={list?.isLoading ?? true}
+        isLoading={!refreshingEmpty && (list?.isLoading ?? true)}
         onLoadMore={loadMore}
         prepend={header}
         alwaysPrepend

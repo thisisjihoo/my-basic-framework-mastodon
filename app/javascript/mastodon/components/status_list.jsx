@@ -93,7 +93,8 @@ export default class StatusList extends ImmutablePureComponent {
       })
     ) : null;
 
-    if (scrollableContent && featuredStatusIds) {
+    // 고정 글 말고는 글이 없어도 고정 글은 보여 준다.
+    if (featuredStatusIds && (scrollableContent || featuredStatusIds.size > 0)) {
       scrollableContent = featuredStatusIds.map(statusId => {
         if (statusId === TIMELINE_PINNED_VIEW_ALL) {
           return <PinnedShowAllButton key={TIMELINE_PINNED_VIEW_ALL} />
@@ -108,7 +109,7 @@ export default class StatusList extends ImmutablePureComponent {
             withCounters={this.props.withCounters}
             {...statusProps} />
         );
-      }).concat(scrollableContent);
+      }).concat(scrollableContent ?? []);
     }
 
     return (

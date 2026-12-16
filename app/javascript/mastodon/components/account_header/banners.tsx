@@ -63,10 +63,10 @@ const FollowRequestNote: FC<{ account: Account }> = ({ account }) => {
   const accountId = account.id;
   const dispatch = useAppDispatch();
   const handleAuthorize = useCallback(() => {
-    dispatch(authorizeFollowRequest(accountId));
+    void dispatch(authorizeFollowRequest(accountId));
   }, [accountId, dispatch]);
   const handleReject = useCallback(() => {
-    dispatch(rejectFollowRequest(accountId));
+    void dispatch(rejectFollowRequest(accountId));
   }, [accountId, dispatch]);
 
   return (

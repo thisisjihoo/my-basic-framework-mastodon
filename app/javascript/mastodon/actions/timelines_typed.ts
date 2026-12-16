@@ -4,12 +4,14 @@ import type { List as ImmutableList, Map as ImmutableMap } from 'immutable';
 import { usePendingItems as preferPendingItems } from 'mastodon/initial_state';
 
 import type { ApiStatusJSON } from '../api_types/statuses';
+import { compareId } from '../compare_id';
 import type { Status } from '../models/status';
 import { createAppThunk } from '../store/typed_functions';
 
 import {
   expandTimeline,
   insertIntoTimeline,
+  mentionsNobody,
   TIMELINE_NON_STATUS_MARKERS,
   updateTimeline,
 } from './timelines';
@@ -38,6 +40,9 @@ export const expandTimelineByParams = createAppThunk(
       }
       if (!params.boosts) {
         extra.exclude_reblogs = true;
+      }
+      if (params.withoutMentions) {
+        extra.exclude_mentions = true;
       }
       if (params.pinned) {
         extra.pinned = true;
@@ -68,6 +73,8 @@ export interface AccountTimelineParams {
   pinned?: boolean;
   boosts?: boolean;
   replies?: boolean;
+  // 이 서버: 아무도 멘션하지 않은 글만(프로필의 게시물 탭)
+  withoutMentions?: boolean;
 }
 export type PublicTimelineServer = 'local' | 'remote' | 'all';
 export interface PublicTimelineParams {
@@ -98,7 +105,8 @@ export function timelineKey(params: TimelineParams): string {
       '',
     );
 
-    key.push(view);
+    // 이 서버: 다섯 번째 자리. 공식 키(네 자리)가 바뀌지 않게 켰을 때만 붙인다.
+    key.push(params.withoutMentions ? `${view}1` : view);
   } else if (type === 'public') {
     key.push(params.server ?? 'all');
     if (params.media) {
@@ -135,7 +143,7 @@ export function parseTimelineKey(key: string): TimelineParams | null {
 
     // Handle legacy keys.
     const flagsSegment = segments[2];
-    if (!flagsSegment || !/^[01]{4}$/.test(flagsSegment)) {
+    if (!flagsSegment || !/^[01]{4}1?$/.test(flagsSegment)) {
       if (flagsSegment === 'pinned') {
         parsed.pinned = true;
       } else if (flagsSegment === 'with_replies') {
@@ -152,6 +160,9 @@ export function parseTimelineKey(key: string): TimelineParams | null {
       if (flagName) {
         parsed[flagName] = view[i] === '1';
       }
+    }
+    if (view.length > ACCOUNT_FILTERS.length) {
+      parsed.withoutMentions = true;
     }
     return parsed;
   }
@@ -219,13 +230,32 @@ export const insertStatusIntoAccountTimelines = createAppThunk(
 
     const tags = status.tags.map((tag) => tag.name);
 
-    const timelines = getState().timelines as ImmutableMap<string, unknown>;
-    const accountTimelines = timelines.filter((_, key) => {
+    const timelines = getState().timelines as ImmutableMap<
+      string,
+      ImmutableMap<'items', ImmutableList<string | null>>
+    >;
+    const accountTimelines = timelines.filter((timeline, key) => {
       if (!key.startsWith(`account:${currentAccountId}:`)) {
         return false;
       }
       const parsed = parseTimelineKey(key);
       if (parsed?.type !== 'account' || parsed.pinned) {
+        return false;
+      }
+
+      if (parsed.withoutMentions) {
+        // 멘션한 글은 게시물 탭에 넣지 않는다. 수정하면서 멘션을 넣은 글은 뺀다.
+        if (!mentionsNobody(status)) {
+          dispatch(
+            timelineDeleteStatus({ statusId: status.id, timelineKey: key }),
+          );
+          return false;
+        }
+      }
+
+      // 수정한 예전 글이 맨 위에 새 글처럼 끼어들지 않게 한다.
+      const newestId = timeline.get('items')?.find((id) => !isNonStatusId(id));
+      if (newestId && compareId(status.id, newestId) < 0) {
         return false;
       }
 

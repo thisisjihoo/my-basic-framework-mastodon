@@ -52,11 +52,11 @@ export const NotificationFollowRequest: React.FC<{
   const dispatch = useAppDispatch();
 
   const onAuthorize = useCallback(() => {
-    dispatch(authorizeFollowRequest(notification.sampleAccountIds[0]));
+    void dispatch(authorizeFollowRequest(notification.sampleAccountIds[0]));
   }, [dispatch, notification.sampleAccountIds]);
 
   const onReject = useCallback(() => {
-    dispatch(rejectFollowRequest(notification.sampleAccountIds[0]));
+    void dispatch(rejectFollowRequest(notification.sampleAccountIds[0]));
   }, [dispatch, notification.sampleAccountIds]);
 
   const actions = (
