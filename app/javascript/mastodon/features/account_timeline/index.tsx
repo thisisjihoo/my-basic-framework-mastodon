@@ -18,8 +18,9 @@ import { RemoteHint } from '@/mastodon/components/remote_hint';
 import StatusList from '@/mastodon/components/status_list';
 import { ProfileEmptyMessage } from '@/mastodon/features/community/profile/empty_message';
 import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
+import { TaggedNotice } from '@/mastodon/features/community/profile/tagged_notice';
 import { useProfileVisibility } from '@/mastodon/features/community/profile/use_profile_visibility';
-import { useReloadOnFollowChange } from '@/mastodon/features/community/profile/use_reload_on_follow_change';
+import { useTimelineResetCount } from '@/mastodon/features/community/profile/use_timeline_reset_count';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
 import { useAccountId } from '@/mastodon/hooks/useAccountId';
 import { selectTimelineByKey } from '@/mastodon/selectors/timelines';
@@ -87,12 +88,14 @@ const InnerTimeline: FC<{
   const timeline = useAppSelector((state) => selectTimelineByKey(state, key));
   const { unavailable, forceEmpty } = useProfileVisibility(accountId);
 
+  const resetCount = useTimelineResetCount(key);
+
   const dispatch = useAppDispatch();
   useEffect(() => {
     if (accountId) {
       dispatch(expandTimelineByKey({ key }));
     }
-  }, [accountId, dispatch, key]);
+  }, [accountId, dispatch, key, resetCount]);
 
   const handleLoadMore = useCallback(
     (maxId: number) => {
@@ -103,22 +106,13 @@ const InnerTimeline: FC<{
     [accountId, dispatch, key],
   );
 
-  const {
-    isLoading: isPinnedLoading,
-    statusIds: pinnedStatusIds,
-    reload: reloadPinned,
-  } = usePinnedStatusIds({
-    accountId,
-    tagged,
-    // 고정 글은 게시물 탭에만 보인다.
-    forceEmptyState: forceEmpty || withReplies,
-  });
-
-  const handleReload = useCallback(() => {
-    dispatch(expandTimelineByKey({ key }));
-    reloadPinned();
-  }, [dispatch, key, reloadPinned]);
-  useReloadOnFollowChange(accountId, handleReload);
+  const { isLoading: isPinnedLoading, statusIds: pinnedStatusIds } =
+    usePinnedStatusIds({
+      accountId,
+      tagged,
+      // 고정 글은 게시물 탭에만 보인다.
+      forceEmptyState: forceEmpty || withReplies,
+    });
 
   const isLoading = !!timeline?.isLoading || isPinnedLoading;
 
@@ -139,7 +133,14 @@ const InnerTimeline: FC<{
 
       <StatusList
         alwaysPrepend
-        prepend={<AccountHeader accountId={accountId} hideTabs={unavailable} />}
+        prepend={
+          <>
+            <AccountHeader accountId={accountId} hideTabs={unavailable} />
+            {tagged && !unavailable && (
+              <TaggedNotice accountId={accountId} tagged={tagged} />
+            )}
+          </>
+        }
         append={<RemoteHint accountId={accountId} />}
         scrollKey='account_timeline'
         // We want to have this component when timeline is undefined (loading),

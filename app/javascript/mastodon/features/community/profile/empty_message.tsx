@@ -16,8 +16,8 @@ export const ProfileEmptyMessage: React.FC<{ accountId: string }> = ({
   const account = useAccount(accountId);
   const me = useCurrentAccountId();
   const { permissions } = useIdentity();
-  const following = useAppSelector(
-    (state) => !!state.relationships.get(accountId)?.following,
+  const relationship = useAppSelector((state) =>
+    state.relationships.get(accountId),
   );
   const { suspended, hidden, blockedBy, blocking } =
     useProfileVisibility(accountId);
@@ -53,11 +53,15 @@ export const ProfileEmptyMessage: React.FC<{ accountId: string }> = ({
     );
   }
 
-  // 열람 권한자는 비공개 계정의 글도 보이므로, 비어 있으면 정말 글이 없는 것이다.
+  // 기본 공개 범위가 팔로워 전용이라, 공개 계정도 글이 있는데 안 보이면 팔로우하라고 알린다.
+  // 관계를 아직 받지 못했으면 이미 팔로우한 계정일 수 있으므로 기다린다.
+  const hasUnseenPosts = !!relationship && !!account?.statuses_count;
+
+  // 열람 권한자는 모든 글이 보이므로, 비어 있으면 정말 글이 없는 것이다.
   if (
-    account?.locked &&
+    (account?.locked || hasUnseenPosts) &&
     accountId !== me &&
-    !following &&
+    !relationship?.following &&
     !canViewAllContent(permissions)
   ) {
     return (

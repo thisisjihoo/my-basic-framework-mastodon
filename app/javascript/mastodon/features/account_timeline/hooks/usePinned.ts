@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { TIMELINE_PINNED_VIEW_ALL } from '@/mastodon/actions/timelines';
 import {
   expandTimelineByKey,
   timelineKey,
 } from '@/mastodon/actions/timelines_typed';
+import { useTimelineResetCount } from '@/mastodon/features/community/profile/use_timeline_reset_count';
 import { selectTimelineByKey } from '@/mastodon/selectors/timelines';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 
@@ -29,12 +30,10 @@ export function usePinnedStatusIds({
   });
 
   const dispatch = useAppDispatch();
-  const reload = useCallback(() => {
-    dispatch(expandTimelineByKey({ key: pinnedKey }));
-  }, [dispatch, pinnedKey]);
+  const resetCount = useTimelineResetCount(pinnedKey);
   useEffect(() => {
-    reload();
-  }, [reload]);
+    dispatch(expandTimelineByKey({ key: pinnedKey }));
+  }, [dispatch, pinnedKey, resetCount]);
 
   const pinnedTimeline = useAppSelector((state) =>
     selectTimelineByKey(state, pinnedKey),
@@ -58,6 +57,5 @@ export function usePinnedStatusIds({
     statusIds: pinnedStatusIds,
     isLoading: !!pinnedTimeline?.isLoading,
     showAllPinned,
-    reload,
   };
 }

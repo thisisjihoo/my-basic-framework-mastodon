@@ -1073,6 +1073,38 @@ $community-profile-head-height: 57px;
   }
 }
 
+// 프로필을 해시태그로 걸러 볼 때 목록 위의 안내
+.community-profile-tagged {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  bdi {
+    color: var(--color-text-primary);
+    font-weight: 700;
+  }
+
+  a {
+    flex: none;
+    color: $community-accent;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
 // 팔로우 버튼(프로필, 팔로워/팔로잉 목록)
 // 시안: 팔로우·차단 해제는 검은 바탕, 팔로잉·대기 중·프로필 수정은 흰 바탕
 .button.community-follow-button {

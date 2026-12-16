@@ -486,6 +486,15 @@ export function expandFollowingFail(id, error) {
   };
 }
 
+const receiveRelationships = (relationships) => (dispatch, getState) => {
+  const known = getState().get('relationships');
+  const followChangedIds = relationships
+    .filter(({ id, following }) => known.has(id) && !!known.getIn([id, 'following']) !== following)
+    .map(({ id }) => id);
+
+  dispatch(fetchRelationshipsSuccess({ relationships, followChangedIds }));
+};
+
 const debouncedFetchRelationships = debounceWithDispatchAndArguments((dispatch, ...newAccountIds) => {
   if (newAccountIds.length === 0) {
     return;
@@ -494,7 +503,7 @@ const debouncedFetchRelationships = debounceWithDispatchAndArguments((dispatch, 
   dispatch(fetchRelationshipsRequest(newAccountIds));
 
   api().get(`/api/v1/accounts/relationships?with_suspended=true&${newAccountIds.map(id => `id[]=${id}`).join('&')}`).then(response => {
-    dispatch(fetchRelationshipsSuccess({ relationships: response.data }));
+    dispatch(receiveRelationships(response.data));
   }).catch(error => {
     dispatch(fetchRelationshipsFail(error));
   });
@@ -512,6 +521,19 @@ export function fetchRelationships(accountIds) {
     }
 
     debouncedFetchRelationships(dispatch, ...newAccountIds);
+  };
+}
+
+/**
+ * 커뮤 서버: 보낸 팔로우 요청이 그사이 수락(또는 거절)됐는지 다시 확인한다.
+ * 대기 중이 아닌 계정이면 아무것도 하지 않는다.
+ * @param {string} accountId
+ */
+export function refreshRequestedRelationship(accountId) {
+  return (dispatch, getState) => {
+    if (getState().getIn(['relationships', accountId, 'requested'])) {
+      debouncedFetchRelationships(dispatch, accountId);
+    }
   };
 }
 

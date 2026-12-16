@@ -18,11 +18,14 @@ vi.mock('@/mastodon/store', () => ({
   useAppDispatch: () => vi.fn(),
 }));
 
-const { account, relationship, visibility } = vi.hoisted(() => ({
-  account: { current: {} },
-  relationship: { current: {} },
-  visibility: { current: {} },
-}));
+const { account, relationship, visibility } = vi.hoisted(() => {
+  const ref: { current: object | undefined } = { current: {} };
+  return {
+    account: { current: {} },
+    relationship: ref,
+    visibility: { current: {} },
+  };
+});
 
 vi.mock('@/mastodon/hooks/useAccount', () => ({
   useAccount: () => account.current,
@@ -84,14 +87,27 @@ describe('<ProfileEmptyMessage />', () => {
     expect(message()).toBe(LOCKED);
   });
 
-  it('공개 계정, 팔로우한 계정, 내 계정은 글이 없다고만 알린다', () => {
+  it('팔로우한 계정, 내 계정은 글이 없다고만 알린다', () => {
+    account.current = { locked: true, statuses_count: 30 };
     expect(message({ accountId: '1' })).toBe(EMPTY);
 
     relationship.current = { following: true };
     expect(message()).toBe(EMPTY);
+    account.current = { locked: false, statuses_count: 30 };
+    expect(message()).toBe(EMPTY);
+  });
 
-    relationship.current = {};
-    account.current = { locked: false };
+  it('공개 계정은 안 보이는 글이 있을 때만 팔로우하라고 알린다', () => {
+    account.current = { locked: false, statuses_count: 0 };
+    expect(message()).toBe(EMPTY);
+
+    account.current = { locked: false, statuses_count: 30 };
+    expect(message()).toBe(LOCKED);
+    expect(message({ accountId: '1' })).toBe(EMPTY);
+    expect(message({ permissions: VIEW_ALL_CONTENT })).toBe(EMPTY);
+
+    // 관계를 아직 받지 못했으면 팔로우한 계정일 수도 있다.
+    relationship.current = undefined;
     expect(message()).toBe(EMPTY);
   });
 

@@ -96,7 +96,11 @@ export const unpinAccountSuccess = createAction<{
 
 export const fetchRelationshipsSuccess = createAction(
   'relationships/fetch/SUCCESS',
-  actionWithSkipLoadingTrue<{ relationships: ApiRelationshipJSON[] }>,
+  actionWithSkipLoadingTrue<{
+    relationships: ApiRelationshipJSON[];
+    // 이미 알던 관계 중 팔로우 상태가 달라진 계정(예: 보낸 요청이 수락됨)
+    followChangedIds?: string[];
+  }>,
 );
 
 export const removeAccountFromFollowers = createDataLoadingThunk(

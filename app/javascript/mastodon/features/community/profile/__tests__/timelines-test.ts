@@ -150,8 +150,27 @@ describe('내가 쓴 글을 프로필 목록에 넣기', () => {
     ]);
   });
 
-  it('수정한 예전 글은 게시물 탭 맨 위에 끼어들지 않는다', () => {
-    expect(updated(post(), ['60'])).not.toContain(POSTS);
+  describe('수정한 글', () => {
+    const TAGGED = 'account:1:1000:cat';
+    const keys = [POSTS, REPLIES, TAGGED];
+    const tags = [{ name: 'cat', url: '' }] as ApiStatusJSON['tags'];
+    const inserted = (items: string[]) =>
+      run(
+        insertStatusIntoAccountTimelines(post({ tags })),
+        Object.fromEntries(keys.map((key) => [key, { items }])),
+      )
+        .filter((action) => action.type === TIMELINE_UPDATE)
+        .map((action) => action.timeline);
+
+    it('목록의 가장 새 글보다 오래됐으면 어느 목록에도 끼어들지 않는다', () => {
+      expect(inserted(['60', '40'])).toEqual([]);
+    });
+
+    it('새 글, 이미 맨 위에 있는 글, 빈 목록은 그대로 넣는다', () => {
+      expect(inserted(['40'])).toEqual(keys);
+      expect(inserted(['50', '40'])).toEqual(keys);
+      expect(inserted([])).toEqual(keys);
+    });
   });
 });
 

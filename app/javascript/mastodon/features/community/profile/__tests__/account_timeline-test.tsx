@@ -1,3 +1,5 @@
+import { IntlProvider } from 'react-intl';
+
 import { MemoryRouter, Route } from 'react-router';
 
 import type { List as ImmutableList } from 'immutable';
@@ -47,17 +49,23 @@ vi.mock('../use_profile_visibility', () => ({
   useProfileVisibility: () => visibility.current,
 }));
 vi.mock('@/mastodon/hooks/useAccountId', () => ({ useAccountId: () => '2' }));
+vi.mock('@/mastodon/hooks/useAccount', () => ({
+  useAccount: () => ({ acct: 'a' }),
+}));
 
 const PINNED = 'account:2:1101';
 let state: object;
 
-const setState = (following: boolean) => {
+const setState = (resetCount?: number) => {
   state = {
-    relationships: new Map([['2', { following }]]),
     timelines: fromJS({
-      'account:2:11001': { items: ['30', '20', '10'], isLoading: false },
+      'account:2:11001': {
+        items: ['30', '20', '10'],
+        isLoading: false,
+        resetCount,
+      },
       'account:2:1100': { items: ['40', '30', '20', '10'], isLoading: false },
-      [PINNED]: { items: ['10'], isLoading: false },
+      [PINNED]: { items: ['10'], isLoading: false, resetCount },
     }),
   };
 };
@@ -88,7 +96,7 @@ describe('<AccountTimeline />', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     visibility.current = {};
-    setState(false);
+    setState();
     vi.mocked(useAppSelector).mockImplementation(
       (selector: (value: never) => unknown) => selector(state as never),
     );
@@ -123,7 +131,7 @@ describe('<AccountTimeline />', () => {
     expect(show('/@a')).toMatchObject({ ids: [], pinned: undefined });
   });
 
-  it('팔로우 상태가 바뀌면 목록을 비우고 다시 불러온다', () => {
+  it('목록이 비워지면(팔로우 상태가 바뀜) 그때만 다시 불러온다', () => {
     const { view } = show('/@a');
     const before = requestedKeys().length;
 
@@ -131,9 +139,38 @@ describe('<AccountTimeline />', () => {
     expect(requestedKeys()).toHaveLength(before);
 
     act(() => {
-      setState(true);
+      setState(1);
       view.rerender(tree('/@a', false));
     });
-    expect(requestedKeys().slice(before)).toEqual(['account:2:11001', PINNED]);
+    expect(requestedKeys().slice(before).sort()).toEqual([
+      'account:2:11001',
+      PINNED,
+    ]);
+  });
+
+  it('해시태그로 거른 주소에만 걸러 보는 중이라는 안내와 전체 보기가 있다', () => {
+    const notice = (path: string) => {
+      show(path);
+      const { container } = render(
+        <MemoryRouter>
+          <IntlProvider locale='en' messages={{}}>
+            {(list.current as { prepend: React.ReactNode }).prepend}
+          </IntlProvider>
+        </MemoryRouter>,
+      );
+      return [
+        container.textContent,
+        container.querySelector('a')?.getAttribute('href'),
+      ];
+    };
+
+    expect(notice('/@a')).toEqual(['', undefined]);
+    expect(notice('/@a/tagged/cat')).toEqual([
+      'Only showing posts with #catShow all',
+      '/@a',
+    ]);
+
+    visibility.current = { unavailable: true, forceEmpty: true };
+    expect(notice('/@a/tagged/cat')).toEqual(['', undefined]);
   });
 });

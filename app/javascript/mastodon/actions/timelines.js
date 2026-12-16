@@ -111,12 +111,18 @@ export function expandTimeline(timelineId, path, params = {}) {
     }
 
     const isLoadingRecent = !!params.since_id;
+    // 커뮤 서버: 기다리는 사이 목록이 비워졌으면(팔로우 상태가 바뀜) 예전 범위의 응답이므로 버린다.
+    const isOutdated = () => getState().getIn(['timelines', timelineId, 'resetCount']) !== timeline.get('resetCount');
 
     dispatch(expandTimelineRequest(timelineId, isLoadingMore));
 
     try {
       const response = await api().get(path, { params });
       const next = getLinks(response).refs.find(link => link.rel === 'next');
+
+      if (isOutdated()) {
+        return;
+      }
 
       dispatch(importFetchedStatuses(response.data));
       dispatch(expandTimelineSuccess(timelineId, response.data, next ? next.uri : null, response.status === 206, isLoadingRecent, isLoadingMore, isLoadingRecent && preferPendingItems));
@@ -134,6 +140,10 @@ export function expandTimeline(timelineId, path, params = {}) {
         dispatch(submitMarkers());
       }
     } catch(error) {
+      if (isOutdated()) {
+        return;
+      }
+
       dispatch(expandTimelineFail(timelineId, error, isLoadingMore));
     }
   };

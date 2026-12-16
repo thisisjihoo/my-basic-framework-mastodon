@@ -10,7 +10,7 @@ import ScrollableList from '@/mastodon/components/scrollable_list';
 import { ProfileEmptyMessage } from '@/mastodon/features/community/profile/empty_message';
 import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
 import { useProfileVisibility } from '@/mastodon/features/community/profile/use_profile_visibility';
-import { useReloadOnFollowChange } from '@/mastodon/features/community/profile/use_reload_on_follow_change';
+import { useTimelineResetCount } from '@/mastodon/features/community/profile/use_timeline_reset_count';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
 import Column from '@/mastodon/features/ui/components/column';
 import { useAccountId } from '@/mastodon/hooks/useAccountId';
@@ -107,18 +107,15 @@ export const AccountGallery: React.FC<{
     | string
     | undefined;
 
+  const resetCount = useTimelineResetCount(
+    `account:${accountId}:media${withReplies ? ':with_replies' : ''}`,
+  );
+
   useEffect(() => {
     if (accountId) {
       void dispatch(expandAccountMediaTimeline(accountId, { withReplies }));
     }
-  }, [dispatch, accountId, withReplies]);
-
-  const handleReload = useCallback(() => {
-    if (accountId) {
-      void dispatch(expandAccountMediaTimeline(accountId, { withReplies }));
-    }
-  }, [dispatch, accountId, withReplies]);
-  useReloadOnFollowChange(accountId, handleReload);
+  }, [dispatch, accountId, withReplies, resetCount]);
 
   const handleLoadMore = useCallback(() => {
     if (maxId) {

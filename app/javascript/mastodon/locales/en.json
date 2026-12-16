@@ -523,6 +523,8 @@
   "community.profile.posts_count": "{count, plural, one {# post} other {# posts}}",
   "community.profile.tab_posts": "Posts",
   "community.profile.tab_replies": "Replies",
+  "community.profile.tagged": "Only showing posts with {hashtag}",
+  "community.profile.tagged_clear": "Show all",
   "community.rail.follow_requests_count": "Follow requests ({count})",
   "community.rail.logo": "Go to home (logo)",
   "community.rail.notifications_count": "Notifications ({count} unread)",

@@ -251,14 +251,12 @@ export const insertStatusIntoAccountTimelines = createAppThunk(
           );
           return false;
         }
+      }
 
-        // 수정한 예전 글이 맨 위에 새 글처럼 끼어들지 않게 한다.
-        const newestId = timeline
-          .get('items')
-          ?.find((id) => !isNonStatusId(id));
-        if (newestId && compareId(status.id, newestId) < 0) {
-          return false;
-        }
+      // 수정한 예전 글이 맨 위에 새 글처럼 끼어들지 않게 한다.
+      const newestId = timeline.get('items')?.find((id) => !isNonStatusId(id));
+      if (newestId && compareId(status.id, newestId) < 0) {
+        return false;
       }
 
       return !parsed.tagged || tags.includes(parsed.tagged);
