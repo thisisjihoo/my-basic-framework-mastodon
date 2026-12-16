@@ -7,6 +7,7 @@ class AccountStatusesFilter
     only_media
     exclude_replies
     exclude_reblogs
+    exclude_mentions
   ).freeze
 
   attr_reader :params, :account, :current_account
@@ -25,6 +26,7 @@ class AccountStatusesFilter
     scope.merge!(no_replies_scope) if exclude_replies?
     scope.merge!(no_reblogs_scope) if exclude_reblogs?
     scope.merge!(hashtag_scope)    if tagged?
+    scope.merge!(Status.without_mentions) if exclude_mentions?
 
     scope
   end
@@ -164,6 +166,11 @@ class AccountStatusesFilter
 
   def exclude_reblogs?
     truthy_param?(:exclude_reblogs)
+  end
+
+  # 커뮤 서버: 프로필의 게시물 탭(아무도 멘션하지 않은 글만)
+  def exclude_mentions?
+    truthy_param?(:exclude_mentions)
   end
 
   def tagged?

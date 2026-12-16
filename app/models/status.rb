@@ -139,6 +139,27 @@ class Status < ApplicationRecord
   scope :reply_to_account, -> { where(arel_table[:in_reply_to_account_id].eq arel_table[:account_id]) }
   scope :not_replying_to_account, ->(account) { where.not(in_reply_to_account: account) }
   scope :without_reblogs, -> { where(statuses: { reblog_of_id: nil }) }
+
+  # 커뮤 서버: 지금 본문에서 아무도 멘션하지 않은 글(퍼블릭 탭, 프로필 게시물 탭).
+  # 조용한(silent) 멘션은 멘션으로 치지 않는다: 남의 글을 인용하면 자동으로 생기고(Quote),
+  # 수정하면서 본문에서 지운 멘션도 조용한 멘션으로 남는다(ProcessMentionsService).
+  # 다이렉트(direct)와 limited 글은 멘션이 없어도 언제나 뺀다.
+  # 다른 사람에게 단 답글은 멘션이 없어도 빼고, 자기 글에 이어 쓴 타래는 남긴다. 부스트는 원글로 판단한다.
+  # 다른 scope와 합쳐도 열 이름이나 OR이 섞이지 않도록 JOIN 없이 서브쿼리로만 거른다.
+  scope :without_mentions, lambda {
+    where('NOT EXISTS (SELECT 1 FROM mentions WHERE mentions.status_id = COALESCE(statuses.reblog_of_id, statuses.id) AND NOT mentions.silent)')
+      .where(<<~SQL.squish, hidden: visibilities.values_at(:direct, :limited))
+        NOT EXISTS (
+          SELECT 1 FROM statuses AS originals
+          WHERE originals.id = COALESCE(statuses.reblog_of_id, statuses.id)
+            AND (
+              originals.visibility IN (:hidden)
+              OR (originals.in_reply_to_id IS NOT NULL AND originals.in_reply_to_account_id IS DISTINCT FROM originals.account_id)
+            )
+        )
+      SQL
+  }
+
   scope :tagged_with, ->(tag_ids) { joins(:statuses_tags).where(statuses_tags: { tag_id: tag_ids }) }
   scope :not_excluded_by_account, ->(account) { where.not(account_id: account.excluded_from_timeline_account_ids) }
   scope :not_domain_blocked_by_account, ->(account) { account.excluded_from_timeline_domains.blank? ? left_outer_joins(:account) : left_outer_joins(:account).merge(Account.not_domain_blocked_by_account(account)) }
