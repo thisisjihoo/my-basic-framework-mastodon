@@ -171,6 +171,23 @@ RSpec.describe Status do
       reply.destroy
       expect(subject.replies_count).to eq 0
     end
+
+    it 'counts followers-only replies' do
+      reply = Fabricate(:status, account: bob, thread: subject, visibility: :private)
+      expect(subject.replies_count).to eq 1
+      reply.destroy
+      expect(subject.replies_count).to eq 0
+    end
+
+    it 'does not count direct messages' do
+      public_reply = Fabricate(:status, account: bob, thread: subject)
+      reply = Fabricate(:status, account: bob, thread: subject, visibility: :direct)
+      expect(subject.replies_count).to eq 1
+      reply.destroy
+      expect(subject.replies_count).to eq 1
+      public_reply.destroy
+      expect(subject.replies_count).to eq 0
+    end
   end
 
   describe '#favourites_count' do

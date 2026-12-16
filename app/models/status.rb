@@ -497,12 +497,13 @@ class Status < ApplicationRecord
     ActivityTracker.increment('activity:statuses:local')
   end
 
+  # 답글 수에는 팔로워 전용 답글도 센다(공식은 공개 답글만). 다이렉트 메시지는 아래에서 먼저 빠진다.
   def increment_counter_caches
     return if direct_visibility?
 
     account&.increment_count!(:statuses_count, status_created_at: created_at)
     reblog&.increment_count!(:reblogs_count) if reblog?
-    thread&.increment_count!(:replies_count) if in_reply_to_id.present? && distributable?
+    thread&.increment_count!(:replies_count) if in_reply_to_id.present?
   end
 
   def decrement_counter_caches
@@ -510,7 +511,7 @@ class Status < ApplicationRecord
 
     account&.decrement_count!(:statuses_count)
     reblog&.decrement_count!(:reblogs_count) if reblog?
-    thread&.decrement_count!(:replies_count) if in_reply_to_id.present? && distributable?
+    thread&.decrement_count!(:replies_count) if in_reply_to_id.present?
   end
 
   def trigger_create_webhooks
