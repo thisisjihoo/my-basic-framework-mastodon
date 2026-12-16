@@ -13,6 +13,7 @@ import {
   BOOKMARK_FAIL,
   UNBOOKMARK_REQUEST,
   UNBOOKMARK_FAIL,
+  PIN_SUCCESS,
 } from '../actions/interactions';
 import {
   reblog,
@@ -122,6 +123,11 @@ export default function statuses(state = initialState, action) {
     return state.get(action.status.get('id')) === undefined ? state : state.setIn([action.status.get('id'), 'bookmarked'], false);
   case UNBOOKMARK_FAIL:
     return state.get(action.status.get('id')) === undefined ? state : state.setIn([action.status.get('id'), 'bookmarked'], true);
+  case PIN_SUCCESS:
+    // 이 서버: 고정 글은 1개. 새로 고정하면 서버가 예전 고정 글을 풀기 때문에 화면에서도 푼다.
+    return state.map((status, id) => (
+      id !== action.status.get('id') && status.get('pinned') && status.get('account') === action.status.getIn(['account', 'id'])
+    ) ? status.set('pinned', false) : status);
   case STATUS_MUTE_SUCCESS:
     return state.setIn([action.id, 'muted'], true);
   case STATUS_UNMUTE_SUCCESS:

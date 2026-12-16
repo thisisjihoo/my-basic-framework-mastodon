@@ -1,15 +1,25 @@
+import { defineMessages } from 'react-intl';
+
 import { boostModal } from 'mastodon/initial_state';
 
 import api, { getLinks } from '../api';
 
 import { fetchRelationships } from './accounts';
+import { showAlert } from './alerts';
 import { importFetchedAccounts, importFetchedStatus } from './importer';
 import { unreblog, reblog } from './interactions_typed';
 import { openModal } from './modal';
 import {
+  clearPinnedTimelines,
   insertPinnedStatusIntoTimelines,
   removePinnedStatusFromTimelines,
 } from './timelines_typed';
+
+const messages = defineMessages({
+  pinned: { id: 'community.status.pinned', defaultMessage: 'Pinned to your profile.' },
+  pinReplaced: { id: 'community.status.pin_replaced', defaultMessage: 'Replaced your pinned post.' },
+  unpinned: { id: 'community.status.unpinned', defaultMessage: 'Unpinned.' },
+});
 
 export const REBLOGS_EXPAND_REQUEST = 'REBLOGS_EXPAND_REQUEST';
 export const REBLOGS_EXPAND_SUCCESS = 'REBLOGS_EXPAND_SUCCESS';
@@ -366,13 +376,20 @@ export function expandFavouritesFail(id, error) {
 }
 
 export function pin(status) {
-  return (dispatch) => {
+  return (dispatch, getState) => {
     dispatch(pinRequest(status));
+
+    // 이 서버: 고정 글은 1개라서 새로 고정하면 예전 고정 글과 바뀐다.
+    const replacing = getState().get('statuses').some((other) => (
+      other.get('pinned') && other.get('id') !== status.get('id') && other.get('account') === status.getIn(['account', 'id'])
+    ));
 
     api().post(`/api/v1/statuses/${status.get('id')}/pin`).then(response => {
       dispatch(importFetchedStatus(response.data));
       dispatch(pinSuccess(status));
+      dispatch(clearPinnedTimelines());
       dispatch(insertPinnedStatusIntoTimelines(status));
+      dispatch(showAlert({ message: replacing ? messages.pinReplaced : messages.pinned }));
     }).catch(error => {
       dispatch(pinFail(status, error));
     });
@@ -412,6 +429,7 @@ export function unpin (status) {
       dispatch(importFetchedStatus(response.data));
       dispatch(unpinSuccess(status));
       dispatch(removePinnedStatusFromTimelines(status));
+      dispatch(showAlert({ message: messages.unpinned }));
     }).catch(error => {
       dispatch(unpinFail(status, error));
     });

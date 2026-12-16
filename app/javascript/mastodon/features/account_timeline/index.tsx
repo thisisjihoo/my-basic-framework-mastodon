@@ -30,7 +30,6 @@ import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 
 import { FeaturedTags } from './components/featured_tags';
 import { AccountFilters } from './components/filters';
-import { renderPinnedStatusHeader } from './components/pinned_statuses';
 import { TagSuggestions } from './components/tags_suggestions';
 import {
   AccountTimelineContext,
@@ -131,7 +130,6 @@ const InnerTimeline: FC<{ accountId: string; multiColumn: boolean }> = ({
         timelineId='account'
         withCounters
         className={classNames(classes.statusWrapper)}
-        statusProps={{ headerRenderFn: renderPinnedStatusHeader }}
       />
     </Column>
   );

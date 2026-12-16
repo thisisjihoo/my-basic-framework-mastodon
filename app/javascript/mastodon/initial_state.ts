@@ -119,7 +119,7 @@ export const domain = getMeta('domain');
 export const emojiStyle = getMeta('emoji_style') ?? 'auto';
 export const expandSpoilers = getMeta('expand_spoilers');
 // 이 서버는 시안대로 항상 한 열 화면만 쓴다(여러 열 고급 레이아웃은 쓰지 않음).
-export const forceSingleColumn = true;
+export const forceSingleColumn = true as boolean;
 export const limitedFederationMode = getMeta('limited_federation_mode');
 export const mascot = getMeta('mascot');
 export const me = getMeta('me');

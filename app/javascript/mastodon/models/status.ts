@@ -45,6 +45,7 @@ export interface StatusShape {
   language: string;
   muted: boolean;
   pinned: boolean;
+  viewed_by_permission?: boolean;
   filtered: FilterResult[];
   sensitive: boolean;
   collapsed: boolean | null;

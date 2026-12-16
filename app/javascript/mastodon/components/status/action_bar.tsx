@@ -41,8 +41,8 @@ import BookmarkBorderIcon from '@/material-icons/400-24px/bookmark.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
 import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
-import StarIcon from '@/material-icons/400-24px/star-fill.svg?react';
-import StarBorderIcon from '@/material-icons/400-24px/star.svg?react';
+import StarBorderIcon from '@/svg-icons/heart.svg?react';
+import StarIcon from '@/svg-icons/heart_fill.svg?react';
 
 import { Dropdown } from '../dropdown_menu';
 import { IconButton } from '../icon_button';

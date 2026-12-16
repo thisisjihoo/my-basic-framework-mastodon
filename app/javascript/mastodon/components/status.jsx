@@ -25,12 +25,13 @@ import { SensitiveMediaContext } from '../features/ui/util/sensitive_media_conte
 import { displayMedia } from '../initial_state';
 
 import { injectIntl } from './intl';
-import { StatusHeader } from './status/header'
+import { PermissionNote } from '@/mastodon/features/community/status/permission_note';
+import { PostHeader } from '@/mastodon/features/community/status/post_header';
+import { ReplyToLine } from '@/mastodon/features/community/status/reply_to_line';
 import { LinkedDisplayName } from './display_name';
 import { getHashtagBarForStatus } from './hashtag_bar';
 import StatusActionBar from './status_action_bar';
 import StatusContent from './status_content';
-import { StatusThreadLabel } from './status_thread_label';
 import { CollectionPreviewCard } from '../features/collections/components/collection_preview_card';
 import { compareUrls } from '../utils/compare_urls';
 import { FOCUS_TARGET } from './navigation_focus_target';
@@ -384,7 +385,6 @@ class Status extends ImmutablePureComponent {
       featured,
       unfocusable,
       unread,
-      showThread,
       showActions = true,
       isQuotedPost = false,
       scrollKey,
@@ -452,10 +452,6 @@ class Status extends ImmutablePureComponent {
           <div className='status__prepend__icon'><Icon id='at' icon={AlternateEmailIcon} /></div>
           <FormattedMessage id='status.direct_indicator' defaultMessage='Private mention' tagName='span' />
         </div>
-      );
-    } else if (showThread && status.get('in_reply_to_id')) {
-      prepend = (
-        <StatusThreadLabel accountId={status.getIn(['account', 'id'])} inReplyToAccountId={status.get('in_reply_to_account_id')} />
       );
     }
 
@@ -576,15 +572,17 @@ class Status extends ImmutablePureComponent {
       }
     }
 
+    const permissionNote = <PermissionNote statusId={status.get('id')} />;
     const {statusContentProps, hashtagBar} = getHashtagBarForStatus(status);
 
     const header = this.props.headerRenderFn
       ? this.props.headerRenderFn({ statusId: status.get('id'), account, avatarSize, messages, onHeaderClick: this.handleHeaderClick, featured })
       : (
-        <StatusHeader
+        <PostHeader
           statusId={status.get('id')}
           account={account}
           avatarSize={avatarSize}
+          featured={featured}
           onHeaderClick={this.handleHeaderClick}
         />
       );
@@ -612,6 +610,9 @@ class Status extends ImmutablePureComponent {
 
             {header}
 
+            {/* 알림과 인용 상자에서는 앞글 안내 줄을 따로 보여 주므로 뺀다 */}
+            {!skipPrepend && !isQuotedPost && <ReplyToLine statusId={status.get('id')} />}
+
             {matchedFilters && <FilterWarning title={matchedFilters.join(', ')} expanded={this.state.showDespiteFilter} onClick={this.handleFilterToggle} />}
 
             {(!matchedFilters || this.state.showDespiteFilter) && <ContentWarning statusId={status.get('id')} expanded={expanded} onClick={this.handleExpandedToggle} />}
@@ -627,12 +628,15 @@ class Status extends ImmutablePureComponent {
                   {...statusContentProps}
                 />
 
+                {permissionNote}
                 {media}
                 {hashtagBar}
 
                 {children}
               </>
             )}
+
+            {!expanded && permissionNote}
 
             {(showActions && !isQuotedPost) &&
               <StatusActionBar scrollKey={scrollKey} status={status} account={account}  {...other} />
