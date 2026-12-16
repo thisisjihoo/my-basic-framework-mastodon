@@ -152,6 +152,16 @@ class AccountSearchService < BaseService
               },
             },
 
+            # 커뮤 서버: 아이디나 이름의 앞부분만 적어도 찾는다.
+            {
+              multi_match: {
+                query: @query,
+                type: 'best_fields',
+                fields: %w(username.edge_ngram display_name.edge_ngram),
+                operator: 'and',
+              },
+            },
+
             {
               multi_match: {
                 query: @query,

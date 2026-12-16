@@ -63,6 +63,9 @@ services:
       cluster.name: es-mastodon
       discovery.type: single-node
       bootstrap.memory_lock: 'true'
+      # 개발용만: 8버전부터 기본으로 켜지는 로그인·HTTPS를 끈다(안 끄면 접속이 안 됨).
+      # 바깥으로 열린 포트가 없는 내부 네트워크에서만 쓴다. 실제 서버에는 비밀번호를 건다.
+      xpack.security.enabled: 'false'
     volumes:
       - es-data:/usr/share/elasticsearch/data
     networks:

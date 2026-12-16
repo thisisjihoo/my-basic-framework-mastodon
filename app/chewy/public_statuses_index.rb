@@ -19,6 +19,12 @@ class PublicStatusesIndex < Chewy::Index
         type: 'stemmer',
         language: 'possessive_english',
       },
+
+      # 커뮤 서버: 한국어는 조사가 붙으므로("기사" → "기사예요") 한 글자·두 글자씩 잘라 색인한다.
+      cjk_parts: {
+        type: 'cjk_bigram',
+        output_unigrams: true,
+      },
     },
 
     analyzer: {
@@ -37,6 +43,21 @@ class PublicStatusesIndex < Chewy::Index
           english_possessive_stemmer
           english_stop
           english_stemmer
+          cjk_parts
+        ),
+      },
+
+      content_search: {
+        tokenizer: 'standard',
+        filter: %w(
+          lowercase
+          asciifolding
+          cjk_width
+          elision
+          english_possessive_stemmer
+          english_stop
+          english_stemmer
+          cjk_bigram
         ),
       },
 
@@ -60,7 +81,7 @@ class PublicStatusesIndex < Chewy::Index
   root date_detection: false do
     field(:id, type: 'long')
     field(:account_id, type: 'long')
-    field(:text, type: 'text', analyzer: 'verbatim', value: ->(status) { status.searchable_text }) { field(:stemmed, type: 'text', analyzer: 'content') }
+    field(:text, type: 'text', analyzer: 'verbatim', value: ->(status) { status.searchable_text }) { field(:stemmed, type: 'text', analyzer: 'content', search_analyzer: 'content_search') }
     field(:tags, type: 'text', analyzer: 'hashtag', value: ->(status) { status.tags.indexable.map(&:display_name) })
     field(:language, type: 'keyword')
     field(:properties, type: 'keyword', value: ->(status) { status.searchable_properties })
