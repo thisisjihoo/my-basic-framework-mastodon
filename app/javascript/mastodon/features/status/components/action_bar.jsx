@@ -11,11 +11,11 @@ import BookmarkBorderIcon from '@/material-icons/400-24px/bookmark.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
 import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
-import StarIcon from '@/material-icons/400-24px/star-fill.svg?react';
-import StarBorderIcon from '@/material-icons/400-24px/star.svg?react';
+import StarIcon from '@/svg-icons/heart_fill.svg?react';
+import StarBorderIcon from '@/svg-icons/heart.svg?react';
 import { injectIntl } from '@/mastodon/components/intl';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
-import { PERMISSION_MANAGE_USERS, PERMISSION_MANAGE_FEDERATION } from 'mastodon/permissions';
+import { buildStatusMenu } from 'mastodon/features/community/status/status_menu';
 
 import { IconButton } from '../../../components/icon_button';
 import { Dropdown } from 'mastodon/components/dropdown_menu';
@@ -25,36 +25,12 @@ import { quoteItemState } from '@/mastodon/components/status/boost_button_utils'
 import { selectStatusConditions } from '@/mastodon/selectors/statuses';
 
 const messages = defineMessages({
-  delete: { id: 'status.delete', defaultMessage: 'Delete' },
-  redraft: { id: 'status.redraft', defaultMessage: 'Delete & re-draft' },
-  edit: { id: 'status.edit', defaultMessage: 'Edit' },
-  direct: { id: 'status.direct', defaultMessage: 'Privately mention @{name}' },
-  mention: { id: 'status.mention', defaultMessage: 'Mention @{name}' },
   reply: { id: 'status.reply', defaultMessage: 'Reply' },
   favourite: { id: 'status.favourite', defaultMessage: 'Favorite' },
   removeFavourite: { id: 'status.remove_favourite', defaultMessage: 'Remove from favorites' },
   bookmark: { id: 'status.bookmark', defaultMessage: 'Bookmark' },
   removeBookmark: { id: 'status.remove_bookmark', defaultMessage: 'Remove bookmark' },
-  more: { id: 'status.more', defaultMessage: 'More' },
-  muteConversation: { id: 'status.mute_conversation', defaultMessage: 'Mute conversation' },
-  unmuteConversation: { id: 'status.unmute_conversation', defaultMessage: 'Unmute conversation' },
-  block: { id: 'status.block', defaultMessage: 'Block @{name}' },
-  report: { id: 'status.report', defaultMessage: 'Report @{name}' },
-  share: { id: 'status.share', defaultMessage: 'Share' },
-  pin: { id: 'status.pin', defaultMessage: 'Pin on profile' },
-  unpin: { id: 'status.unpin', defaultMessage: 'Unpin from profile' },
-  embed: { id: 'status.embed', defaultMessage: 'Get embed code' },
-  admin_account: { id: 'status.admin_account', defaultMessage: 'Open moderation interface for @{name}' },
-  admin_status: { id: 'status.admin_status', defaultMessage: 'Open this post in the moderation interface' },
-  admin_domain: { id: 'status.admin_domain', defaultMessage: 'Open moderation interface for {domain}' },
-  copy: { id: 'status.copy', defaultMessage: 'Copy link to post' },
-  blockDomain: { id: 'account.block_domain', defaultMessage: 'Block domain {domain}' },
-  unblockDomain: { id: 'account.unblock_domain', defaultMessage: 'Unblock domain {domain}' },
-  unmute: { id: 'account.unmute', defaultMessage: 'Unmute @{name}' },
-  unblock: { id: 'account.unblock', defaultMessage: 'Unblock @{name}' },
-  openOriginalPage: { id: 'account.open_original_page', defaultMessage: 'Open original page' },
-  revokeQuote: { id: 'status.revoke_quote', defaultMessage: 'Remove my post from @{name}’s post' },
-  quotePolicyChange: { id: 'status.quote_policy_change', defaultMessage: 'Change who can quote' },
+  more: { id: 'community.status.menu', defaultMessage: 'Post menu' },
 });
 
 const mapStateToProps = (state, { status }) => {
@@ -87,12 +63,9 @@ class ActionBar extends PureComponent {
     onUnmute: PropTypes.func,
     onBlock: PropTypes.func,
     onUnblock: PropTypes.func,
-    onBlockDomain: PropTypes.func,
-    onUnblockDomain: PropTypes.func,
     onMuteConversation: PropTypes.func,
     onReport: PropTypes.func,
     onPin: PropTypes.func,
-    onEmbed: PropTypes.func,
     intl: PropTypes.object.isRequired,
   };
 
@@ -166,20 +139,6 @@ class ActionBar extends PureComponent {
     }
   };
 
-  handleBlockDomain = () => {
-    const { status, onBlockDomain } = this.props;
-    const account = status.get('account');
-
-    onBlockDomain(account);
-  };
-
-  handleUnblockDomain = () => {
-    const { status, onUnblockDomain } = this.props;
-    const account = status.get('account');
-
-    onUnblockDomain(account.get('acct').split('@')[1]);
-  };
-
   handleConversationMuteClick = () => {
     this.props.onMuteConversation(this.props.status);
   };
@@ -192,16 +151,6 @@ class ActionBar extends PureComponent {
     this.props.onPin(this.props.status);
   };
 
-  handleShare = () => {
-    navigator.share({
-      url: this.props.status.get('url'),
-    });
-  };
-
-  handleEmbed = () => {
-    this.props.onEmbed(this.props.status);
-  };
-
   handleCopy = () => {
     const url = this.props.status.get('url');
     navigator.clipboard.writeText(url);
@@ -211,108 +160,48 @@ class ActionBar extends PureComponent {
     const { status, relationship, statusQuoteState, quotedAccountId, intl } = this.props;
     const { signedIn, permissions } = this.props.identity;
 
-    const publicStatus       = ['public', 'unlisted'].includes(status.get('visibility'));
-    const pinnableStatus     = ['public', 'unlisted', 'private'].includes(status.get('visibility'));
-    const mutingConversation = status.get('muted');
     const account            = status.get('account');
-    const writtenByMe        = status.getIn(['account', 'id']) === me;
-    const isRemote           = status.getIn(['account', 'username']) !== status.getIn(['account', 'acct']);
 
-    let menu = [];
-
-    if (publicStatus && isRemote) {
-      menu.push({ text: intl.formatMessage(messages.openOriginalPage), href: status.get('url') });
-    }
-
-    menu.push({ text: intl.formatMessage(messages.copy), action: this.handleCopy });
-
-    if (publicStatus && 'share' in navigator) {
-      menu.push({ text: intl.formatMessage(messages.share), action: this.handleShare });
-    }
-
-    if (publicStatus && (signedIn || !isRemote)) {
-      menu.push({ text: intl.formatMessage(messages.embed), action: this.handleEmbed });
-    }
-
-    if (quickBoosting && signedIn) {
-      const quoteItem = quoteItemState(statusQuoteState);
-      menu.push(null);
-      menu.push({
+    // 이 서버의 글 메뉴(시안 순서와 아이콘). 피드와 함께 쓴다.
+    const quoteItem = quickBoosting && signedIn ? quoteItemState(statusQuoteState) : null;
+    const menu = buildStatusMenu({
+      intl,
+      statusId: status.get('id'),
+      accountId: account.get('id'),
+      username: account.get('username'),
+      visibility: status.get('visibility'),
+      signedIn,
+      permissions,
+      writtenByMe: account.get('id') === me,
+      pinned: !!status.get('pinned'),
+      mentionsOthers: status.get('mentions').some((mention) => mention.get('id') !== me),
+      mutingConversation: !!status.get('muted'),
+      muting: !!relationship?.get('muting'),
+      blocking: !!relationship?.get('blocking'),
+      isQuotingMe: quotedAccountId === me,
+      quoteItem: quoteItem ? {
         text: intl.formatMessage(quoteItem.title),
-        description: quoteItem.meta
-          ? intl.formatMessage(quoteItem.meta)
-          : undefined,
+        description: quoteItem.meta ? intl.formatMessage(quoteItem.meta) : undefined,
         disabled: quoteItem.disabled,
+        icon: quoteItem.iconComponent,
         action: this.handleQuoteClick,
-      });
-    }
-
-    if (signedIn) {
-      menu.push(null);
-
-      if (writtenByMe) {
-        if (pinnableStatus) {
-          menu.push({ text: intl.formatMessage(status.get('pinned') ? messages.unpin : messages.pin), action: this.handlePinClick });
-          menu.push(null);
-        }
-
-        menu.push({ text: intl.formatMessage(mutingConversation ? messages.unmuteConversation : messages.muteConversation), action: this.handleConversationMuteClick });
-        if (!['private', 'direct'].includes(status.get('visibility'))) {
-          menu.push({ text: intl.formatMessage(messages.quotePolicyChange), action: this.handleQuotePolicyChange });
-        }
-        menu.push(null);
-        menu.push({ text: intl.formatMessage(messages.edit), action: this.handleEditClick });
-        menu.push({ text: intl.formatMessage(messages.delete), action: this.handleDeleteClick, dangerous: true });
-        menu.push({ text: intl.formatMessage(messages.redraft), action: this.handleRedraftClick, dangerous: true });
-      } else {
-        if (!account.get('invalid_handle')) {
-          menu.push({ text: intl.formatMessage(messages.mention, { name: status.getIn(['account', 'username']) }), action: this.handleMentionClick });
-          menu.push(null);
-        }
-
-        if (quotedAccountId === me) {
-          menu.push({ text: intl.formatMessage(messages.revokeQuote, { name: account.get('username') }), action: this.handleRevokeQuoteClick, dangerous: true });
-        }
-
-        // 이 서버에는 계정 뮤트가 없다(차단만 둔다). 예전에 뮤트한 계정만 풀 수 있게 남긴다.
-        if (relationship && relationship.get('muting')) {
-          menu.push({ text: intl.formatMessage(messages.unmute, { name: account.get('username') }), action: this.handleMuteClick });
-        }
-
-        if (relationship && relationship.get('blocking')) {
-          menu.push({ text: intl.formatMessage(messages.unblock, { name: account.get('username') }), action: this.handleBlockClick });
-        } else {
-          menu.push({ text: intl.formatMessage(messages.block, { name: account.get('username') }), action: this.handleBlockClick, dangerous: true });
-        }
-
-        menu.push({ text: intl.formatMessage(messages.report, { name: status.getIn(['account', 'username']) }), action: this.handleReport, dangerous: true });
-
-        if (account.get('acct') !== account.get('username') && !account.get('invalid_handle')) {
-          const domain = account.get('acct').split('@')[1];
-
-          menu.push(null);
-
-          if (relationship && relationship.get('domain_blocking')) {
-            menu.push({ text: intl.formatMessage(messages.unblockDomain, { domain }), action: this.handleUnblockDomain });
-          } else {
-            menu.push({ text: intl.formatMessage(messages.blockDomain, { domain }), action: this.handleBlockDomain, dangerous: true });
-          }
-        }
-
-        if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS || (isRemote && (permissions & PERMISSION_MANAGE_FEDERATION) === PERMISSION_MANAGE_FEDERATION)) {
-          menu.push(null);
-          if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS) {
-            menu.push({ text: intl.formatMessage(messages.admin_account, { name: status.getIn(['account', 'username']) }), href: `/admin/accounts/${status.getIn(['account', 'id'])}` });
-            menu.push({ text: intl.formatMessage(messages.admin_status), href: `/admin/accounts/${status.getIn(['account', 'id'])}/statuses/${status.get('id')}` });
-          }
-          if (isRemote && (permissions & PERMISSION_MANAGE_FEDERATION) === PERMISSION_MANAGE_FEDERATION) {
-            const domain = account.get('acct').split('@')[1];
-
-            menu.push({ text: intl.formatMessage(messages.admin_domain, { domain: domain }), href: `/admin/instances/${domain}` });
-          }
-        }
-      }
-    }
+      } : undefined,
+      actions: {
+        copy: this.handleCopy,
+        pin: this.handlePinClick,
+        edit: this.handleEditClick,
+        delete: this.handleDeleteClick,
+        redraft: this.handleRedraftClick,
+        muteConversation: this.handleConversationMuteClick,
+        quotePolicy: this.handleQuotePolicyChange,
+        mention: this.handleMentionClick,
+        direct: this.handleDirectClick,
+        revokeQuote: this.handleRevokeQuoteClick,
+        unmute: this.handleMuteClick,
+        block: this.handleBlockClick,
+        report: this.handleReport,
+      },
+    });
 
     let replyIcon;
     let replyIconComponent;

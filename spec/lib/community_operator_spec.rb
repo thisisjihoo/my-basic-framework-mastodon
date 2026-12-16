@@ -193,4 +193,36 @@ RSpec.describe CommunityOperator do
       end
     end
   end
+
+  describe '.permission_only_status_ids' do
+    let(:role)   { Fabricate(:user_role, permissions: UserRole::FLAGS[:view_all_content]) }
+    let(:viewer) { Fabricate(:user, role: role).account }
+    let(:plain)  { Fabricate(:user).account }
+
+    # 권한이 없는 같은 처지의 계정이 StatusPolicy로 못 보는 글과 정확히 같아야 한다.
+    it 'matches what the normal policy would hide', :aggregate_failures do
+      stranger, followed, blocker = Array.new(3) { Fabricate(:user).account }
+
+      [viewer, plain].each do |account|
+        account.follow!(followed)
+        blocker.block!(account)
+      end
+
+      visibilities = %i(public unlisted private direct limited)
+      statuses = [stranger, followed, blocker].flat_map do |author|
+        visibilities.flat_map do |visibility|
+          mentioning = Fabricate(:status, account: author, visibility: visibility)
+          [viewer, plain].each { |account| Fabricate(:mention, status: mentioning, account: account) }
+
+          [Fabricate(:status, account: author, visibility: visibility), mentioning]
+        end
+      end
+
+      hidden = statuses.reject { |status| StatusPolicy.new(plain, status.reload).show? }.to_set(&:id)
+
+      expect(hidden).to_not be_empty
+      expect(described_class.permission_only_status_ids(viewer, statuses)).to eq hidden
+      expect(described_class.permission_only_status_ids(plain, statuses)).to be_empty
+    end
+  end
 end

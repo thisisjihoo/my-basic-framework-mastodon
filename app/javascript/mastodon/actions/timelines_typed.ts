@@ -274,6 +274,31 @@ export const insertPinnedStatusIntoTimelines = createAppThunk(
   },
 );
 
+// 이 서버: 고정 글은 1개라서, 새로 고정하기 전에 내 프로필의 고정 목록을 비운다.
+export const clearPinnedTimelines = createAppThunk(
+  (_arg: undefined, { dispatch, getState }) => {
+    const currentAccountId = getState().meta.get('me', null) as string | null;
+    if (!currentAccountId) {
+      return;
+    }
+
+    const timelines = getState().timelines as ImmutableMap<
+      string,
+      ImmutableMap<'items', ImmutableList<string>>
+    >;
+
+    timelines.forEach((timeline, key) => {
+      if (!isTimelineKeyPinned(key, currentAccountId)) {
+        return;
+      }
+
+      timeline.get('items')?.forEach((statusId) => {
+        dispatch(timelineDeleteStatus({ statusId, timelineKey: key }));
+      });
+    });
+  },
+);
+
 export const removePinnedStatusFromTimelines = createAppThunk(
   (status: Status, { dispatch, getState }) => {
     const currentAccountId = getState().meta.get('me', null) as string | null;

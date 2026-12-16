@@ -30,6 +30,8 @@ import { QuotedStatus } from 'mastodon/components/status_quoted';
 import { VisibilityIcon } from 'mastodon/components/visibility_icon';
 import { Audio } from 'mastodon/features/audio';
 import { CollectionPreviewCard } from 'mastodon/features/collections/components/collection_preview_card';
+import { PermissionNote } from 'mastodon/features/community/status/permission_note';
+import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
 import { useIdentity } from 'mastodon/identity_context';
@@ -316,12 +318,6 @@ export const DetailedStatus: React.FC<{
     );
   }
 
-  const visibilityLink = (
-    <>
-      ·<VisibilityIcon visibility={status.get('visibility')} />
-    </>
-  );
-
   if (['private', 'direct'].includes(status.get('visibility') as string)) {
     reblogLink = '';
   } else {
@@ -451,8 +447,17 @@ export const DetailedStatus: React.FC<{
           </div>
 
           {overrideDisplayName ?? (
-            <DisplayName account={status.get('account')} localDomain={domain} />
+            // 이 서버: 연합을 쓰지 않으므로 아이디에 서버 주소를 붙이지 않는다(퍼가기 화면은 공식 그대로).
+            <DisplayName
+              account={status.get('account')}
+              localDomain={withLogo ? domain : undefined}
+            />
           )}
+
+          {/* 이 서버: 공개 범위 표시는 시각 옆 대신 이름 줄 오른쪽 끝에 둔다 */}
+          <span className='community-detail__visibility'>
+            <VisibilityIcon visibility={status.get('visibility')} />
+          </span>
 
           {withLogo && (
             <>
@@ -461,6 +466,8 @@ export const DetailedStatus: React.FC<{
             </>
           )}
         </Link>
+
+        <ReplyToLine statusId={status.get('id') as string} />
 
         {matchedFilters && (
           <FilterWarning
@@ -486,6 +493,8 @@ export const DetailedStatus: React.FC<{
               {...(statusContentProps as any)}
             />
 
+            <PermissionNote statusId={status.get('id') as string} />
+
             {media}
             {hashtagBar}
 
@@ -498,6 +507,8 @@ export const DetailedStatus: React.FC<{
             )}
           </>
         )}
+
+        {!expanded && <PermissionNote statusId={status.get('id') as string} />}
 
         <div className='detailed-status__meta'>
           <div className='detailed-status__meta__line'>
@@ -517,7 +528,6 @@ export const DetailedStatus: React.FC<{
               />
             </a>
 
-            {visibilityLink}
             {applicationLink}
           </div>
 
@@ -532,10 +542,21 @@ export const DetailedStatus: React.FC<{
           )}
 
           <div className='detailed-status__meta__line'>
+            {/* 이 서버: 시안처럼 답글 수를 맨 앞에 둔다 */}
+            <span className='detailed-status__link'>
+              <FormattedMessage
+                id='community.status.replies_count'
+                defaultMessage='{count, plural, one {{counter} reply} other {{counter} replies}}'
+                values={{
+                  count: status.get('replies_count'),
+                  counter: (
+                    <AnimatedNumber value={status.get('replies_count')} />
+                  ),
+                }}
+              />
+            </span>
             {reblogLink}
-            {reblogLink && <>·</>}
             {quotesLink}
-            {quotesLink && <>·</>}
             {favouriteLink}
           </div>
         </div>

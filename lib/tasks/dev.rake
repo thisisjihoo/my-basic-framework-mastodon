@@ -347,8 +347,8 @@ namespace :dev do
         state: :revoked
       ).find_or_create_by!(id: 10_000_009)
 
+      # 이 서버는 고정 글이 1개다.
       StatusPin.create_with(account: showcase_account, status: public_self_reply_with_cw).find_or_create_by!(id: 10_000_000)
-      StatusPin.create_with(account: showcase_account, status: private_mentionless).find_or_create_by!(id: 10_000_001)
 
       showcase_account.update!(
         display_name: 'Mastodon test/showcase account',

@@ -30,6 +30,33 @@ module CommunityOperator
     Account.local.joins(:user).where(users: { role_id: role_ids }).includes(user: :role).select { |account| view_all?(account) }.map(&:id)
   end
 
+  # 열람 권한이 없었다면 못 봤을 글의 ID만 고른다("열람 권한으로 보는 글" 표시).
+  # 내 글, 공개 글(글쓴이가 나를 차단한 경우는 제외), 팔로우한 사람의 글, 나를 멘션한 글은 들어가지 않는다.
+  # 기준은 StatusPolicy#show?의 일반 규칙과 같아야 한다(spec에서 서로 비교한다).
+  # 글 수와 상관없이 쿼리 수가 일정하다.
+  # @return [Set<Integer>]
+  def permission_only_status_ids(account, statuses)
+    return Set.new unless view_all?(account)
+
+    statuses = statuses.compact.uniq.reject { |status| status.account_id == account.id }
+    return Set.new if statuses.empty?
+
+    author_ids  = statuses.map(&:account_id).uniq
+    following   = account.active_relationships.where(target_account_id: author_ids).pluck(:target_account_id).to_set
+    blocked_by  = account.blocked_by_relationships.where(account_id: author_ids).pluck(:account_id).to_set
+    mentioned   = Mention.where(account_id: account.id, status_id: statuses.map(&:id)).pluck(:status_id).to_set
+
+    statuses.reject do |status|
+      if status.direct_visibility? || status.limited_visibility?
+        mentioned.include?(status.id)
+      elsif status.private_visibility?
+        following.include?(status.account_id) || mentioned.include?(status.id)
+      else
+        blocked_by.exclude?(status.account_id)
+      end
+    end.to_set(&:id)
+  end
+
   # 로그인해서 쓸 수 있는 로컬 계정만(사용 중지·정지·미승인·미확인 계정은 권한 없음)
   def local_user?(account)
     !account.nil? && account.local? && !account.user.nil? && account.user.functional?

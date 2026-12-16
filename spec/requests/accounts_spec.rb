@@ -249,6 +249,8 @@ RSpec.describe 'Accounts show response' do
 
         before do
           status_media.media_attachments << Fabricate(:media_attachment, account: account, type: :image)
+          # 이 서버는 고정 글이 1개라서, 여러 개 고정한 상황은 제한을 풀고 확인한다.
+          stub_const 'StatusPinValidator::PIN_LIMIT', 2
           account.pinned_statuses << status_pinned
           account.pinned_statuses << status_private
         end

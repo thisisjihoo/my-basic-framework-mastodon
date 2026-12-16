@@ -104,6 +104,8 @@ export interface ApiStatusJSON {
   muted?: boolean;
   bookmarked?: boolean;
   pinned?: boolean;
+  // 커뮤 서버: 열람 권한으로만 볼 수 있는 글이면 true
+  viewed_by_permission?: boolean;
 
   filtered?: ApiFilterResultJSON[];
   content?: string;

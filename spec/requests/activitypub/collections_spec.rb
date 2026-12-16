@@ -8,6 +8,8 @@ RSpec.describe 'ActivityPub Collections' do
   let(:remote_account) { nil }
 
   before do
+    # 이 서버는 고정 글이 1개라서, 목록 응답은 제한을 풀고 확인한다.
+    stub_const 'StatusPinValidator::PIN_LIMIT', 3
     Fabricate.times(2, :status_pin, account: account)
     Fabricate(:status_pin, account: account, status: private_pinned)
     Fabricate(:status, account: account, visibility: :private)

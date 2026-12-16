@@ -15,6 +15,8 @@ class REST::StatusSerializer < ActiveModel::Serializer
   attribute :muted, if: :current_user?
   attribute :bookmarked, if: :current_user?
   attribute :pinned, if: :pinnable?
+  # 커뮤 서버: 열람 권한으로만 볼 수 있는 글일 때만 true로 들어간다(본인에게만 보냄)
+  attribute :viewed_by_permission, if: :viewed_by_permission
   has_many :filtered, serializer: REST::FilterResultSerializer, if: :current_user?
 
   attribute :content, unless: :source_requested?
@@ -150,6 +152,13 @@ class REST::StatusSerializer < ActiveModel::Serializer
     else
       current_user.account.status_matches_filters(object)
     end
+  end
+
+  def viewed_by_permission
+    return false if !current_user? || object.reblog?
+    return relationships.permission_only_ids.include?(object.id) if relationships
+
+    CommunityOperator.permission_only_status_ids(current_user.account, [object]).include?(object.id)
   end
 
   def pinnable?

@@ -80,10 +80,6 @@
 }
 
 .statusWrapper {
-  &:has(.pinnedViewAllButton) :global(.status):has(.pinnedStatusHeader) {
-    border-bottom: none;
-  }
-
   article:has(.pinnedViewAllButton) {
     border-bottom: 1px solid var(--color-border-primary);
   }
@@ -106,27 +102,4 @@
     background-color: inherit;
     border-color: var(--color-bg-brand-base-hover);
   }
-}
-
-.pinnedStatusHeader {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: 1fr 1fr;
-  gap: 4px;
-
-  > :global(.status__relative-time) {
-    grid-column: 2;
-    height: auto;
-  }
-
-  > :global(.status__display-name) {
-    grid-row: span 2;
-  }
-}
-
-.pinnedBadge {
-  justify-self: end;
-
-  // Allow "click to open post" event to pass through
-  pointer-events: none;
 }

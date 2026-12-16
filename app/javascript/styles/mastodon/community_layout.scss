@@ -529,3 +529,353 @@ $community-rail-width-narrow: 60px;
   fill: none;
   stroke: currentColor;
 }
+
+// ─────────────────────────────────────────────
+// 글 카드(시안 Main): 왼쪽 사진, 오른쪽에 이름 줄·본문·버튼
+// 알림 카드는 공식 값(--status-gutter-width: 48px)이 이긴다.
+$community-heart: #c8175d;
+
+body {
+  --color-text-favourite-highlight: #{$community-heart};
+  --color-text-bookmark-highlight: #{$community-accent};
+}
+
+[data-color-scheme='dark'] body {
+  --color-text-favourite-highlight: #f4659b;
+}
+
+.status {
+  --status-gutter-width: 56px;
+
+  &--is-quote {
+    --status-gutter-width: 0px;
+  }
+
+  &:not(&--is-quote) {
+    position: relative;
+  }
+}
+
+.status__wrapper > .status:not(.status--is-quote) {
+  padding: 12px 16px 6px;
+}
+
+// 스레드 선이 위쪽 안내 줄("개인 멘션" 등, 38px)까지 이어지게 한다.
+.status__wrapper:has(> .status__prepend)
+  > .status
+  > .status__line:not(.status__line--first) {
+  top: -38px;
+
+  &.status__line--full {
+    height: calc(100% + 38px);
+  }
+}
+
+// 알림 카드는 바깥 상자에 이미 여백이 있다.
+.notification-ungrouped .status__wrapper > .status:not(.status--is-quote) {
+  padding: 0;
+}
+
+.status:not(.status--is-quote) {
+  > .community-post__header,
+  > .community-post__pinned,
+  > .community-post__reply-to,
+  > .community-post__permission-note,
+  > .status__content,
+  > .status__action-bar,
+  > .media-gallery,
+  > div > .video-player,
+  > .audio-player,
+  > .attachment-list,
+  > .picture-in-picture-placeholder,
+  > .more-from-author,
+  > .status-card,
+  > .collection-preview,
+  > .hashtag-bar,
+  > .content-warning,
+  > .filter-warning,
+  > .status__quote {
+    margin-inline-start: var(--status-gutter-width);
+    width: calc(100% - var(--status-gutter-width));
+    box-sizing: border-box;
+  }
+
+  .status__content__read-more-button {
+    margin-inline-start: var(--status-gutter-width);
+  }
+}
+
+.community-post__avatar {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 14px;
+
+  .notification-ungrouped & {
+    inset-inline-start: 0;
+    top: 0;
+  }
+}
+
+.status__info.community-post__header {
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: 28px;
+  padding-bottom: 2px;
+
+  // 오른쪽 위 점 3개 메뉴 자리
+  padding-inline-end: 44px;
+
+  .status__display-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-end: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .status__visibility-icon {
+    flex: none;
+    padding: 0;
+    color: var(--color-text-secondary);
+  }
+
+  .status__relative-time {
+    display: flex;
+    flex: 0 1000 auto;
+    gap: 4px;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  time {
+    flex: none;
+  }
+}
+
+.community-post__handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.community-post__pinned {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+
+  .icon {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.community-post__reply-to {
+  margin-bottom: 2px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+
+  a {
+    color: $community-accent;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.community-post__permission-note {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.status:not(.status--is-quote) > .status__action-bar {
+  gap: 0;
+  max-width: 480px;
+  margin-top: 4px;
+
+  .status__action-bar__button-wrapper {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 44px;
+  }
+
+  // 사진 오른쪽 본문 시작선에 첫 아이콘을 맞춘다.
+  .status__action-bar__button {
+    min-height: 36px;
+  }
+
+  .community-post__menu {
+    position: absolute;
+    inset-inline-end: 12px;
+    top: 10px;
+    min-width: 0;
+
+    .notification-ungrouped & {
+      inset-inline-end: 0;
+      top: 0;
+    }
+  }
+}
+
+// 하트는 돌지 않고 살짝 커졌다 돌아온다(공식 별은 회전).
+@keyframes community-heart-pop {
+  0% {
+    transform: scale(0.8);
+  }
+
+  50% {
+    transform: scale(1.2);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.no-reduce-motion .icon-button.star-icon {
+  &.activate > .icon {
+    animation: community-heart-pop 250ms ease-out;
+  }
+
+  &.deactivate > .icon {
+    animation: none;
+  }
+}
+
+// 내용 경고: 둥근 테두리 상자, 문구 왼쪽, "더 보기/접기" 오른쪽
+.status,
+.detailed-status {
+  .content-warning {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    padding: 8px 14px;
+    border-color: var(--color-border-primary);
+    border-radius: 14px;
+    background: transparent;
+
+    p {
+      min-width: 0;
+      margin-bottom: 0;
+      font-weight: 400;
+      overflow-wrap: anywhere;
+    }
+
+    .link-button {
+      flex: none;
+      min-height: 28px;
+      font-size: 14px;
+      font-weight: 700;
+      color: $community-accent;
+    }
+  }
+}
+
+// 글 메뉴: 아이콘 + 굵은 글자
+.dropdown-menu:has(.icon-status-open, .icon-status-copy) {
+  min-width: 260px;
+  padding: 6px 0;
+  border-radius: 14px;
+
+  .dropdown-menu__item {
+    font-size: 15px;
+    font-weight: 700;
+
+    a,
+    button {
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 0;
+    }
+
+    .icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// 게시글 상세의 큰 본문
+.detailed-status {
+  padding: 12px 16px 0;
+
+  .detailed-status__display-name {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .status__content {
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .community-post__reply-to {
+    margin-bottom: 12px;
+  }
+
+  .community-post__permission-note {
+    margin-top: 10px;
+  }
+
+  .detailed-status__meta {
+    margin-top: 14px;
+
+    &__line {
+      gap: 20px;
+      padding: 12px 0;
+
+      &:first-child {
+        gap: 8px;
+        padding-top: 0;
+      }
+
+      &:last-child {
+        padding-bottom: 12px;
+      }
+    }
+
+    .animated-number {
+      font-weight: 700;
+    }
+  }
+}
+
+.community-detail__visibility {
+  flex: none;
+  margin-inline-start: auto;
+
+  .icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.detailed-status__action-bar {
+  padding: 4px 0;
+
+  .icon-button .icon {
+    width: 24px;
+    height: 24px;
+  }
+}

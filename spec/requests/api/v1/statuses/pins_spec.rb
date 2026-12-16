@@ -29,6 +29,7 @@ RSpec.describe 'Pins' do
         expect(response.parsed_body).to match(
           a_hash_including(id: status.id.to_s, pinned: true)
         )
+        expect(response.headers['X-Pin-Replaced']).to be_nil
         expect(ActivityPub::RawDistributionWorker)
           .to have_enqueued_sidekiq_job(match_json_values(type: 'Add'), user.account.id)
       end
@@ -59,18 +60,52 @@ RSpec.describe 'Pins' do
       end
     end
 
-    context 'when the account is already at MAX status pins' do
-      before { StatusPinValidator::PIN_LIMIT.times { Fabricate(:status_pin, account: user.account) } }
+    # 커뮤 서버: 고정 글은 1개. 새로 고정하면 예전 고정 글과 바뀐다.
+    context 'when another status is already pinned' do
+      let!(:old_pin) { Fabricate(:status_pin, account: user.account) }
 
-      it 'returns http unprocessable entity' do
+      it 'replaces the pinned status', :aggregate_failures do
         subject
 
-        expect(response)
-          .to have_http_status(422)
-        expect(response.media_type)
-          .to eq('application/json')
-        expect(response.parsed_body)
-          .to include(error: /already pinned the maximum/)
+        expect(response).to have_http_status(200)
+        expect(response.headers['X-Pin-Replaced']).to eq 'true'
+        expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
+        expect(ActivityPub::RawDistributionWorker)
+          .to have_enqueued_sidekiq_job(match_json_values(type: 'Remove', object: ActivityPub::TagManager.instance.uri_for(old_pin.status)), user.account.id)
+      end
+
+      context 'when the new status cannot be pinned' do
+        let(:status) { Fabricate(:status, account: user.account, visibility: :direct) }
+
+        it 'keeps the old pinned status', :aggregate_failures do
+          subject
+
+          expect(response).to have_http_status(422)
+          expect(user.account.status_pins.pluck(:status_id)).to eq [old_pin.status_id]
+        end
+      end
+    end
+
+    context 'when the status is already pinned' do
+      before { Fabricate(:status_pin, status: status, account: user.account) }
+
+      it 'keeps it pinned', :aggregate_failures do
+        subject
+
+        expect(response).to have_http_status(200)
+        expect(response.parsed_body).to include(pinned: true)
+        expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
+      end
+
+      # 고정 글이 5개까지 되던 때에 고정한 글이 남아 있는 경우
+      it 'unpins the other pinned statuses', :aggregate_failures do
+        stub_const('StatusPinValidator::PIN_LIMIT', 2)
+        Fabricate(:status_pin, account: user.account)
+
+        subject
+
+        expect(response).to have_http_status(200)
+        expect(user.account.status_pins.pluck(:status_id)).to eq [status.id]
       end
     end
 
