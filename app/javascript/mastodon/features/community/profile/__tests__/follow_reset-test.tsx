@@ -1,3 +1,5 @@
+import { IntlProvider } from 'react-intl';
+
 import { MemoryRouter } from 'react-router';
 
 import type { List as ImmutableList, Map as ImmutableMap } from 'immutable';
@@ -219,9 +221,11 @@ describe('팔로우 상태가 바뀌었을 때 프로필 목록', () => {
 it('열려 있는 미디어 탭은 처음부터 다시 받는다', async () => {
   render(
     <Provider store={store}>
-      <MemoryRouter>
-        <AccountGallery multiColumn={false} />
-      </MemoryRouter>
+      <IntlProvider locale='en'>
+        <MemoryRouter>
+          <AccountGallery multiColumn={false} />
+        </MemoryRouter>
+      </IntlProvider>
     </Provider>,
   );
   await act(flush);
@@ -247,9 +251,11 @@ describe('프로필을 열 때 대기 중인 요청 다시 확인', () => {
   const open = () =>
     render(
       <Provider store={store}>
-        <MemoryRouter>
-          <ProfileColumnHeader accountId='2' />
-        </MemoryRouter>
+        <IntlProvider locale='en'>
+          <MemoryRouter>
+            <ProfileColumnHeader accountId='2' />
+          </MemoryRouter>
+        </IntlProvider>
       </Provider>,
     );
   const wait = () => act(() => vi.advanceTimersByTimeAsync(5000));

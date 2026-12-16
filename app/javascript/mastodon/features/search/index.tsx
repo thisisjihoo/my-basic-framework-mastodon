@@ -77,10 +77,12 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
   const [q] = useSearchParam('q');
   const [type, setType] = useSearchParam('type');
   const isLoading = useAppSelector((state) => state.search.loading);
-  const results = useAppSelector((state) => state.search.results);
+  const lastResults = useAppSelector((state) => state.search.results);
   const dispatch = useAppDispatch();
   const mappedType = typeFromParam(type);
   const trimmedValue = q?.trim() ?? '';
+  // 검색어가 없으면 지난번 검색 결과를 보여 주지 않는다.
+  const results = trimmedValue.length > 0 ? lastResults : undefined;
 
   useEffect(() => {
     if (trimmedValue.length > 0) {
@@ -247,6 +249,7 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
       label={intl.formatMessage(messages.title, { q })}
     >
       <ColumnHeader
+        className='community-search-head'
         icon={'search'}
         iconComponent={SearchIcon}
         title={intl.formatMessage(messages.title, { q })}
@@ -318,13 +321,13 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
           emptyMessage={
             trimmedValue.length > 0 ? (
               <FormattedMessage
-                id='search_results.no_results'
-                defaultMessage='No results.'
+                id='community.search.no_results'
+                defaultMessage='No results found.'
               />
             ) : (
               <FormattedMessage
-                id='search_results.no_search_yet'
-                defaultMessage='Try searching for posts, profiles or hashtags.'
+                id='community.search.empty'
+                defaultMessage='Enter something to search for.'
               />
             )
           }

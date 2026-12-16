@@ -87,6 +87,8 @@ export interface Props {
   placeholder?: boolean;
   appendContent?: React.ReactNode;
   collapseIssues?: boolean;
+  /** 커뮤 서버: 설정 여닫기 버튼에 화살표 대신 보여 줄 아이콘 */
+  settingsIcon?: IconProp;
   onClick?: () => void;
   onMove?: (arg0: number) => void;
   onPin?: () => void;
@@ -106,6 +108,7 @@ export const ColumnHeader: React.FC<Props> = ({
   placeholder,
   appendContent,
   collapseIssues,
+  settingsIcon,
   onClick,
   onMove,
   onPin,
@@ -255,7 +258,7 @@ export const ColumnHeader: React.FC<Props> = ({
         <i className='icon-with-badge'>
           <Icon
             id='sliders'
-            icon={collapsed ? UnfoldMoreIcon : UnfoldLessIcon}
+            icon={settingsIcon ?? (collapsed ? UnfoldMoreIcon : UnfoldLessIcon)}
           />
           {collapseIssues && <i className='icon-with-badge__issue-badge' />}
         </i>

@@ -8,6 +8,7 @@ import { useDebouncedCallback } from 'use-debounce';
 
 import DoneAllIcon from '@/material-icons/400-24px/done_all.svg?react';
 import NotificationsIcon from '@/material-icons/400-24px/notifications-fill.svg?react';
+import SettingsIcon from '@/material-icons/400-24px/settings.svg?react';
 import {
   fetchNotificationsGap,
   updateScrollPosition,
@@ -171,8 +172,8 @@ export const Notifications: React.FC<{
   const pinned = !!columnId;
   const emptyMessage = (
     <FormattedMessage
-      id='empty_column.notifications'
-      defaultMessage="You don't have any notifications yet. When other people interact with you, you will see it here."
+      id='community.notifications.empty'
+      defaultMessage='No notifications yet.'
     />
   );
 
@@ -259,6 +260,8 @@ export const Notifications: React.FC<{
       label={intl.formatMessage(messages.title)}
     >
       <ColumnHeader
+        className='community-head'
+        settingsIcon={SettingsIcon}
         icon='bell'
         iconComponent={NotificationsIcon}
         active={isUnread}
