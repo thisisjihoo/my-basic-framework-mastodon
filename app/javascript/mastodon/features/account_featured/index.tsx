@@ -9,7 +9,6 @@ import { List as ImmutableList } from 'immutable';
 import { fetchEndorsedAccounts } from '@/mastodon/actions/accounts';
 import { AccountHeader } from '@/mastodon/components/account_header';
 import { AccountListItem } from '@/mastodon/components/account_list_item';
-import { ColumnBackButton } from '@/mastodon/components/column_back_button';
 import { LoadingIndicator } from '@/mastodon/components/loading_indicator';
 import { RemoteHint } from '@/mastodon/components/remote_hint';
 import {
@@ -19,6 +18,7 @@ import {
 } from '@/mastodon/components/scrollable_list/components';
 import type { TruncatedListItemInfo } from '@/mastodon/components/truncated_list';
 import { TruncatedListItems } from '@/mastodon/components/truncated_list';
+import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
 import Column from '@/mastodon/features/ui/components/column';
 import { useAccount } from '@/mastodon/hooks/useAccount';
@@ -129,7 +129,7 @@ const AccountFeatured: React.FC<{ multiColumn: boolean }> = ({
 
   return (
     <Column>
-      <ColumnBackButton />
+      <ProfileColumnHeader accountId={accountId} multiColumn={multiColumn} />
 
       <Scrollable>
         {accountId && (
@@ -217,7 +217,7 @@ const AccountFeaturedWrapper = ({
 }: React.PropsWithChildren<{ accountId?: string }>) => {
   return (
     <Column>
-      <ColumnBackButton />
+      <ProfileColumnHeader accountId={accountId} />
       <div className='scrollable scrollable--flex'>
         {accountId && <AccountHeader accountId={accountId} />}
         {children}

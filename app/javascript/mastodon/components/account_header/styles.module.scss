@@ -4,10 +4,9 @@
 
 // Account header
 .header {
-  height: 120px;
+  height: 190px;
   overflow: hidden;
   background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-border-primary);
 
   img {
     object-fit: cover;
@@ -17,8 +16,9 @@
     margin: 0;
   }
 
-  @container (width >= 500px) {
-    height: 160px;
+  // 좁은 화면에서는 트위터처럼 사진을 조금 낮춘다.
+  @container (width < 420px) {
+    height: 140px;
   }
 
   .moved & {
@@ -28,51 +28,40 @@
 
 // Wraps everything except the header image.
 .barWrapper {
-  padding-inline: 16px;
+  padding: 0 16px 10px;
 }
 
-// Avatar
-.avatarWrapper {
-  margin-top: -64px;
-  padding-top: 0;
+// 둥근 사진과 버튼 줄
+.topRow {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  overflow: hidden;
-  margin-inline-start: -2px; // aligns the pfp with content below
+  min-height: 60px;
+}
+
+.avatarWrapper {
+  position: relative; // 헤더 사진 위에 걸친다
+  flex: none;
+  margin-top: -62px;
 }
 
 .avatar {
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-primary);
-  border-radius: var(--avatar-border-radius);
+  box-sizing: border-box;
+  border: 4px solid var(--color-bg-primary);
+  border-radius: 50%;
+
+  img {
+    border-radius: 50%;
+  }
 
   .moved & {
     filter: grayscale(100%);
   }
-}
 
-.displayNameWrapper {
-  display: flex;
-  align-items: start;
-  gap: 16px;
-  margin-top: 16px;
-  margin-bottom: 16px;
-
-  h1 {
-    font-size: 17px;
-    line-height: 22px;
-    color: var(--color-text-primary);
-    font-weight: 600;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  :global(.emojione) {
-    width: 22px;
-    height: 22px;
+  @container (width < 420px) {
+    width: 92px !important; // 크기는 부품이 인라인으로 지정한다
+    height: 92px !important;
   }
 }
 
@@ -191,70 +180,23 @@
   }
 }
 
-$button-breakpoint: 420px;
-$button-fallback-breakpoint: $button-breakpoint + 55px;
-
-.buttonsDesktop,
-.buttonsMobile {
+.buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-
-  :global(.button) {
-    flex-shrink: 1;
-    white-space: nowrap;
-    min-width: 80px;
-  }
+  min-width: 0;
+  margin-top: 12px;
 
   :global(.icon-button) {
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    padding: 7px;
     border: 1px solid var(--color-border-primary);
-    border-radius: 4px;
-    box-sizing: content-box;
-    padding: 5px;
-
-    &:global(.copied) {
-      border-color: var(--color-text-success);
-    }
+    border-radius: 50%;
   }
-}
-
-.buttonsDesktop {
-  @container (width < #{$button-breakpoint}) {
-    display: none;
-  }
-
-  @supports (not (container-type: inline-size)) {
-    @media (max-width: #{$button-fallback-breakpoint}) {
-      display: none;
-    }
-  }
-}
-
-.buttonsMobile {
-  position: sticky;
-  bottom: var(--mobile-bottom-nav-height);
-  padding: 12px 16px;
-  margin: 0 -16px;
-
-  @container (width >= #{$button-breakpoint}) {
-    display: none;
-  }
-
-  @supports (not (container-type: inline-size)) {
-    @media (min-width: ($button-fallback-breakpoint + 1px)) {
-      display: none;
-    }
-  }
-
-  // Multi-column layout
-  @media (width >= #{$button-breakpoint}) {
-    bottom: 0;
-  }
-}
-
-.buttonsMobileIsStuck {
-  background-color: var(--color-bg-primary);
-  border-top: 1px solid var(--color-border-primary);
 }
 
 .buttonMenu {
@@ -270,13 +212,9 @@ $button-fallback-breakpoint: $button-breakpoint + 55px;
 }
 
 .numberFields {
-  @container (width >= #{$button-breakpoint}) {
+  @container (width >= 420px) {
     --number-fields-gap: 40px;
   }
-}
-
-.familiarFollowers {
-  margin-top: 16px;
 }
 
 .note {
@@ -566,10 +504,49 @@ $button-fallback-breakpoint: $button-breakpoint + 55px;
 
 // Buttons
 
-.followButton {
-  flex-grow: 1;
-}
+// 시안: 팔로우·차단 해제는 검은 바탕, 팔로잉·대기 중·프로필 수정은 흰 바탕
+.buttons .followButton:global(.button) {
+  flex: none;
+  min-width: 80px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
 
-.bioButtonsWrapper {
-  margin-top: 16px;
+  &:hover,
+  &:focus,
+  &:active {
+    background: color-mix(
+      in srgb,
+      var(--color-text-primary) 85%,
+      var(--color-bg-primary)
+    );
+    color: var(--color-bg-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &:global(.button-secondary) {
+    border-color: var(--color-border-primary);
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: var(--color-bg-secondary);
+    }
+
+    // 팔로우를 끊거나 요청을 취소하는 버튼임을 알려 준다.
+    &:global(.button--destructive):hover {
+      border-color: var(--color-border-error);
+      color: var(--color-text-error);
+    }
+  }
 }

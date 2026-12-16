@@ -95,7 +95,7 @@ const AccountButtonsOther: FC<
         <FollowButton
           accountId={accountId}
           className={classes.followButton}
-          labelLength='long'
+          labelLength='state'
         />
       )}
       {isFollowing && (

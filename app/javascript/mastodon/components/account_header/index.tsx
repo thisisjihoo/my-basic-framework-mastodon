@@ -5,8 +5,9 @@ import classNames from 'classnames';
 import { Helmet } from '@unhead/react/helmet';
 
 import { openModal } from '@/mastodon/actions/modal';
-import { useLayout } from '@/mastodon/hooks/useLayout';
-import { useVisibility } from '@/mastodon/hooks/useVisibility';
+import { ProfileFields } from '@/mastodon/features/community/profile/profile_fields';
+import { ProfileMeta } from '@/mastodon/features/community/profile/profile_meta';
+import { ProfileName } from '@/mastodon/features/community/profile/profile_name';
 import {
   autoPlayGif,
   me,
@@ -19,14 +20,9 @@ import { useAppSelector, useAppDispatch } from '@/mastodon/store';
 import { AccountBio } from '../account_bio';
 import { Avatar } from '../avatar';
 import { AnimateEmojiProvider } from '../emoji/context';
-import { FamiliarFollowers } from '../familiar_followers';
 
 import { AccountBanners } from './banners';
 import { AccountButtons } from './buttons';
-import { AccountHeaderFields } from './fields';
-import { AccountName } from './name';
-import { AccountNote } from './note';
-import { AccountNumberFields } from './number_fields';
 import classes from './styles.module.scss';
 import { AccountSubscriptionForm } from './subscription_form';
 import { AccountTabs } from './tabs';
@@ -76,23 +72,16 @@ export const AccountHeader: React.FC<{
     [dispatch, account],
   );
 
-  const { layout } = useLayout();
-  const { observedRef, isIntersecting } = useVisibility({
-    observerOptions: {
-      rootMargin: layout === 'mobile' ? '0px 0px -55px 0px' : '', // Height of bottom nav bar.
-    },
-  });
-
   if (!account) {
     return null;
   }
 
   const suspendedOrHidden = hidden || account.suspended;
   const isLocal = !account.acct.includes('@');
-  const isMe = me && account.id === me;
 
+  // 탭이 스크롤을 따라 위에 붙을 수 있게 감싸는 상자 없이 나란히 놓는다.
   return (
-    <div>
+    <>
       <AccountBanners account={account} />
 
       <AnimateEmojiProvider
@@ -109,68 +98,52 @@ export const AccountHeader: React.FC<{
         </div>
 
         <div className={classes.barWrapper}>
-          <div className={classes.avatarWrapper}>
+          <div className={classes.topRow}>
             <a
               href={account.avatar}
               rel='noopener'
               target='_blank'
               onClick={handleOpenAvatar}
+              className={classes.avatarWrapper}
             >
               <Avatar
                 className={classes.avatar}
                 account={suspendedOrHidden ? undefined : account}
                 alt={account.avatar_description}
-                size={80}
+                size={120}
               />
             </a>
-          </div>
 
-          <div className={classes.displayNameWrapper}>
-            <AccountName accountId={accountId} />
             <AccountButtons
               accountId={accountId}
-              className={classes.buttonsDesktop}
-              noShare={!isMe || 'share' in navigator}
-              forceMenu={'share' in navigator}
+              className={classes.buttons}
+              noShare
             />
           </div>
 
-          <AccountNumberFields accountId={accountId} />
-
-          {!isMe && !suspendedOrHidden && (
-            <FamiliarFollowers
-              accountId={accountId}
-              className={classes.familiarFollowers}
-            />
-          )}
+          <ProfileName accountId={accountId} />
 
           {!suspendedOrHidden && (
-            <div className={classes.bioButtonsWrapper}>
-              {me && account.id !== me && <AccountNote accountId={accountId} />}
+            <>
+              <AccountBio
+                showDropdown
+                accountId={accountId}
+                className='community-profile__bio'
+              />
 
-              <AccountBio showDropdown accountId={accountId} />
-
-              <AccountHeaderFields accountId={accountId} />
-
-              {!me && account.email_subscriptions && (
-                <AccountSubscriptionForm accountId={accountId} />
-              )}
-            </div>
+              <ProfileFields accountId={accountId} />
+            </>
           )}
 
-          <AccountButtons
-            className={classNames(
-              classes.buttonsMobile,
-              !isIntersecting && classes.buttonsMobileIsStuck,
-            )}
-            accountId={accountId}
-            noShare
-          />
+          <ProfileMeta accountId={accountId} />
+
+          {!suspendedOrHidden && !me && account.email_subscriptions && (
+            <AccountSubscriptionForm accountId={accountId} />
+          )}
         </div>
       </AnimateEmojiProvider>
 
       {!hideTabs && !hidden && <AccountTabs />}
-      <div ref={observedRef} />
 
       <Helmet>
         <title>{titleFromAccount(account)}</title>
@@ -180,6 +153,6 @@ export const AccountHeader: React.FC<{
         />
         <link rel='canonical' href={account.url} />
       </Helmet>
-    </div>
+    </>
   );
 };

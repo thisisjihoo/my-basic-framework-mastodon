@@ -5,34 +5,21 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import {
   followAccount,
-  pinAccount,
   unblockAccount,
   unmuteAccount,
-  unpinAccount,
 } from '@/mastodon/actions/accounts';
 import { removeAccountFromFollowers } from '@/mastodon/actions/accounts_typed';
 import { showAlert } from '@/mastodon/actions/alerts';
 import { initBlockModal } from '@/mastodon/actions/blocks';
 import { directCompose, mentionCompose } from '@/mastodon/actions/compose';
-import {
-  initDomainBlockModal,
-  unblockDomain,
-} from '@/mastodon/actions/domain_blocks';
 import { openModal } from '@/mastodon/actions/modal';
 import { initReport } from '@/mastodon/actions/reports';
-import {
-  canAccountBeAdded,
-  canAccountBeAddedByFollowers,
-} from '@/mastodon/features/collections/utils';
 import { useAccount } from '@/mastodon/hooks/useAccount';
 import { useIdentity } from '@/mastodon/identity_context';
 import type { Account } from '@/mastodon/models/account';
 import type { MenuItem } from '@/mastodon/models/dropdown_menu';
 import type { Relationship } from '@/mastodon/models/relationship';
-import {
-  PERMISSION_MANAGE_FEDERATION,
-  PERMISSION_MANAGE_USERS,
-} from '@/mastodon/permissions';
+import { PERMISSION_MANAGE_USERS } from '@/mastodon/permissions';
 import type { AppDispatch } from '@/mastodon/store';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 import BlockIcon from '@/material-icons/400-24px/block.svg?react';
@@ -102,14 +89,6 @@ const messages = defineMessages({
   block: { id: 'account.block', defaultMessage: 'Block @{name}' },
   mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
   report: { id: 'account.report', defaultMessage: 'Report @{name}' },
-  blockDomain: {
-    id: 'account.block_domain',
-    defaultMessage: 'Block domain {domain}',
-  },
-  unblockDomain: {
-    id: 'account.unblock_domain',
-    defaultMessage: 'Unblock domain {domain}',
-  },
   hideReblogs: {
     id: 'account.hide_reblogs',
     defaultMessage: 'Hide boosts from @{name}',
@@ -118,38 +97,13 @@ const messages = defineMessages({
     id: 'account.show_reblogs',
     defaultMessage: 'Show boosts from @{name}',
   },
-  addNote: {
-    id: 'account.add_note',
-    defaultMessage: 'Add a personal note',
-  },
-  editNote: {
-    id: 'account.edit_note',
-    defaultMessage: 'Edit personal note',
-  },
-  endorse: { id: 'account.endorse', defaultMessage: 'Feature on profile' },
-  unendorse: {
-    id: 'account.unendorse',
-    defaultMessage: "Don't feature on profile",
-  },
-  add_or_remove_from_list: {
-    id: 'account.add_or_remove_from_list',
-    defaultMessage: 'Add or Remove from lists',
-  },
   admin_account: {
     id: 'status.admin_account',
     defaultMessage: 'Open moderation interface for @{name}',
   },
-  admin_domain: {
-    id: 'status.admin_domain',
-    defaultMessage: 'Open moderation interface for {domain}',
-  },
   languages: {
     id: 'account.languages',
     defaultMessage: 'Change subscribed languages',
-  },
-  openOriginalPage: {
-    id: 'account.open_original_page',
-    defaultMessage: 'Open original page',
   },
   removeFromFollowers: {
     id: 'account.remove_from_followers',
@@ -178,10 +132,6 @@ const redesignMessages = defineMessages({
     defaultMessage: 'Copied account link to clipboard',
   },
   mention: { id: 'account.menu.mention', defaultMessage: 'Mention' },
-  noteDescription: {
-    id: 'account.menu.note.description',
-    defaultMessage: 'Visible only to you',
-  },
   direct: {
     id: 'account.menu.direct',
     defaultMessage: 'Privately mention',
@@ -195,14 +145,6 @@ const redesignMessages = defineMessages({
     id: 'account.menu.unblock',
     defaultMessage: 'Unblock account',
   },
-  domainBlock: {
-    id: 'account.menu.block_domain',
-    defaultMessage: 'Block {domain}',
-  },
-  domainUnblock: {
-    id: 'account.menu.unblock_domain',
-    defaultMessage: 'Unblock {domain}',
-  },
   report: { id: 'account.menu.report', defaultMessage: 'Report account' },
   hideReblogs: {
     id: 'account.menu.hide_reblogs',
@@ -212,28 +154,13 @@ const redesignMessages = defineMessages({
     id: 'account.menu.show_reblogs',
     defaultMessage: 'Show boosts in timeline',
   },
-  addToList: {
-    id: 'account.menu.add_to_list',
-    defaultMessage: 'Add to list…',
-  },
-  addToCollection: {
-    id: 'account.menu.add_to_collection',
-    defaultMessage: 'Add to collection…',
-  },
-  openOriginalPage: {
-    id: 'account.menu.open_original_page',
-    defaultMessage: 'View on {domain}',
-  },
-  openOriginalPageInvalid: {
-    id: 'account.menu.open_original_page_no_domain',
-    defaultMessage: 'View on original server',
-  },
   removeFollower: {
     id: 'account.menu.remove_follower',
     defaultMessage: 'Remove follower',
   },
 });
 
+// 이 서버에 없는 기능(리스트, 컬렉션, 추천, 개인 메모, 원본 페이지, 도메인 차단)은 공식 메뉴에서 뺐다.
 function getMenuItems({
   account,
   signedIn,
@@ -243,8 +170,6 @@ function getMenuItems({
   dispatch,
 }: MenuItemsParams): MenuItem[] {
   const items: MenuItem[] = [];
-  const isRemote = account.acct !== account.username;
-  const remoteDomain = isRemote ? account.acct.split('@')[1] : null;
 
   // Share and copy link options
   if (account.url) {
@@ -266,18 +191,6 @@ function getMenuItems({
         dispatch(showAlert({ message: redesignMessages.copied }));
       },
       icon: LinkIcon,
-    });
-  }
-
-  // Open on remote page.
-  if (isRemote) {
-    items.push({
-      text: account.invalid_handle
-        ? intl.formatMessage(redesignMessages.openOriginalPageInvalid)
-        : intl.formatMessage(redesignMessages.openOriginalPage, {
-            domain: remoteDomain,
-          }),
-      href: account.url,
     });
   }
 
@@ -308,79 +221,6 @@ function getMenuItems({
   if (!signedIn) {
     return items;
   }
-
-  // Add to list
-  if (relationship?.following) {
-    items.push({
-      text: intl.formatMessage(redesignMessages.addToList),
-      action: () => {
-        dispatch(
-          openModal({
-            modalType: 'LIST_ADDER',
-            modalProps: {
-              accountId: account.id,
-            },
-          }),
-        );
-      },
-    });
-  }
-
-  // Add to collection
-  if (
-    canAccountBeAdded(account) ||
-    (canAccountBeAddedByFollowers(account) && relationship?.following)
-  ) {
-    items.push({
-      text: intl.formatMessage(redesignMessages.addToCollection),
-      action: () => {
-        dispatch(
-          openModal({
-            modalType: 'COLLECTION_ADDER',
-            modalProps: {
-              accountId: account.id,
-            },
-          }),
-        );
-      },
-    });
-  }
-
-  // Feature on profile
-  if (relationship?.following) {
-    items.push({
-      text: intl.formatMessage(
-        relationship.endorsed ? messages.unendorse : messages.endorse,
-      ),
-      action: () => {
-        if (relationship.endorsed) {
-          dispatch(unpinAccount(account.id));
-        } else {
-          dispatch(pinAccount(account.id));
-        }
-      },
-    });
-  }
-
-  items.push(
-    {
-      text: intl.formatMessage(
-        relationship?.note ? messages.editNote : messages.addNote,
-      ),
-      description: intl.formatMessage(redesignMessages.noteDescription),
-      action: () => {
-        dispatch(
-          openModal({
-            modalType: 'ACCOUNT_NOTE',
-            modalProps: {
-              accountId: account.id,
-            },
-          }),
-        );
-      },
-    },
-    null,
-  );
 
   // Timeline options
   if (relationship?.following && !relationship.muting) {
@@ -490,57 +330,13 @@ function getMenuItems({
     });
   }
 
-  if (remoteDomain && !account.invalid_handle) {
+  if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS) {
     items.push(null, {
-      text: intl.formatMessage(
-        relationship?.domain_blocking
-          ? redesignMessages.domainUnblock
-          : redesignMessages.domainBlock,
-        {
-          domain: remoteDomain,
-        },
-      ),
-      action: () => {
-        if (relationship?.domain_blocking) {
-          dispatch(unblockDomain(remoteDomain));
-        } else {
-          dispatch(initDomainBlockModal(account));
-        }
-      },
-      dangerous: true,
-      icon: BlockIcon,
-      iconId: 'domain-block',
+      text: intl.formatMessage(messages.admin_account, {
+        name: account.username,
+      }),
+      href: `/admin/accounts/${account.id}`,
     });
-  }
-
-  if (
-    (permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS ||
-    (isRemote &&
-      (permissions & PERMISSION_MANAGE_FEDERATION) ===
-        PERMISSION_MANAGE_FEDERATION)
-  ) {
-    items.push(null);
-    if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS) {
-      items.push({
-        text: intl.formatMessage(messages.admin_account, {
-          name: account.username,
-        }),
-        href: `/admin/accounts/${account.id}`,
-      });
-    }
-    if (
-      remoteDomain &&
-      !account.invalid_handle &&
-      (permissions & PERMISSION_MANAGE_FEDERATION) ===
-        PERMISSION_MANAGE_FEDERATION
-    ) {
-      items.push({
-        text: intl.formatMessage(messages.admin_domain, {
-          domain: remoteDomain,
-        }),
-        href: `/admin/instances/${remoteDomain}`,
-      });
-    }
   }
 
   return items;

@@ -1,20 +1,19 @@
 import { useEffect, useCallback } from 'react';
 
-import { FormattedMessage } from 'react-intl';
-
 import { List as ImmutableList, isList } from 'immutable';
 
 import { openModal } from '@/mastodon/actions/modal';
 import { expandAccountMediaTimeline } from '@/mastodon/actions/timelines';
 import { AccountHeader } from '@/mastodon/components/account_header';
-import { ColumnBackButton } from '@/mastodon/components/column_back_button';
-import { LimitedAccountHint } from '@/mastodon/components/limited_account_hint';
 import { RemoteHint } from '@/mastodon/components/remote_hint';
 import ScrollableList from '@/mastodon/components/scrollable_list';
+import { ProfileEmptyMessage } from '@/mastodon/features/community/profile/empty_message';
+import { ProfileColumnHeader } from '@/mastodon/features/community/profile/profile_column_header';
+import { useProfileVisibility } from '@/mastodon/features/community/profile/use_profile_visibility';
+import { useReloadOnFollowChange } from '@/mastodon/features/community/profile/use_reload_on_follow_change';
 import { BundleColumnError } from '@/mastodon/features/ui/components/bundle_column_error';
 import Column from '@/mastodon/features/ui/components/column';
 import { useAccountId } from '@/mastodon/hooks/useAccountId';
-import { useAccountVisibility } from '@/mastodon/hooks/useAccountVisibility';
 import type { MediaAttachment } from '@/mastodon/models/media_attachment';
 import {
   useAppSelector,
@@ -102,7 +101,7 @@ export const AccountGallery: React.FC<{
     withReplies,
   } = useAppSelector((state) => selectGalleryTimeline(state, accountId));
 
-  const { suspended, blockedBy, hidden } = useAccountVisibility(accountId);
+  const { unavailable, forceEmpty } = useProfileVisibility(accountId);
 
   const maxId = attachments.last()?.getIn(['status', 'id']) as
     | string
@@ -113,6 +112,13 @@ export const AccountGallery: React.FC<{
       void dispatch(expandAccountMediaTimeline(accountId, { withReplies }));
     }
   }, [dispatch, accountId, withReplies]);
+
+  const handleReload = useCallback(() => {
+    if (accountId) {
+      void dispatch(expandAccountMediaTimeline(accountId, { withReplies }));
+    }
+  }, [dispatch, accountId, withReplies]);
+  useReloadOnFollowChange(accountId, handleReload);
 
   const handleLoadMore = useCallback(() => {
     if (maxId) {
@@ -175,60 +181,29 @@ export const AccountGallery: React.FC<{
     return <BundleColumnError multiColumn={multiColumn} errorType='routing' />;
   }
 
-  let emptyMessage;
-
-  if (accountId) {
-    if (suspended) {
-      emptyMessage = (
-        <FormattedMessage
-          id='empty_column.account_suspended'
-          defaultMessage='Account suspended'
-        />
-      );
-    } else if (hidden) {
-      emptyMessage = <LimitedAccountHint accountId={accountId} />;
-    } else if (blockedBy) {
-      emptyMessage = (
-        <FormattedMessage
-          id='empty_column.account_unavailable'
-          defaultMessage='Profile unavailable'
-        />
-      );
-    } else if (attachments.isEmpty()) {
-      emptyMessage = <RemoteHint accountId={accountId} />;
-    } else {
-      emptyMessage = (
-        <FormattedMessage
-          id='empty_column.account_timeline'
-          defaultMessage='No posts found'
-        />
-      );
-    }
-  }
-
-  const forceEmptyState = suspended || blockedBy || hidden;
-
   return (
     <Column>
-      <ColumnBackButton />
+      <ProfileColumnHeader accountId={accountId} multiColumn={multiColumn} />
 
       <ScrollableList
         className='account-gallery__container'
         prepend={
           accountId && (
-            <AccountHeader accountId={accountId} hideTabs={forceEmptyState} />
+            <AccountHeader accountId={accountId} hideTabs={unavailable} />
           )
         }
         alwaysPrepend
         append={accountId && <RemoteHint accountId={accountId} />}
         scrollKey='account_gallery'
         isLoading={isLoading}
-        hasMore={!forceEmptyState && hasMore}
+        hasMore={!forceEmpty && hasMore}
         onLoadMore={handleLoadMore}
-        emptyMessage={emptyMessage}
+        emptyMessage={
+          accountId && <ProfileEmptyMessage accountId={accountId} />
+        }
         bindToDocument={!multiColumn}
       >
-        {attachments.map((attachment) => (
+        {(forceEmpty ? emptyList : attachments).map((attachment) => (
           <MediaItem
             key={attachment.get('id') as string}
             attachment={attachment}

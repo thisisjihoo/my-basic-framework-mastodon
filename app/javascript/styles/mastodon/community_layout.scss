@@ -879,3 +879,196 @@ body {
     height: 24px;
   }
 }
+
+// ─────────────────────────────────────────────
+// 프로필(시안 Profile)
+$community-profile-head-height: 57px;
+
+.community-profile-head {
+  .column-header {
+    box-sizing: border-box;
+    min-height: $community-profile-head-height;
+    align-items: center;
+  }
+
+  .column-header__title {
+    padding-block: 4px;
+  }
+
+  .column-header__text {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &__count {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.community-profile-tabs.account__section-headline {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-primary);
+
+  // 한 열 화면은 문서 전체가 스크롤되므로 위쪽 줄 바로 아래에 붙인다.
+  .columns-area__panels & {
+    top: $community-profile-head-height;
+
+    // 1175px부터 위쪽 줄에 10px 여백이 붙는다(.tabs-bar__wrapper).
+    @media screen and (width >= 1175px) {
+      top: $community-profile-head-height + 10px;
+    }
+  }
+
+  a {
+    flex: 1 1 0;
+    font-size: 15px;
+  }
+
+  a.active {
+    font-weight: 700;
+
+    &::before {
+      width: 56px;
+      height: 4px;
+      background: $community-accent;
+    }
+  }
+}
+
+.community-profile {
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    .icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__handle {
+    color: var(--color-text-secondary);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  &__bio {
+    margin: 8px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    p {
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    a {
+      color: $community-accent;
+    }
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  &__field {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    padding: 3px 0;
+    font-size: 14px;
+    line-height: 1.5;
+
+    dt {
+      flex: none;
+      max-width: 45%;
+      color: var(--color-text-secondary);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    dd {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    a {
+      color: $community-accent;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .community-profile__verified {
+      width: 16px;
+      height: 16px;
+      margin-inline-start: 4px;
+      color: var(--color-text-success);
+      vertical-align: middle;
+    }
+  }
+
+  &__joined {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+
+    .icon {
+      width: 17px;
+      height: 17px;
+    }
+  }
+
+  &__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin-top: 6px;
+    font-size: 14px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 32px;
+      color: var(--color-text-secondary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    strong {
+      color: var(--color-text-primary);
+      font-weight: 700;
+    }
+  }
+}

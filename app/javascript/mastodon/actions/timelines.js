@@ -179,13 +179,15 @@ export const expandHashtagTimeline         = (hashtag, { maxId, tags, local } = 
 
 export const fillHomeTimelineGaps      = () => fillTimelineGaps('home', '/api/v1/timelines/home', {});
 
-// 커뮤 서버: 서버의 HomeFeed#get_without_mentions와 같은 기준.
-// 멘션이 있거나 다른 사람에게 단 답글이면 퍼블릭 탭에서 뺀다. 부스트는 원글로 판단한다.
-const mentionsNobody = (status) => {
+// 커뮤 서버: 서버의 Status.without_mentions와 같은 기준.
+// API의 mentions에는 본문에서 멘션한 사람만 온다(인용으로 생긴 조용한 멘션은 오지 않는다).
+// 다이렉트 메시지는 멘션이 없어도 뺀다.
+// 멘션이 있거나 다른 사람에게 단 답글이면 퍼블릭 탭과 프로필의 게시물 탭에서 뺀다. 부스트는 원글로 판단한다.
+export const mentionsNobody = (status) => {
   const original = status.reblog ?? status;
   const replyToSomeoneElse = original.in_reply_to_id && original.in_reply_to_account_id !== original.account.id;
 
-  return original.mentions.length === 0 && !replyToSomeoneElse;
+  return original.visibility !== 'direct' && original.mentions.length === 0 && !replyToSomeoneElse;
 };
 
 /**

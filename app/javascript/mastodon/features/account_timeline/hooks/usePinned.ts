@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { TIMELINE_PINNED_VIEW_ALL } from '@/mastodon/actions/timelines';
 import {
@@ -29,9 +29,12 @@ export function usePinnedStatusIds({
   });
 
   const dispatch = useAppDispatch();
-  useEffect(() => {
+  const reload = useCallback(() => {
     dispatch(expandTimelineByKey({ key: pinnedKey }));
   }, [dispatch, pinnedKey]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   const pinnedTimeline = useAppSelector((state) =>
     selectTimelineByKey(state, pinnedKey),
@@ -55,5 +58,6 @@ export function usePinnedStatusIds({
     statusIds: pinnedStatusIds,
     isLoading: !!pinnedTimeline?.isLoading,
     showAllPinned,
+    reload,
   };
 }
