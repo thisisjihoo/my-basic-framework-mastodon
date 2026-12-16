@@ -88,6 +88,8 @@ RSpec.describe 'API V1 Accounts Statuses' do
     context 'with enough pinned statuses to paginate' do
       before do
         stub_const 'Api::BaseController::DEFAULT_STATUSES_LIMIT', 1
+        # 이 서버는 고정 글이 1개라서, 페이지 넘김은 제한을 풀고 확인한다.
+        stub_const 'StatusPinValidator::PIN_LIMIT', 2
         2.times { Fabricate(:status_pin, account: user.account) }
       end
 

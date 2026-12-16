@@ -77,6 +77,9 @@ class StatusCacheHydrator
     payload[:quote_approval][:current_user] = status.quote_policy_for_account(account) if payload[:quote_approval]
     payload[:quote] = hydrate_quote_payload(payload[:quote], status.quote, account, nested:) if payload[:quote]
 
+    # 커뮤 서버: 열람 권한으로만 볼 수 있는 글 표시
+    payload[:viewed_by_permission] = true if CommunityOperator.permission_only_status_ids(account, [status]).include?(status.id)
+
     if payload[:poll]
       if fresh
         # If the status is brand new, we don't need to look up votes in database

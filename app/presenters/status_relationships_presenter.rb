@@ -4,7 +4,8 @@ class StatusRelationshipsPresenter
   PINNABLE_VISIBILITIES = %w(public unlisted private).freeze
 
   attr_reader :reblogs_map, :favourites_map, :mutes_map, :pins_map,
-              :bookmarks_map, :filters_map, :attributes_map
+              :bookmarks_map, :filters_map, :attributes_map,
+              :permission_only_ids
 
   def initialize(statuses, current_account_id = nil, **options)
     @current_account_id = current_account_id
@@ -22,6 +23,7 @@ class StatusRelationshipsPresenter
       @mutes_map       = {}
       @pins_map        = {}
       @attributes_map  = {}
+      @permission_only_ids = Set.new
     else
       @preloaded_account_relations = nil
 
@@ -37,6 +39,12 @@ class StatusRelationshipsPresenter
       @mutes_map       = Status.mutes_map(conversation_ids, current_account_id).merge(options[:mutes_map] || {})
       @pins_map        = Status.pins_map(pinnable_status_ids, current_account_id).merge(options[:pins_map] || {})
       @attributes_map  = options[:attributes_map] || {}
+
+      # 커뮤 서버: 열람 권한으로만 볼 수 있는 글
+      @permission_only_ids = CommunityOperator.permission_only_status_ids(
+        Account.find_by(id: current_account_id),
+        statuses.flat_map { |s| [s.proper, s.proper.quote&.quoted_status] }
+      )
     end
   end
 
