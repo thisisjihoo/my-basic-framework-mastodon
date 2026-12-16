@@ -36,7 +36,7 @@ export const unfollowAccountSuccess = createAction(
   actionWithSkipLoadingTrue<{
     relationship: ApiRelationshipJSON;
     statuses: unknown;
-    alreadyFollowing?: boolean;
+    alreadyFollowing: boolean;
   }>,
 );
 

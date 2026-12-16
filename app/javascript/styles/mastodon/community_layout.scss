@@ -1072,3 +1072,166 @@ $community-profile-head-height: 57px;
     }
   }
 }
+
+// 팔로우 버튼(프로필, 팔로워/팔로잉 목록)
+// 시안: 팔로우·차단 해제는 검은 바탕, 팔로잉·대기 중·프로필 수정은 흰 바탕
+.button.community-follow-button {
+  flex: none;
+  min-width: 80px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+
+  &:hover,
+  &:focus,
+  &:active {
+    background: color-mix(
+      in srgb,
+      var(--color-text-primary) 85%,
+      var(--color-bg-primary)
+    );
+    color: var(--color-bg-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &.button-secondary {
+    border-color: var(--color-border-primary);
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+
+    &:hover,
+    &:focus,
+    &:active {
+      border-color: var(--color-border-primary);
+      background: var(--color-bg-secondary);
+      color: var(--color-text-primary);
+    }
+
+    // 팔로우를 끊거나 요청을 취소하는 버튼임을 알려 준다.
+    &.button--destructive:hover {
+      border-color: var(--color-border-error);
+      color: var(--color-text-error);
+    }
+  }
+}
+
+// 계정 한 줄(시안 Followers·FollowRequests)
+.community-account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+
+  &__link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--color-text-primary);
+    font-size: 14px;
+    line-height: 1.4;
+    text-decoration: none;
+
+    &:hover .community-account-row__name {
+      text-decoration: underline;
+    }
+  }
+
+  .account__avatar,
+  .account__avatar img {
+    border-radius: 50%;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16px;
+    font-weight: 700;
+
+    bdi {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__handle,
+  &__bio {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__handle {
+    color: var(--color-text-secondary);
+  }
+
+  &__bio {
+    margin-top: 2px;
+  }
+}
+
+// 팔로우 요청 수락(초록)·거절(빨강) 버튼
+.community-request-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-bg-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &--accept {
+    color: #11683a;
+
+    [data-color-scheme='dark'] & {
+      color: #5fd08f;
+    }
+  }
+
+  &--reject {
+    color: #b3261e;
+
+    [data-color-scheme='dark'] & {
+      color: #ff8a80;
+    }
+  }
+}

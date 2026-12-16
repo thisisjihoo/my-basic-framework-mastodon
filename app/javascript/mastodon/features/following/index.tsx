@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { FC } from 'react';
 
-import { defineMessage, FormattedMessage } from 'react-intl';
+import { FormattedMessage } from 'react-intl';
 
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -19,11 +19,6 @@ import { AccountList } from '../followers/components/list';
 
 import { RemoteHint } from './components/remote';
 
-const titleText = defineMessage({
-  id: 'following.title',
-  defaultMessage: 'Followed by {name}',
-});
-
 const Followers: FC = () => {
   const accountId = useAccountId();
   const account = useAccount(accountId);
@@ -35,11 +30,12 @@ const Followers: FC = () => {
   );
 
   const dispatch = useAppDispatch();
+  // 그사이 바뀐 팔로우를 반영하려고 화면을 열 때마다 다시 불러온다.
   useEffect(() => {
-    if (!followingList && accountId) {
+    if (accountId) {
       dispatch(fetchFollowing(accountId));
     }
-  }, [accountId, dispatch, followingList]);
+  }, [accountId, dispatch]);
 
   const loadMore = useDebouncedCallback(
     () => {
@@ -76,15 +72,7 @@ const Followers: FC = () => {
       accountId={accountId}
       append={domain && <RemoteHint domain={domain} url={account.url} />}
       emptyMessage={<EmptyMessage account={account} />}
-      header={
-        accountId && (
-          <AccountListHeader
-            accountId={accountId}
-            titleText={titleText}
-            total={account?.following_count}
-          />
-        )
-      }
+      header={accountId && <AccountListHeader accountId={accountId} />}
       footer={footer}
       list={followingList}
       loadMore={loadMore}
@@ -99,8 +87,8 @@ const EmptyMessage: FC<EmptyMessageProps> = (props) => (
     {...props}
     defaultMessage={
       <FormattedMessage
-        id='account.follows.empty'
-        defaultMessage="This user doesn't follow anyone yet."
+        id='community.follow_list.empty'
+        defaultMessage='No one here yet.'
       />
     }
   />

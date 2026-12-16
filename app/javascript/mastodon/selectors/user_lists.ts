@@ -29,6 +29,8 @@ export const selectUserListWithoutMe = createAppSelector(
         .filter((id) => id !== currentAccountId)
         .toArray(),
       isLoading: !!list.get('isLoading', true),
+      // 한 번이라도 받은 목록인지(처음 불러오는 중에는 items가 없다)
+      isLoaded: list.has('items'),
       hasMore: !!list.get('next'),
     };
   },

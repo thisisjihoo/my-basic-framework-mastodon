@@ -59,7 +59,9 @@ export const accountsReducer: Reducer<typeof initialState> = (
     return normalizeAccounts(state, action.payload.accounts);
   else if (
     followAccountSuccess.match(action) &&
-    !action.payload.alreadyFollowing
+    !action.payload.alreadyFollowing &&
+    // 비공개 계정에 요청만 보낸 것은 팔로워 수에 넣지 않는다.
+    action.payload.relationship.following
   ) {
     return state
       .update(action.payload.relationship.id, (account) =>
@@ -68,7 +70,10 @@ export const accountsReducer: Reducer<typeof initialState> = (
       .update(getCurrentUser(), (account) =>
         account?.update('following_count', (n) => n + 1),
       );
-  } else if (unfollowAccountSuccess.match(action))
+  } else if (
+    unfollowAccountSuccess.match(action) &&
+    action.payload.alreadyFollowing
+  )
     return state
       .update(action.payload.relationship.id, (account) =>
         account?.update('followers_count', (n) => Math.max(0, n - 1)),

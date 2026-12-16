@@ -1,3 +1,5 @@
+import { defineMessages } from 'react-intl';
+
 import { browserHistory } from 'mastodon/components/router';
 import { debounceWithDispatchAndArguments } from 'mastodon/utils/debounce';
 
@@ -15,6 +17,7 @@ import {
   fetchRelationshipsSuccess,
   fetchEndorsedAccounts,
 } from './accounts_typed';
+import { showAlert } from './alerts';
 import { importFetchedAccount, importFetchedAccounts } from './importer';
 
 export const ACCOUNT_FETCH_REQUEST = 'ACCOUNT_FETCH_REQUEST';
@@ -77,6 +80,20 @@ export const FOLLOW_REQUEST_REJECT_REQUEST = 'FOLLOW_REQUEST_REJECT_REQUEST';
 export const FOLLOW_REQUEST_REJECT_FAIL    = 'FOLLOW_REQUEST_REJECT_FAIL';
 
 export const ACCOUNT_REVEAL = 'ACCOUNT_REVEAL';
+
+const messages = defineMessages({
+  followRequested: { id: 'community.follow_request.sent', defaultMessage: 'Your follow request to @{acct} was sent and is waiting for approval.' },
+  followRequestAccepted: { id: 'community.follow_request.accepted', defaultMessage: 'You accepted the follow request from @{acct}.' },
+  followRequestRejected: { id: 'community.follow_request.rejected', defaultMessage: 'You rejected the follow request from @{acct}.' },
+});
+
+const showAccountAlert = (id, message) => (dispatch, getState) => {
+  const acct = getState().getIn(['accounts', id, 'acct']);
+
+  if (acct) {
+    dispatch(showAlert({ message, values: { acct } }));
+  }
+};
 
 export * from './accounts_typed';
 
@@ -154,13 +171,19 @@ export function fetchAccountFail(id, error) {
 export function followAccount(id, options = { reblogs: true }) {
   return (dispatch, getState) => {
     const relationship = getState().getIn(['relationships', id]);
-    const alreadyFollowing = relationship?.following || relationship?.requested;
+    const alreadyFollowing = !!relationship?.following;
+    const alreadyRequested = !!relationship?.requested;
     const locked = getState().getIn(['accounts', id, 'locked'], false);
 
     dispatch(followAccountRequest({ id, locked }));
 
     api().post(`/api/v1/accounts/${id}/follow`, options).then(response => {
       dispatch(followAccountSuccess({relationship: response.data, alreadyFollowing}));
+
+      // 알림 켜기처럼 이미 요청한 뒤의 호출에서는 다시 안내하지 않는다.
+      if (response.data.requested && !alreadyFollowing && !alreadyRequested) {
+        dispatch(showAccountAlert(id, messages.followRequested));
+      }
     }).catch(error => {
       dispatch(followAccountFail({ id, error, locked }));
     });
@@ -169,10 +192,13 @@ export function followAccount(id, options = { reblogs: true }) {
 
 export function unfollowAccount(id) {
   return (dispatch, getState) => {
+    // 요청만 보낸 상태에서 취소할 때와 구분하려고, 화면 상태를 바꾸기 전에 확인한다.
+    const alreadyFollowing = !!getState().getIn(['relationships', id, 'following']);
+
     dispatch(unfollowAccountRequest(id));
 
     api().post(`/api/v1/accounts/${id}/unfollow`).then(response => {
-      dispatch(unfollowAccountSuccess({relationship: response.data, statuses: getState().get('statuses')}));
+      dispatch(unfollowAccountSuccess({relationship: response.data, statuses: getState().get('statuses'), alreadyFollowing}));
     }).catch(error => {
       dispatch(unfollowAccountFail({ id, error }));
     });
@@ -582,9 +608,12 @@ export function authorizeFollowRequest(id) {
   return (dispatch) => {
     dispatch(authorizeFollowRequestRequest(id));
 
-    api()
+    return api()
       .post(`/api/v1/follow_requests/${id}/authorize`)
-      .then(() => dispatch(authorizeFollowRequestSuccess({ id })))
+      .then(() => {
+        dispatch(authorizeFollowRequestSuccess({ id }));
+        dispatch(showAccountAlert(id, messages.followRequestAccepted));
+      })
       .catch(error => dispatch(authorizeFollowRequestFail(id, error)));
   };
 }
@@ -609,9 +638,12 @@ export function rejectFollowRequest(id) {
   return (dispatch) => {
     dispatch(rejectFollowRequestRequest(id));
 
-    api()
+    return api()
       .post(`/api/v1/follow_requests/${id}/reject`)
-      .then(() => dispatch(rejectFollowRequestSuccess({ id })))
+      .then(() => {
+        dispatch(rejectFollowRequestSuccess({ id }));
+        dispatch(showAccountAlert(id, messages.followRequestRejected));
+      })
       .catch(error => dispatch(rejectFollowRequestFail(id, error)));
   };
 }

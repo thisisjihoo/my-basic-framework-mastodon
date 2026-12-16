@@ -12,10 +12,21 @@ const messages = defineMessages({
   },
 });
 
+export const LockedIcon: React.FC = () => {
+  const intl = useIntl();
+
+  return (
+    <Icon
+      id='lock'
+      icon={LockIcon}
+      aria-label={intl.formatMessage(messages.locked)}
+    />
+  );
+};
+
 // 프로필 머리의 이름 줄(시안 Profile): 이름, 자물쇠, 아이디.
 // 로컬 계정의 acct에는 도메인이 없어서 `@chara_a`로 보인다.
 export const ProfileName: React.FC<{ accountId: string }> = ({ accountId }) => {
-  const intl = useIntl();
   const account = useAccount(accountId);
 
   if (!account) {
@@ -26,13 +37,7 @@ export const ProfileName: React.FC<{ accountId: string }> = ({ accountId }) => {
     <div className='community-profile__who'>
       <h2 className='community-profile__name'>
         <DisplayName account={account} variant='simple' />
-        {account.locked && (
-          <Icon
-            id='lock'
-            icon={LockIcon}
-            aria-label={intl.formatMessage(messages.locked)}
-          />
-        )}
+        {account.locked && <LockedIcon />}
       </h2>
       <div className='community-profile__handle'>@{account.acct}</div>
     </div>
