@@ -10,6 +10,9 @@ RSpec.describe 'Settings preferences appearance page' do
   it 'Views and updates user prefs' do
     visit settings_preferences_appearance_path
 
+    # 자주 쓰지 않는 설정은 접혀 있다.
+    find('summary', text: I18n.t('community_settings.appearance.more')).click
+
     expect(page)
       .to have_private_cache_control
       .and have_field(confirm_reblog_field)
@@ -24,11 +27,11 @@ RSpec.describe 'Settings preferences appearance page' do
       .to change { user.reload.settings['web.reblog_modal'] }.to(true)
       .and(change { user.reload.settings['web.delete_modal'] }.to(false))
     expect(page)
-      .to have_title(I18n.t('settings.appearance'))
+      .to have_title(I18n.t('community_settings.menu.appearance'))
   end
 
   def save_changes
-    within('form') { click_on submit_button }
+    click_on submit_button
   end
 
   def confirm_delete_field

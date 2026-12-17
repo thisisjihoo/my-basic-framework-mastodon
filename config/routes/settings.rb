@@ -21,6 +21,8 @@ namespace :settings do
     end
   end
 
+  resources :blocks, only: [:index, :destroy]
+
   resource :export, only: [:show, :create]
 
   namespace :exports, constraints: { format: :csv } do

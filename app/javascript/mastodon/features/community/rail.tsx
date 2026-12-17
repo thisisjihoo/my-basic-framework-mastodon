@@ -266,7 +266,7 @@ export const CommunityRail: React.FC = () => {
       )}
 
       <a
-        href='/settings/preferences'
+        href='/settings/profile'
         className='community-rail__item'
         aria-label={intl.formatMessage(messages.preferences)}
         title={intl.formatMessage(messages.preferences)}

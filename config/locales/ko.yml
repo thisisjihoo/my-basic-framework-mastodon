@@ -1402,7 +1402,7 @@ ko:
     status:
       account_status: 계정 상태
       confirming: 이메일 확인 과정이 완료되기를 기다리는 중.
-      functional: 계정이 완벽히 작동합니다.
+      functional: 계정이 정상이에요.
       pending: 당신의 가입 신청은 스태프의 검사를 위해 대기 중입니다. 시간이 조금 걸릴 수 있습니다. 가입 신청이 승인되면 이메일을 받게 됩니다.
       redirecting_to: 계정이 %{acct}로 리다이렉트 중이기 때문에 비활성 상태입니다.
       self_destruct: "%{domain} 도메인 폐쇄가 진행중이기 때문에, 계정에는 제한된 접근만 할 수 있습니다."
@@ -1428,6 +1428,92 @@ ko:
     auto: 자동
     dark: 어두움
     light: 밝음
+  community_settings:
+    account:
+      login: 로그인
+      login_activities: 로그인 기록 보기
+      sessions: 보안 · 로그인 중인 기기
+    appearance:
+      color_scheme: 사이트 테마
+      color_schemes:
+        auto: 시스템 설정 따름
+        dark: 어두움
+        light: 밝음
+      display: 보기
+      display_media:
+        default: 민감함으로 표시된 미디어 가리기
+        hide_all: 모든 미디어를 가리기
+        show_all: 모든 미디어를 보이기
+      locale: 언어
+      more: 더 많은 설정
+      motion: 움직임
+      posting: 글쓰기 기본값
+    blocks:
+      empty: 차단한 계정이 없어요.
+      hint: 차단하면 서로의 글과 프로필을 볼 수 없어요.
+      unblock: 차단 해제
+      unblock_account: "%{name} 차단 해제"
+      unblocked: 차단을 해제했어요.
+    filters:
+      add: 추가
+      added: "“%{word}” 단어를 뮤트했어요."
+      delete_word: "%{word} 삭제"
+      edit: 편집
+      edit_word: "%{word} 편집"
+      hint: 이 단어가 들어간 글을 모든 화면에서 숨겨요.
+      invalid: 단어는 1~%{count}자로 적어 주세요.
+      word: 뮤트할 단어
+    menu:
+      appearance: 화면
+      blocks: 차단한 계정
+      delete: 계정 삭제
+      filters: 뮤트한 단어
+      invites: 초대하기
+      login_activities: 로그인 기록
+      notifications: 알림
+      profile: 프로필
+    notifications:
+      admin_emails: 관리자 이메일 알림
+      for_new_accounts: 새로 만든 계정
+      for_not_followers: 나를 팔로우하지 않는 사람
+      for_not_following: 내가 팔로우하지 않는 사람
+      hint: 알림 목록에 어떤 종류를 보일지는 알림 화면의 톱니바퀴에서 정해요.
+      policies:
+        accept: 받기
+        drop: 차단
+        filter: 걸러내기
+      strangers: 모르는 사람의 알림
+    profile:
+      avatar: 프로필 사진
+      basic: 기본 정보
+      delete_picture: 사진 지우기
+      display_name: 이름
+      field_name: 라벨
+      field_name_number: 라벨 %{number}
+      field_value: 내용
+      field_value_number: 내용 %{number}
+      fields: 추가 정보 (라벨 4칸)
+      fields_hint: 라벨과 내용은 각각 %{count}자까지예요. 링크, 멘션, 해시태그, 커스텀 이모지를 넣을 수 있어요.
+      header: 헤더 사진
+      locked: 비공개 계정 (팔로우를 직접 승인하기)
+      locked_hint: 켜면 프로필에 자물쇠가 붙고, 팔로우 요청이 왼쪽 메뉴의 "팔로우 요청"으로 와요. 끄면 누구나 바로 팔로우할 수 있고, 기다리던 요청은 모두 승인돼요.
+      note: 자기소개
+      notice: 기본 공개 범위는 팔로워 전용이에요. 운영진은 모든 게시글과 채팅을 볼 수 있어요.
+      picture_hint: 최대 %{size}
+      pictures: 사진
+      privacy: 계정 공개
+      verified_hint: 초록색 "인증됨" 표시는 https 링크의 페이지에 내 프로필로 돌아오는 링크(rel="me")가 있을 때만 붙어요. 구글 문서처럼 코드를 넣을 수 없는 페이지에는 붙지 않아요.
+    rail:
+      bookmarks: 북마크
+      compose: 새 게시물
+      follow_requests: 팔로우 요청
+      home: 홈
+      label: 주 메뉴
+      notifications: 알림
+      pending_mentions: 답장할 멘션
+      preferences: 환경설정
+      profile: 프로필
+      search: 검색
   contrast:
     auto: 자동
     high: 높음
@@ -1582,14 +1668,14 @@ ko:
       keywords: 키워드
       statuses: 개별 게시물
       statuses_hint_html: 이 필터는 아래의 키워드에 매칭되는지 여부와 관계 없이 몇몇개의 게시물들에 별개로 적용되었습니다. <a href="%{path}">검토하거나 필터에서 삭제하세요</a>
-      title: 필터 편집
+      title: 뮤트한 단어 편집
     errors:
       deprecated_api_multiple_keywords: 이 파라미터들은 하나를 초과하는 필터 키워드에 적용되기 때문에 이 응용프로그램에서 수정될 수 없습니다. 더 최신의 응용프로그램이나 웹 인터페이스를 사용하세요.
       invalid_context: 컨텍스트가 없거나 올바르지 않습니다
     index:
       contexts: "%{contexts}에 대한 필터"
       delete: 삭제
-      empty: 필터가 없습니다.
+      empty: 등록한 단어가 없어요.
       expires_in: "%{distance} 안에 만료됨"
       expires_on: "%{date}에 만료됨"
       keywords:
@@ -1600,8 +1686,8 @@ ko:
         other: "%{count}개의 개별적인 게시물 숨겨짐"
       title: 필터
     new:
-      save: 새 필터 저장
-      title: 필터 추가
+      save: 저장
+      title: 자세히 정해서 추가
     statuses:
       back_to_filter: 필터로 돌아가기
       batch:
@@ -2010,11 +2096,11 @@ ko:
     account_settings: 계정 설정
     aliases: 계정 별명
     appearance: 외관
-    authorized_apps: 승인된 애플리케이션
+    authorized_apps: 승인된 앱
     back: 마스토돈으로 돌아가기
     development: 개발
     edit_profile: 프로필 편집
-    export: 내보내기
+    export: 데이터 내려받기
     featured_tags: 추천 해시태그
     import: 데이터 가져오기
     import_and_export: 가져오기 & 내보내기
@@ -2024,7 +2110,7 @@ ko:
     profile: 공개 프로필
     relationships: 팔로잉과 팔로워
     severed_relationships: 단절된 관계들
-    statuses_cleanup: 게시물 자동 삭제
+    statuses_cleanup: 오래된 글 자동 삭제
     strikes: 중재 기록
     two_factor_authentication: 2단계 인증
     webauthn_authentication: 보안 키

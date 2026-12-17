@@ -1475,6 +1475,92 @@ en:
     auto: Auto
     dark: Dark
     light: Light
+  community_settings:
+    account:
+      login: Login
+      login_activities: View login history
+      sessions: Security · Logged-in devices
+    appearance:
+      color_scheme: Site theme
+      color_schemes:
+        auto: Follow system setting
+        dark: Dark
+        light: Light
+      display: Display
+      display_media:
+        default: Hide media marked as sensitive
+        hide_all: Always hide media
+        show_all: Always show media
+      locale: Language
+      more: More settings
+      motion: Motion
+      posting: Posting defaults
+    blocks:
+      empty: You haven't blocked anyone.
+      hint: When you block someone, you can't see each other's posts and profiles.
+      unblock: Unblock
+      unblock_account: Unblock %{name}
+      unblocked: Account unblocked.
+    filters:
+      add: Add
+      added: Muted the word “%{word}”.
+      delete_word: Delete %{word}
+      edit: Edit
+      edit_word: Edit %{word}
+      hint: Posts containing this word are hidden everywhere.
+      invalid: Enter a word between 1 and %{count} characters long.
+      word: Word to mute
+    menu:
+      appearance: Display
+      blocks: Blocked accounts
+      delete: Delete account
+      filters: Muted words
+      invites: Invite people
+      login_activities: Login history
+      notifications: Notifications
+      profile: Profile
+    notifications:
+      admin_emails: Admin e-mail notifications
+      for_new_accounts: New accounts
+      for_not_followers: People not following you
+      for_not_following: People you don't follow
+      hint: Choose which kinds of notifications are listed with the gear icon on the notifications screen.
+      policies:
+        accept: Accept
+        drop: Ignore
+        filter: Filter
+      strangers: Notifications from people you don't know
+    profile:
+      avatar: Profile picture
+      basic: Basic information
+      delete_picture: Delete picture
+      display_name: Name
+      field_name: Label
+      field_name_number: Label %{number}
+      field_value: Content
+      field_value_number: Content %{number}
+      fields: Extra fields (4)
+      fields_hint: Labels and contents can be up to %{count} characters each. Links, mentions, hashtags and custom emojis are supported.
+      header: Header picture
+      locked: Private account (approve followers manually)
+      locked_hint: When on, your profile shows a lock and follow requests arrive under "Follow requests" in the left menu. When off, anyone can follow you right away and all waiting requests are approved.
+      note: Bio
+      notice: Posts are followers-only by default. Operators can see all posts and chats.
+      picture_hint: Up to %{size}
+      pictures: Pictures
+      privacy: Account privacy
+      verified_hint: The green "verified" mark appears only when the https page you link to links back to your profile (rel="me"). Pages you can't add code to, such as Google Docs, can't be verified.
+    rail:
+      bookmarks: Bookmarks
+      compose: New post
+      follow_requests: Follow requests
+      home: Home
+      label: Main menu
+      notifications: Notifications
+      pending_mentions: Mentions to answer
+      preferences: Preferences
+      profile: Profile
+      search: Search
   contrast:
     auto: Auto
     high: High

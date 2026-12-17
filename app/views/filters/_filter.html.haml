@@ -1,39 +1,25 @@
-.filters-list__item{ class: [filter.expired? && 'expired'] }
-  = link_to edit_filter_path(filter), class: 'filters-list__item__title' do
-    = filter.title
+-# 시안의 "뮤트한 단어" 한 줄. 자세한 조건은 공식 편집 화면에서 바꾼다.
+%li.settings-rows__item
+  .settings-rows__text
+    %strong= filter.title
+
+    - extra_keywords = extra_filter_keywords(filter)
+    - if extra_keywords.any?
+      %span= extra_keywords.join(', ')
+
+    - if filter.statuses.any?
+      %span= t('filters.index.statuses', count: filter.statuses.size)
 
     - if filter.expires?
-      .expiration{ title: t('filters.index.expires_on', date: l(filter.expires_at)) }
+      %span{ title: t('filters.index.expires_on', date: l(filter.expires_at)) }
         - if filter.expired?
           = t('invites.expired')
         - else
           = t('filters.index.expires_in', distance: distance_of_time_in_words_to_now(filter.expires_at))
 
-  .filters-list__item__permissions
-    %ul.permissions-list
-      - unless filter.keywords.empty?
-        %li.permissions-list__item
-          .permissions-list__item__icon
-            = material_symbol('format_paragraph')
-          .permissions-list__item__text
-            .permissions-list__item__text__title
-              = t('filters.index.keywords', count: filter.keywords.size)
-            .permissions-list__item__text__type
-              = filter_keywords(filter)
-      - unless filter.statuses.empty?
-        %li.permissions-list__item
-          .permissions-list__item__icon
-            = material_symbol('chat')
-          .permissions-list__item__text
-            .permissions-list__item__text__title
-              = t('filters.index.statuses', count: filter.statuses.size)
-            .permissions-list__item__text__type
-              = t('filters.index.statuses_long', count: filter.statuses.size)
-
-  .filters-list__item__action-bar
-    .filters-list__item__meta
-      = t('filters.index.contexts', contexts: filter.context.map { |context| I18n.t("filters.contexts.#{context}") }.join(', '))
-
-    .filters-list__item__actions
-      = table_link_to 'edit', t('filters.edit.title'), edit_filter_path(filter)
-      = table_link_to 'close', t('filters.index.delete'), filter_path(filter), method: :delete, data: { confirm: t('admin.accounts.are_you_sure') }
+  = link_to t('community_settings.filters.edit'), edit_filter_path(filter), class: 'settings-pill', 'aria-label': t('community_settings.filters.edit_word', word: filter.title)
+  = button_to t('filters.index.delete'),
+              filter_path(filter),
+              method: :delete,
+              class: 'settings-pill settings-pill--danger',
+              'aria-label': t('community_settings.filters.delete_word', word: filter.title)

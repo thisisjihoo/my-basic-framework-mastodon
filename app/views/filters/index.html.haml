@@ -1,11 +1,22 @@
 - content_for :page_title do
-  = t('filters.index.title')
+  = t('community_settings.menu.filters')
 
-- content_for :heading_actions do
-  = link_to t('filters.new.title'), new_filter_path, class: 'button'
+= form_with url: filters_path, class: 'settings-add-row' do |f|
+  = f.text_field :word,
+                 id: 'filter_word',
+                 required: true,
+                 maxlength: CustomFilter::TITLE_LENGTH_LIMIT,
+                 placeholder: t('community_settings.filters.word'),
+                 'aria-label': t('community_settings.filters.word'),
+                 autocomplete: 'off'
+  = f.button t('community_settings.filters.add'), type: :submit, class: 'settings-pill settings-pill--primary'
+
+%p.settings-hint
+  = t('community_settings.filters.hint')
+  = link_to t('filters.new.title'), new_filter_path
 
 - if @filters.empty?
-  .muted-hint.center-text= t 'filters.index.empty'
+  %p.settings-empty= t('filters.index.empty')
 - else
-  .applications-list
+  %ul.settings-rows
     = render partial: 'filter', collection: @filters

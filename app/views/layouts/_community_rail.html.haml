@@ -1,0 +1,16 @@
+-# 왼쪽 아이콘 메뉴. 웹 앱의 features/community/rail.tsx와 같은 모양이다.
+- requests_count = community_follow_requests_count
+
+%nav.community-rail{ 'aria-label': t('community_settings.rail.label') }
+  .community-rail__logo{ 'aria-hidden': true }
+  = community_rail_link :home, '/home'
+  = community_rail_link :search, '/search'
+  = community_rail_link :notifications, '/notifications'
+  = community_rail_link :pending_mentions, '/pending_mentions'
+  - if requests_count.positive?
+    = community_rail_link :follow_requests, '/follow_requests', badge: requests_count
+  = community_rail_link :bookmarks, '/bookmarks'
+  = community_rail_link :profile, short_account_path(current_account)
+  = community_rail_link :preferences, settings_profile_path, active: true
+  = link_to '/publish', class: 'community-rail__compose', title: t('community_settings.rail.compose'), 'aria-label': t('community_settings.rail.compose') do
+    = community_rail_icon(:compose)

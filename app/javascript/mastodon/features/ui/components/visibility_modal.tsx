@@ -249,7 +249,7 @@ export const VisibilityModal: FC<VisibilityModalProps> = forwardRef(
               defaultMessage='Control who can interact with this post. You can also apply settings to all future posts by navigating to <link>Preferences > Posting defaults</link>.'
               values={{
                 link: (chunks) => (
-                  <a href='/settings/preferences/posting_defaults'>{chunks}</a>
+                  <a href='/settings/preferences/appearance'>{chunks}</a>
                 ),
               }}
               tagName='p'

@@ -4,8 +4,6 @@ SimpleNavigation::Configuration.run do |navigation|
   self_destruct = SelfDestructHelper.self_destruct?
 
   navigation.items do |n|
-    n.item :web, safe_join([material_symbol('chevron_left'), t('settings.back')]), root_path
-
     n.item :software_updates,
            safe_join(
              SoftwareUpdate.urgent_pending? ? [material_symbol('report'), t('admin.critical_update_pending')] : [material_symbol('system_update_alt'), t('admin.update_available')]
@@ -14,37 +12,28 @@ SimpleNavigation::Configuration.run do |navigation|
            html: { class: SoftwareUpdate.urgent_pending? || SoftwareDeprecation.current&.unsupported? ? 'warning' : nil },
            if: -> { Rails.configuration.x.mastodon.software_update_url.present? && current_user.can?(:view_devops) && SoftwareUpdate.pending? }
 
-    n.item :profile, safe_join([material_symbol('person'), t('settings.profile')]), settings_profile_path, if: -> { current_user.functional? && !self_destruct }, highlights_on: %r{/settings/profile|/settings/featured_tags|/settings/verification}
-    n.item :privacy, safe_join([material_symbol('globe'), t('privacy.title')]), settings_privacy_path, if: -> { current_user.functional? && !self_destruct }, highlights_on: %r{/settings/privacy}
+    # 이 서버의 환경설정 메뉴(시안: docs/design/Settings.dc.html). 쓰지 않는 공식 메뉴(팔로우 관리, 계정 이동 등)는 뺐다.
+    active_user = -> { current_user.functional? && !self_destruct }
 
-    n.item :preferences, safe_join([material_symbol('settings'), t('settings.preferences')]), settings_preferences_path, if: -> { current_user.functional? && !self_destruct } do |s|
-      s.item :appearance, safe_join([material_symbol('computer'), t('settings.appearance')]), settings_preferences_appearance_path
-      s.item :posting_defaults, safe_join([material_symbol('edit_square'), t('preferences.posting_defaults')]), settings_preferences_posting_defaults_path
-      s.item :notifications, safe_join([material_symbol('mail'), t('settings.notifications')]), settings_preferences_notifications_path
-      s.item :other, safe_join([material_symbol('tune'), t('preferences.other')]), settings_preferences_other_path
+    n.item :profile, t('community_settings.menu.profile'), settings_profile_path, if: active_user, highlights_on: %r{/settings/profile|/settings/featured_tags|/settings/verification|/settings/privacy}
+    n.item :appearance, t('community_settings.menu.appearance'), settings_preferences_appearance_path, if: active_user, highlights_on: %r{/settings/preferences/(appearance|posting_defaults|other)}
+    n.item :filters, t('community_settings.menu.filters'), filters_path, if: active_user, highlights_on: %r{^/filters}
+    n.item :blocks, t('community_settings.menu.blocks'), settings_blocks_path, if: active_user, highlights_on: %r{/settings/blocks}
+    n.item :notifications, t('community_settings.menu.notifications'), settings_preferences_notifications_path, if: active_user
+
+    n.item :security, t('settings.account'), edit_user_registration_path do |s|
+      s.item :password, t('settings.account_settings'), edit_user_registration_path, highlights_on: %r{^/auth|/settings/migration|/settings/aliases|^/disputes}
+      s.item :login_activities, t('community_settings.menu.login_activities'), settings_login_activities_path
+      s.item :two_factor_authentication, t('settings.two_factor_authentication'), settings_two_factor_authentication_methods_path, highlights_on: %r{/settings/two_factor_authentication|/settings/otp_authentication|/settings/security_keys}
+      s.item :authorized_apps, t('settings.authorized_apps'), oauth_authorized_applications_path, if: -> { !self_destruct }
+      s.item :development, t('settings.development'), settings_applications_path, highlights_on: %r{/settings/applications}, if: active_user
+      s.item :statuses_cleanup, t('settings.statuses_cleanup'), statuses_cleanup_path, if: -> { current_user.functional_or_moved? && !self_destruct }
+      s.item :export, t('settings.export'), settings_export_path
+      s.item :import, t('settings.import'), settings_imports_path, highlights_on: %r{/settings/imports}, if: active_user
+      s.item :delete, t('community_settings.menu.delete'), settings_delete_path, if: -> { !current_account.suspended? && !self_destruct }
     end
 
-    n.item :relationships, safe_join([material_symbol('groups'), t('settings.relationships')]), relationships_path, if: -> { current_user.functional? && !self_destruct } do |s|
-      s.item :current, safe_join([material_symbol('groups'), t('settings.relationships')]), relationships_path
-      s.item :severed_relationships, safe_join([material_symbol('link_off'), t('settings.severed_relationships')]), severed_relationships_path
-    end
-
-    n.item :filters, safe_join([material_symbol('filter_alt'), t('filters.index.title')]), filters_path, highlights_on: %r{/filters}, if: -> { current_user.functional? && !self_destruct }
-    n.item :statuses_cleanup, safe_join([material_symbol('history'), t('settings.statuses_cleanup')]), statuses_cleanup_path, if: -> { current_user.functional_or_moved? && !self_destruct }
-
-    n.item :security, safe_join([material_symbol('account_circle'), t('settings.account')]), edit_user_registration_path do |s|
-      s.item :password, safe_join([material_symbol('lock'), t('settings.account_settings')]), edit_user_registration_path, highlights_on: %r{^/auth|/settings/delete|/settings/migration|/settings/aliases|/settings/login_activities|^/disputes}
-      s.item :two_factor_authentication, safe_join([material_symbol('safety_check'), t('settings.two_factor_authentication')]), settings_two_factor_authentication_methods_path, highlights_on: %r{/settings/two_factor_authentication|/settings/otp_authentication|/settings/security_keys}
-      s.item :authorized_apps, safe_join([material_symbol('list_alt'), t('settings.authorized_apps')]), oauth_authorized_applications_path, if: -> { !self_destruct }
-    end
-
-    n.item :data, safe_join([material_symbol('cloud_sync'), t('settings.import_and_export')]), settings_export_path do |s|
-      s.item :import, safe_join([material_symbol('cloud_upload'), t('settings.import')]), settings_imports_path, highlights_on: %r{/settings/imports}, if: -> { current_user.functional? && !self_destruct }
-      s.item :export, safe_join([material_symbol('cloud_download'), t('settings.export')]), settings_export_path
-    end
-
-    n.item :user_invites, safe_join([material_symbol('person_add'), t('invites.title')]), invites_path, if: -> { current_user.can?(:invite_users) && CommunityOperator.operator?(current_account) && current_user.functional? && !self_destruct }
-    n.item :development, safe_join([material_symbol('code'), t('settings.development')]), settings_applications_path, highlights_on: %r{/settings/applications}, if: -> { current_user.functional? && !self_destruct }
+    n.item :user_invites, t('community_settings.menu.invites'), invites_path, if: -> { current_user.can?(:invite_users) && CommunityOperator.operator?(current_account) && current_user.functional? && !self_destruct }
 
     n.item :trends, safe_join([material_symbol('trending_up'), t('admin.trends.title')]), admin_trends_statuses_path, if: -> { current_user.can?(:manage_taxonomies) && !self_destruct && !limited_federation_mode? } do |s|
       s.item :statuses, safe_join([material_symbol('chat_bubble'), t('admin.trends.statuses.title')]), admin_trends_statuses_path, highlights_on: %r{/admin/trends/statuses}
@@ -85,6 +74,6 @@ SimpleNavigation::Configuration.run do |navigation|
 
     n.item :sidekiq, safe_join([material_symbol('diamond'), 'Sidekiq']), sidekiq_path, link_html: { target: 'sidekiq' }, if: -> { current_user.can?(:view_devops) }
     n.item :pghero, safe_join([material_symbol('database'), 'PgHero']), pghero_path, link_html: { target: 'pghero' }, if: -> { current_user.can?(:view_devops) }
-    n.item :logout, safe_join([material_symbol('logout'), t('auth.logout')]), destroy_user_session_path, link_html: { 'data-method' => 'delete' }
+    n.item :logout, t('auth.logout'), destroy_user_session_path, html: { class: 'settings-menu__logout' }, link_html: { 'data-method' => 'delete' }
   end
 end

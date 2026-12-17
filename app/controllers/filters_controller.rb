@@ -18,6 +18,8 @@ class FiltersController < ApplicationController
   def edit; end
 
   def create
+    return create_from_word if params.key?(:word)
+
     @filter = current_account.custom_filters.build(resource_params)
 
     if @filter.save
@@ -41,6 +43,23 @@ class FiltersController < ApplicationController
   end
 
   private
+
+  # "뮤트한 단어" 화면의 빠른 추가: 단어 하나를 모든 곳에서 완전히 숨긴다.
+  def create_from_word
+    word = params[:word].to_s.strip
+    filter = current_account.custom_filters.build(
+      title: word,
+      context: CustomFilter::VALID_CONTEXTS,
+      action: :hide,
+      keywords_attributes: [{ keyword: word, whole_word: false }]
+    )
+
+    if filter.save
+      redirect_to filters_path, notice: I18n.t('community_settings.filters.added', word: word)
+    else
+      redirect_to filters_path, alert: I18n.t('community_settings.filters.invalid', count: CustomFilter::TITLE_LENGTH_LIMIT)
+    end
+  end
 
   def set_filter
     @filter = current_account.custom_filters.find(params[:id])

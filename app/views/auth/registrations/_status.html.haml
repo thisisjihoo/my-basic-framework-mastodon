@@ -10,7 +10,7 @@
     = t('auth.status.redirecting_to', acct: user.account.moved_to_account.pretty_acct)
     = link_to t('migrations.cancel'), settings_migration_path
 
-%h2.heading-medium= t('auth.status.account_status')
+%h2= t('auth.status.account_status')
 
 %p.hint
   - if user.account.suspended?
@@ -25,9 +25,5 @@
 = render partial: 'account_warning', collection: strikes
 
 - if user.account.strikes.exists?
-  %hr.spacer/
-
   %p.muted-hint
     = link_to t('auth.status.view_strikes'), disputes_strikes_path
-
-%hr.spacer/
