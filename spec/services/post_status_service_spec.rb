@@ -49,6 +49,14 @@ RSpec.describe PostStatusService do
       expect(Status.where(text: 'Hi future!')).to_not exist
     end
 
+    it 'keeps the content warning as text when there is no text' do
+      media = Fabricate(:media_attachment, account: account)
+      status = subject.call(account, text: '', spoiler_text: 'Warning', media_ids: [media.id.to_s], scheduled_at: future)
+
+      expect(status.params)
+        .to include('text' => 'Warning')
+    end
+
     it 'does not change statuses_count of account or replies_count of thread previous status' do
       expect { subject.call(account, text: 'Hi future!', scheduled_at: future, thread: previous_status) }
         .to not_change { account.statuses_count }

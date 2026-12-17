@@ -298,6 +298,7 @@ class PostStatusService < BaseService
 
   def scheduled_options
     @options.dup.tap do |options_hash|
+      options_hash[:text]            = @text # 본문 없이 경고 문구만 쓴 글은 그 문구가 본문이 된다
       options_hash[:in_reply_to_id]  = options_hash.delete(:thread)&.id
       options_hash[:application_id]  = options_hash.delete(:application)&.id
       options_hash[:quoted_status_id] = options_hash.delete(:quoted_status)&.id
