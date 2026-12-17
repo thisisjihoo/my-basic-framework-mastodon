@@ -54,47 +54,64 @@ class SearchQueryTransformer < Parslet::Transform
       clauses_by_operator.fetch(:filter, [])
     end
 
+    # 커뮤 서버: 볼 수 있는 글 전부에서 찾는다(공식은 검색을 허용한 공개 글과 나와 관련된 글만).
     def indexes
-      case @flags['in']
-      when 'library'
-        [StatusesIndex]
-      when 'public'
-        [PublicStatusesIndex]
-      else
-        [PublicStatusesIndex, StatusesIndex]
-      end
+      @flags['in'] == 'public' ? [PublicStatusesIndex] : [StatusesIndex]
     end
 
     def default_filter
+      { bool: { must: audience_filter, must_not: hidden_authors_filter } }
+    end
+
+    # 볼 수 있는 글만 고른다. StatusPolicy#show?의 규칙과 같아야 하고,
+    # 최종 판단은 StatusesSearchService가 StatusFilter로 한 번 더 한다.
+    def audience_filter
+      case @flags['in']
+      when 'public'
+        []
+      when 'library'
+        [related_filter]
+      else
+        CommunityOperator.view_all?(current_account) ? [] : [visible_filter]
+      end
+    end
+
+    def visible_filter
       {
         bool: {
           should: [
-            {
-              term: {
-                _index: PublicStatusesIndex.index_name,
-              },
-            },
+            { terms: { visibility: %w(public unlisted) } },
             {
               bool: {
                 must: [
-                  {
-                    term: {
-                      _index: StatusesIndex.index_name,
-                    },
-                  },
-                  {
-                    term: {
-                      searchable_by: @options[:current_account].id,
-                    },
-                  },
+                  { term: { visibility: 'private' } },
+                  { terms: { account_id: current_account.following.ids } },
                 ],
               },
             },
+            related_filter,
           ],
 
           minimum_should_match: 1,
         },
       }
+    end
+
+    # 내가 썼거나, 나를 멘션했거나, 내가 반응한 글
+    def related_filter
+      { term: { searchable_by: current_account.id } }
+    end
+
+    # 내가 차단한 사람과 나를 차단한 사람의 글은 뺀다. 소유자는 남이 한 차단을 무시한다.
+    def hidden_authors_filter
+      ids  = current_account.blocking.ids + current_account.muting.ids
+      ids += current_account.blocked_by.ids unless CommunityOperator.operator?(current_account)
+
+      [{ terms: { account_id: ids.uniq } }]
+    end
+
+    def current_account
+      @options[:current_account]
     end
   end
 
