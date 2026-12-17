@@ -13,7 +13,7 @@ RSpec.describe 'Log out' do
     it 'logs the user out' do
       visit settings_path
 
-      within '.sidebar' do
+      within '.settings-menu__logout' do
         click_on 'Logout'
       end
 
