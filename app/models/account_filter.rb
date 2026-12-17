@@ -14,6 +14,9 @@ class AccountFilter
     order
   ).freeze
 
+  # 커뮤 서버: 역할이 없는(일반) 사람을 고르는 값
+  NO_ROLE = 'none'
+
   IGNORED_PARAMS = %w(page).freeze
 
   attr_reader :params
@@ -119,7 +122,7 @@ class AccountFilter
   end
 
   def role_scope(value)
-    accounts_with_users.merge(User.where(role_id: Array(value).map(&:to_s)))
+    accounts_with_users.merge(User.where(role_id: Array(value).map { |id| id.to_s unless id.to_s == NO_ROLE }))
   end
 
   def accounts_with_users

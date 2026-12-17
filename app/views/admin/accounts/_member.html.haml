@@ -1,0 +1,43 @@
+%li.settings-rows__item.settings-members__item
+  %label.settings-members__select.batch-checkbox
+    = f.check_box :account_ids, { multiple: true, include_hidden: false, 'aria-label': t('community_settings.members.select', name: "@#{account.pretty_acct}") }, account.id
+
+  = link_to admin_account_path(account.id), class: 'settings-members__person' do
+    = image_tag account.avatar.url, alt: '', class: 'settings-rows__avatar', width: 44, height: 44
+    .settings-rows__text
+      %strong= display_name(account, custom_emojify: true)
+      %span @#{account.pretty_acct}
+      - if (status = community_member_status(account))
+        %span.settings-members__status= status
+
+  %span.settings-members__count
+    %strong= friendly_number_to_human account.statuses_count
+    = t('accounts.posts', count: account.statuses_count)
+  %span.settings-members__count
+    %strong= friendly_number_to_human account.followers_count
+    = t('accounts.followers', count: account.followers_count)
+  %span.settings-members__count
+    %strong= relevant_account_timestamp(account)
+    = t('accounts.last_active')
+
+  - if account.user.present?
+    .settings-members__role
+      - if can?(:change_role, account.user)
+        %label{ for: "member_role_select_#{account.id}" }= t('admin.accounts.role')
+        = select_tag 'user[role_id]',
+                     options_for_select(community_role_options(account.user), account.user.role_id),
+                     id: "member_role_select_#{account.id}",
+                     form: "member_role_#{account.id}",
+                     'aria-label': t('community_settings.members.role', name: "@#{account.pretty_acct}")
+        %button.settings-pill.settings-pill--primary{ type: :submit, form: "member_role_#{account.id}" }= t('community_settings.members.apply')
+      - else
+        %span= t('admin.accounts.role')
+        %strong= community_role_name(account.user.role)
+
+    %span.settings-members__origin
+      - if account.user_email
+        = link_to account.user_email_domain, admin_accounts_path(email: "%@#{account.user_email_domain}"), title: account.user_email
+      = relevant_account_ip(account, params[:ip])
+
+  - if !account.unavailable? && account.user_pending? && account.user&.invite_request&.text.present?
+    %p.settings-members__request= account.user&.invite_request&.text

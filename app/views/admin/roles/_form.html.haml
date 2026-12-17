@@ -1,52 +1,32 @@
 = render 'shared/error_messages', object: form.object
 
+- own_role = current_user.role == form.object
+- displayed = []
+
 - if form.object.everyone?
-  .flash-message.info
-    = t('admin.roles.everyone_full_description_html')
+  %p.settings-hint= t('admin.roles.everyone_full_description_html')
 - else
-  .fields-group
+  .settings-grid
     = form.input :name,
+                 hint: false,
                  wrapper: :with_label
 
-  - unless current_user.role == form.object
-    .fields-group
+    - unless own_role
       = form.input :position,
+                   hint: t('community_settings.roles.position_hint'),
                    input_html: { max: current_user.role.position - 1 },
                    wrapper: :with_label
 
-  .fields-group
-    = form.input :color,
-                 input_html: { placeholder: '#000000', type: 'color' },
-                 wrapper: :with_label
-
-  %hr.spacer/
-
-  .fields-group
-    = form.input :highlighted,
-                 wrapper: :with_label
-
-- if current_user.role.administrator? || current_user.role != form.object
-  .fields-group
-    = form.input :require_2fa,
-                 wrapper: :with_label
-
-%hr.spacer/
-
-.fields-group
-  = form.input :collection_limit,
+- if current_user.role.administrator? || !own_role
+  = form.input :require_2fa,
                wrapper: :with_label
 
-%hr.spacer/
+- unless own_role || form.object.everyone?
+  - community_role_permission_groups.each do |group, permissions|
+    - displayed += permissions.map(&:to_s)
 
-- unless current_user.role == form.object
-
-  .field-group
-    .input.with_block_label
-      %label= t('simple_form.labels.user_role.permissions_as_keys')
-      %span.hint= t('simple_form.hints.user_role.permissions_as_keys')
-
-    - (form.object.everyone? ? UserRole::Flags::CATEGORIES.slice(:invites) : UserRole::Flags::CATEGORIES).each do |category, permissions|
-      %h2= t(category, scope: 'admin.roles.categories')
+    = content_tag(group == :more ? :details : :div, class: 'settings-permissions', open: group == :more && form.object.can?(*permissions)) do
+      = content_tag(group == :more ? :summary : :h2, t("community_settings.roles.groups.#{group}"))
 
       = form.input :permissions_as_keys,
                    as: :check_boxes,
@@ -61,4 +41,6 @@
                    required: false,
                    wrapper: :with_block_label
 
-  %hr.spacer/
+  -# 화면에 없는 권한을 이미 가진 역할이면 저장할 때 사라지지 않게 그대로 보낸다.
+  - (form.object.permissions_as_keys - displayed).each do |privilege|
+    = hidden_field_tag 'user_role[permissions_as_keys][]', privilege, id: nil

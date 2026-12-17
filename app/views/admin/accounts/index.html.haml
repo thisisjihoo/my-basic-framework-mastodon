@@ -1,75 +1,63 @@
 - content_for :page_title do
-  = t('admin.accounts.title')
+  = t('community_settings.menu.members')
 
 = form_with url: admin_accounts_url, method: :get, class: :simple_form do |form|
-  .filters
-    .filter-subset.filter-subset--with-select
-      %strong= t('admin.accounts.location.title')
-      .input.select.optional
-        = form.select :origin,
-                      options_for_select([[t('admin.accounts.location.local'), 'local'], [t('admin.accounts.location.remote'), 'remote']], params[:origin]),
-                      prompt: I18n.t('generic.all')
-    .filter-subset.filter-subset--with-select
-      %strong= t('admin.accounts.moderation.title')
-      .input.select.optional
-        = form.select :status,
-                      options_for_select(admin_accounts_moderation_options, params[:status]),
-                      prompt: I18n.t('generic.all')
-    .filter-subset.filter-subset--with-select
-      %strong= t('admin.accounts.role')
-      .input.select.optional
-        = form.select :role_ids,
-                      options_from_collection_for_select(UserRole.assignable, :id, :name, params[:role_ids]),
-                      prompt: I18n.t('admin.accounts.moderation.all')
-    .filter-subset.filter-subset--with-select
-      %strong= t 'generic.order_by'
-      .input.select
-        = form.select :order,
-                      options_for_select([[t('relationships.most_recent'), 'recent'], [t('relationships.last_active'), 'active']], params[:order])
+  = hidden_field_tag :origin, params[:origin], id: nil if params[:origin].present?
 
-  .fields-group
-    - %i(username by_domain display_name email ip).each do |key|
-      - next if key == :by_domain && params[:origin] != 'remote'
+  .settings-filters
+    .filter-subset--with-select
+      = form.label :status, t('admin.accounts.moderation.title')
+      = form.select :status,
+                    options_for_select(admin_accounts_moderation_options, params[:status]),
+                    prompt: I18n.t('generic.all')
+    .filter-subset--with-select
+      = form.label :role_ids, t('admin.accounts.role')
+      = form.select :role_ids,
+                    options_for_select(community_role_filter_options, params[:role_ids]),
+                    prompt: I18n.t('admin.accounts.moderation.all')
+    .filter-subset--with-select
+      = form.label :order, t('generic.order_by')
+      = form.select :order,
+                    options_for_select([[t('relationships.most_recent'), 'recent'], [t('relationships.last_active'), 'active']], params[:order])
 
-      .input.string.optional
-        = form.text_field key,
-                          value: params[key],
-                          class: 'string optional',
-                          placeholder: I18n.t("admin.accounts.#{key}")
+  .settings-grid.settings-members__search
+    - %i(username display_name email ip).each do |key|
+      = form.text_field key,
+                        value: params[key],
+                        'aria-label': t("admin.accounts.#{key}"),
+                        placeholder: t("admin.accounts.#{key}")
 
-  .actions
-    %button.button= t('admin.accounts.search')
-    = link_to t('admin.accounts.reset'), admin_accounts_path, class: 'button button--dangerous'
-
-%hr.spacer/
+  .settings-members__actions
+    %button.settings-pill.settings-pill--primary{ type: :submit }= t('admin.accounts.search')
+    = link_to t('admin.accounts.reset'), admin_accounts_path(origin: 'local'), class: 'settings-pill'
 
 = form_with model: @form, url: batch_admin_accounts_path do |f|
   = hidden_field_tag :page, params[:page] || 1
   = hidden_field_tag :select_all_matching, '0'
 
   - AccountFilter::KEYS.each do |key|
-    = hidden_field_tag key, params[key] if params[key].present?
+    = hidden_field_tag key, params[key], id: nil if params[key].present?
 
-  .batch-table
-    .batch-table__toolbar
-      %label.batch-table__toolbar__select.batch-checkbox-all
-        = check_box_tag :batch_checkbox_all, nil, false
-      .batch-table__toolbar__actions
+  .batch-table.settings-members
+    .settings-members__toolbar
+      %label.settings-members__select
+        = check_box_tag :batch_checkbox_all, nil, false, 'aria-label': t('community_settings.members.select_all')
+      .settings-members__toolbar-actions
         - if @accounts.any?(&:user_pending?)
-          = f.button safe_join([material_symbol('check'), t('admin.accounts.approve')]),
-                     class: 'table-action-link',
+          = f.button t('admin.accounts.approve'),
+                     class: 'settings-pill',
                      data: { confirm: t('admin.reports.are_you_sure') },
                      name: :approve,
                      type: :submit
 
-          = f.button safe_join([material_symbol('close'), t('admin.accounts.reject')]),
-                     class: 'table-action-link',
+          = f.button t('admin.accounts.reject'),
+                     class: 'settings-pill settings-pill--danger',
                      data: { confirm: t('admin.reports.are_you_sure') },
                      name: :reject,
                      type: :submit
 
-        = f.button safe_join([material_symbol('lock'), t('admin.accounts.perform_full_suspension')]),
-                   class: 'table-action-link',
+        = f.button t('community_settings.members.suspend'),
+                   class: 'settings-pill settings-pill--danger',
                    data: { confirm: t('admin.reports.are_you_sure') },
                    name: :suspend,
                    type: :submit
@@ -81,10 +69,17 @@
         .selected
           %span= t('generic.all_matching_items_selected_html', count: @accounts.total_count)
           %button{ type: 'button' }= t('generic.deselect')
-    .batch-table__body
-      - if @accounts.empty?
-        = nothing_here 'nothing-here--under-tabs'
-      - else
-        = render partial: 'account', collection: @accounts, locals: { f: f }
+    - if @accounts.empty?
+      %p.settings-empty= t('community_settings.members.empty')
+    - else
+      %ul.settings-rows
+        = render partial: 'member', collection: @accounts, as: :account, locals: { f: f }
+
+-# 역할 바꾸기 폼. 폼 안에 폼을 넣을 수 없어서 밖에 두고, 목록의 칸은 form 속성으로 잇는다.
+- @accounts.each do |account|
+  - next unless account.user.present? && can?(:change_role, account.user)
+
+  = form_with url: admin_user_role_path(account.user), method: :put, id: "member_role_#{account.id}" do
+    = hidden_field_tag :from, 'members', id: nil
 
 = paginate @accounts

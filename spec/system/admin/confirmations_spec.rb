@@ -12,7 +12,7 @@ RSpec.describe 'Admin Confirmations' do
       # Go to accounts listing page
       visit admin_accounts_path
       expect(page)
-        .to have_title(I18n.t('admin.accounts.title'))
+        .to have_title(I18n.t('community_settings.menu.members'))
 
       # Go to account page
       click_on user.account.username
@@ -21,7 +21,7 @@ RSpec.describe 'Admin Confirmations' do
       expect { click_on I18n.t('admin.accounts.confirm') }
         .to change(Admin::ActionLog.where(action: 'confirm'), :count).by(1)
       expect(page)
-        .to have_title(I18n.t('admin.accounts.title'))
+        .to have_title(I18n.t('community_settings.menu.members'))
       expect(user.reload)
         .to be_confirmed
     end
@@ -39,7 +39,7 @@ RSpec.describe 'Admin Confirmations' do
         expect { resend_confirmation }
           .to send_email(to: user.email)
         expect(page)
-          .to have_title(I18n.t('admin.accounts.title'))
+          .to have_title(I18n.t('community_settings.menu.members'))
           .and have_text(I18n.t('admin.accounts.resend_confirmation.success'))
       end
     end

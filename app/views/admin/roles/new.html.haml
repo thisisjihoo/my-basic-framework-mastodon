@@ -1,6 +1,8 @@
 - content_for :page_title do
   = t('admin.roles.add_new')
 
+= link_to safe_join([material_symbol('arrow_back'), t('community_settings.roles.back')]), admin_roles_path, class: 'settings-back'
+
 = simple_form_for @role, url: admin_roles_path do |form|
   = render partial: 'form', object: form
   .actions

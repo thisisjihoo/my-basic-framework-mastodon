@@ -1,33 +1,21 @@
-.announcements-list__item
-  - if can?(:update, role)
-    = link_to edit_admin_role_path(role), class: 'announcements-list__item__title' do
+-# 소유자 역할은 잠가 둔다(주소로는 공식 편집 화면이 열린다).
+- editable = can?(:update, role) && !role.administrator?
+
+%li
+  = content_tag(editable ? :a : :div, class: 'settings-rows__item settings-roles__item', href: editable ? edit_admin_role_path(role) : nil) do
+    .settings-rows__text
+      %strong= community_role_name(role)
       %span
-        = material_symbol 'group'
-
-        - if role.everyone?
-          = t('admin.roles.everyone')
+        - if role.administrator?
+          = t('community_settings.roles.owner_hint')
         - else
-          = role.name
-  - else
-    %span.announcements-list__item__title
-      = material_symbol 'group'
-
-      - if role.everyone?
-        = t('admin.roles.everyone')
-      - else
-        = role.name
-
-  .announcements-list__item__action-bar
-    .announcements-list__item__meta
-      - if role.everyone?
-        = t('admin.roles.everyone_full_description_html')
-        = t('admin.roles.requires_2fa') if role.require_2fa?
-      - else
-        = link_to t('admin.roles.assigned_users', count: role.users.count), admin_accounts_path(role_ids: role.id)
+          = t('community_settings.roles.permissions_count', count: (role.permissions_as_keys & community_visible_permissions).size)
         ·
-        %abbr{ title: role.permissions_as_keys.map { |privilege| I18n.t("admin.roles.privileges.#{privilege}") }.join(', ') }= t('admin.roles.permissions_count', count: role.permissions_as_keys.size)
+        = t('community_settings.roles.people_count', count: community_role_people_count(role))
         - if role.require_2fa?
           ·
           = t('admin.roles.requires_2fa')
-    .announcements-list__item__actions
-      = table_link_to 'edit', t('admin.accounts.edit'), edit_admin_role_path(role) if can?(:update, role)
+    - if role.administrator?
+      = material_symbol 'lock'
+    - elsif editable
+      = material_symbol 'chevron_right'

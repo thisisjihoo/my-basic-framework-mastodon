@@ -845,7 +845,7 @@ ko:
       delete: 삭제
       description_html: "<strong>사용자 역할</strong>을 통해, 사용자들이 마스토돈의 어떤 기능과 영역에 접근할 수 있을지 설정할 수 있습니다."
       edit: "%{name} 역할 수정"
-      everyone: 기본 권한
+      everyone: 일반
       everyone_full_description_html: 이것은 <strong>모든 사용자</strong>에게 적용될 <strong>기본 역할</strong>이며, 역할을 지정하지 않아도 적용됩니다. 다른 모든 역할들은 여기에서 권한을 상속합니다.
       permissions_count:
         other: "%{count}개의 권한"
@@ -859,13 +859,13 @@ ko:
         invite_users: 사용자 초대
         invite_users_description: 사용자가 다른 사람들을 서버에 초대할 수 있도록 허용
         manage_announcements: 공지 관리
-        manage_announcements_description: 사용자가 서버의 공지사항을 관리할 수 있도록 허용
+        manage_announcements_description: 공지를 만들고 지워요.
         manage_appeals: 이의제기 관리
         manage_appeals_description: 사용자가 중재에 대한 이의제기를 리뷰할 수 있도록 허용
         manage_blocks: 차단 관리
         manage_blocks_description: 사용자가 이메일 제공자와 IP 주소를 차단할 수 있도록 허용
         manage_custom_emojis: 커스텀 에모지 관리
-        manage_custom_emojis_description: 사용자가 서버의 커스텀 에모지를 관리할 수 있도록 허용
+        manage_custom_emojis_description: 서버 전용 에모지를 올리고 지워요.
         manage_email_subscriptions: 이메일 구독 관리
         manage_email_subscriptions_description: 이 권한을 가진 계정들이 본인들의 계정에 이메일 뉴스레터를 활성화할 수 있도록 허용합니다
         manage_federation: 연합 관리
@@ -873,7 +873,7 @@ ko:
         manage_invites: 초대 관리
         manage_invites_description: 사용자가 초대 링크를 보고 비활성화 할 수 있도록 허용
         manage_reports: 신고 관리
-        manage_reports_description: 사용자가 신고를 리뷰하고 해당 사용자에 대한 중재활동을 수행할 수 있도록 허용
+        manage_reports_description: 들어온 신고를 보고 처리해요.
         manage_roles: 역할 관리
         manage_roles_description: 사용자가 그들 이하의 권한에 대해 관리하고 할당할 수 있도록 허용
         manage_rules: 규칙 관리
@@ -885,15 +885,15 @@ ko:
         manage_user_access: 사용자 접근 관리
         manage_user_access_description: 사용자가 다른 사용자의 2차 인증을 비활성화 하거나, 이메일 주소를 바꾸거나, 암호를 초기화 할 수 있도록 허용
         manage_users: 사용자 관리
-        manage_users_description: 사용자가 다른 사용자의 상세정보를 보고 해당 사용자에 대한 중재활동을 할 수 있도록 허용
+        manage_users_description: 계정을 제한하거나 정지할 수 있어요.
         manage_webhooks: 웹훅 관리
         manage_webhooks_description: 사용자가 관리용 웹훅을 설정할 수 있도록 허용
         view_all_content: 모든 글·DM·채팅 열람
-        view_all_content_description: 팔로우하지 않아도 모든 글과 다이렉트 메시지를 볼 수 있도록 허용(마음·답글 등 반응 가능, 나를 차단한 사람의 글은 안 보임, 채팅은 기능이 생기면 포함)
+        view_all_content_description: 팔로우하지 않은 글과 다이렉트 메시지, 모든 채팅방을 볼 수 있어요. 나를 차단한 사람의 글은 볼 수 없어요. 채팅은 기능이 생기면 포함돼요.
         view_audit_log: 감사 기록 보기
-        view_audit_log_description: 사용자가 서버의 감사 기록을 볼 수 있도록 허용
+        view_audit_log_description: 관리자가 한 일의 기록을 봐요.
         view_dashboard: 대시보드 보기
-        view_dashboard_description: 사용자가 여러 통계정보를 볼 수 있는 대시보드에 접근할 수 있도록 허용
+        view_dashboard_description: 서버 현황을 볼 수 있어요.
         view_devops: 데브옵스
         view_devops_description: Sidekiq과 pgHero 대시보드에 접근할 수 있도록 허용
         view_feeds: 실시간 및 화제 피드 보기
@@ -1463,6 +1463,17 @@ ko:
       hint: 이 단어가 들어간 글은 경고와 함께 접혀요. 눌러서 펼쳐 볼 수 있어요.
       invalid: 단어는 1~%{count}자로 적어 주세요.
       word: 뮤트할 단어
+    invites:
+      empty: 아직 만든 초대 링크가 없어요.
+      link: 초대 링크
+      uses: 이용
+    members:
+      apply: 바꾸기
+      empty: 조건에 맞는 서버원이 없어요.
+      role: "%{name} 역할"
+      select: "%{name} 선택"
+      select_all: 모두 선택
+      suspend: 선택한 계정 정지
     menu:
       appearance: 화면
       blocks: 차단한 계정
@@ -1470,6 +1481,7 @@ ko:
       filters: 뮤트한 단어
       invites: 초대하기
       login_activities: 로그인 기록
+      members: 서버원 관리
       notifications: 알림
       profile: 프로필
     notifications:
@@ -1513,6 +1525,20 @@ ko:
       preferences: 환경설정
       profile: 프로필
       search: 검색
+    roles:
+      back: 역할 목록
+      groups:
+        community: 이 서버에서 추가한 권한
+        more: 그 밖의 공식 권한
+        official: 관리 권한
+      hint: 역할마다 쓸 수 있는 관리 기능이 달라요. 서버원 관리에서 서버원에게 역할을 주면 그 권한을 써요.
+      owner: 소유자
+      owner_hint: 모든 권한 · 수정할 수 없어요
+      people_count:
+        other: "%{count}명"
+      permissions_count:
+        other: 권한 %{count}개
+      position_hint: 숫자가 큰 역할이 작은 역할을 관리할 수 있어요.
   contrast:
     auto: 자동
     high: 높음
@@ -1805,7 +1831,7 @@ ko:
     max_uses:
       other: "%{count}회"
     max_uses_prompt: 제한 없음
-    prompt: 이 서버에 대한 초대 링크를 만들고 공유합니다
+    prompt: 이 서버의 초대 링크를 만들고 공유해요.
     table:
       expires_at: 만료
       uses: 이용 수

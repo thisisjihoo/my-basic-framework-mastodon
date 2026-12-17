@@ -224,7 +224,7 @@ ko:
         data: 데이터
         display_name: 표시되는 이름
         email: 이메일 주소
-        expires_in: 만기
+        expires_in: 만료
         fields: 부가 필드
         filter_action: 필터 동작
         header: 헤더 사진
