@@ -31,6 +31,8 @@ import { Audio } from 'mastodon/features/audio';
 import { CollectionPreviewCard } from 'mastodon/features/collections/components/collection_preview_card';
 import { StatusAudience } from 'mastodon/features/community/groups/group_badge';
 import { PermissionNote } from 'mastodon/features/community/status/permission_note';
+import type { ReplyStatus } from 'mastodon/features/community/status/reply_mention';
+import { withoutReplyTarget } from 'mastodon/features/community/status/reply_mention';
 import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
@@ -490,7 +492,12 @@ export const DetailedStatus: React.FC<{
             <StatusContent
               status={status}
               onTranslate={handleTranslate}
-              {...(statusContentProps as any)}
+              {...({
+                statusContent: withoutReplyTarget(
+                  statusContentProps.statusContent,
+                  status as ReplyStatus,
+                ),
+              } as any)}
             />
 
             <PermissionNote statusId={status.get('id') as string} />
