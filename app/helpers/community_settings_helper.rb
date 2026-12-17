@@ -9,6 +9,7 @@ module CommunitySettingsHelper
     notifications: '<path d="M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4"/>',
     pending_mentions: '<path d="M3 5h12v9H8l-5 4zM18 9h3v11l-4-3h-6"/>',
     follow_requests: '<circle cx="10" cy="8" r="4"/><path d="M2 21c1-6 15-6 16 0M19 8v6M16 11h6"/>',
+    scheduled: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v3l2 1"/>',
     bookmarks: '<path d="M6 4h12v17l-6-4-6 4z"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-6 15-6 16 0z"/>',
     preferences: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',

@@ -525,9 +525,136 @@ $community-rail-width-narrow: 60px;
 }
 
 // 텍스트 효과 아이콘은 선으로만 그린다(공식 아이콘은 채우기라 덮어씀).
-.icon.icon-text-effects {
+.icon.icon-text-effects,
+.icon.icon-schedule {
   fill: none;
   stroke: currentColor;
+
+  // 공식 스타일이 안쪽 선에도 채우기를 넣어서 함께 끈다.
+  path,
+  circle {
+    fill: none;
+  }
+}
+
+// 예약 설정(글쓰기 상자 아래)과 예약 게시물 화면이 같이 쓰는 칸·버튼
+.community-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+  font-size: 15px;
+
+  b {
+    font-weight: 700;
+  }
+
+  &__fields,
+  &__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__fields input {
+    box-sizing: border-box;
+    flex: 1 1 130px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 8px;
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font: inherit;
+    color-scheme: inherit;
+  }
+
+  &__pill {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 22px;
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &--danger {
+      color: var(--color-text-error);
+    }
+  }
+
+  &__when {
+    font-size: 14px;
+  }
+
+  &__hint {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__error {
+    color: var(--color-text-error);
+    font-size: 14px;
+  }
+}
+
+.community-scheduled {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+
+  &__count {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border-primary);
+    font-size: 14px;
+  }
+
+  &__when {
+    color: $community-accent;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  &__text {
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  &__meta {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__error {
+    color: var(--color-text-error);
+    font-size: 14px;
+  }
+
+  .community-schedule__fields input {
+    flex: 0 1 180px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 }
 
 // ─────────────────────────────────────────────

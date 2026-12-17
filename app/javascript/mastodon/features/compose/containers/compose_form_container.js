@@ -55,6 +55,7 @@ const mapStateToProps = state => ({
     && state.getIn(['compose', 'privacy']) === 'private'
     && state.getIn(['statuses', state.getIn(['compose', 'quoted_status_id']), 'account']) !== me
     && !state.getIn(['settings', 'dismissed_banners', PRIVATE_QUOTE_MODAL_ID]),
+  isScheduling: state.getIn(['compose', 'schedule']) !== null,
   isInReply: state.getIn(['compose', 'in_reply_to']) !== null,
   lang: state.getIn(['compose', 'language']),
   maxChars: state.getIn(['server', 'server', 'item', 'configuration', 'statuses', 'max_characters'], 1000),
@@ -80,7 +81,8 @@ const mapDispatchToProps = (dispatch, props) => ({
     } else {
       dispatch(submitCompose((status) => {
         if (props.redirectOnSuccess) {
-          window.location.assign(status.url);
+          // 예약한 글은 아직 주소가 없어서 예약 목록으로 보낸다.
+          window.location.assign(status.url ?? '/scheduled');
         }
       }));
     }

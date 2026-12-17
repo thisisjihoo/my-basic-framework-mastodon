@@ -6,6 +6,8 @@ import { throttle } from 'lodash';
 import api from 'mastodon/api';
 import { browserHistory } from 'mastodon/components/router';
 import { countableText } from 'mastodon/features/compose/util/counter';
+import { fromScheduleParts, isTooSoon } from 'mastodon/features/community/compose/schedule_time';
+import { addScheduledStatus } from 'mastodon/reducers/slices/scheduled_statuses';
 import { tagHistory } from 'mastodon/settings';
 import { emojiMartSearch } from '@/mastodon/features/emoji/picker';
 
@@ -86,6 +88,8 @@ const messages = defineMessages({
   uploadQuote: { id: 'upload_error.quote', defaultMessage: 'File upload not allowed with quotes.' },
   open: { id: 'compose.published.open', defaultMessage: 'Open' },
   published: { id: 'compose.published.body', defaultMessage: 'Post published.' },
+  scheduled: { id: 'compose.scheduled.body', defaultMessage: 'Post scheduled.' },
+  scheduleTooSoon: { id: 'community.schedule.too_soon', defaultMessage: 'Pick a time more than 5 minutes from now.' },
   saved: { id: 'compose.saved.body', defaultMessage: 'Post saved.' },
   blankPostError: { id: 'compose.error.blank_post', defaultMessage: 'Post can\'t be blank.' },
 });
@@ -210,6 +214,18 @@ export function submitCompose(successCallback) {
       return;
     }
 
+    // 예약(수정할 때는 쓰지 않는다)
+    const schedule = statusId === null ? getState().getIn(['compose', 'schedule']) : null;
+    const scheduledAt = schedule ? fromScheduleParts(schedule.toObject()) : null;
+
+    if (schedule && (!scheduledAt || isTooSoon(scheduledAt, Date.now()))) {
+      dispatch(showAlert({
+        message: messages.scheduleTooSoon,
+      }));
+
+      return;
+    }
+
     dispatch(submitComposeRequest());
 
     // If we're editing a post with media attachments, those have not
@@ -246,6 +262,7 @@ export function submitCompose(successCallback) {
         visibility: visibility,
         poll: getState().getIn(['compose', 'poll'], null),
         language: getState().getIn(['compose', 'language']),
+        scheduled_at: scheduledAt?.toISOString(),
         quoted_status_id: getState().getIn(['compose', 'quoted_status_id']),
         quote_approval_policy: visibility === 'private' || visibility === 'direct' ? 'nobody' : getState().getIn(['compose', 'quote_policy']),
       },
@@ -255,6 +272,25 @@ export function submitCompose(successCallback) {
     }).then(function (response) {
       if ((browserHistory.location.pathname === '/publish' || browserHistory.location.pathname === '/statuses/new') && window.history.state) {
         browserHistory.goBack();
+      }
+
+      // 예약한 글은 아직 글이 아니므로 피드에 넣지 않는다.
+      if (response.data.scheduled_at) {
+        dispatch(resetCompose());
+        dispatch(addScheduledStatus(response.data));
+
+        if (typeof successCallback === 'function') {
+          successCallback(response.data);
+        }
+
+        dispatch(showAlert({
+          message: messages.scheduled,
+          action: messages.open,
+          dismissAfter: 10000,
+          onClick: () => browserHistory.push('/scheduled'),
+        }));
+
+        return;
       }
 
       dispatch(insertIntoTagHistory(response.data.tags, statusText));

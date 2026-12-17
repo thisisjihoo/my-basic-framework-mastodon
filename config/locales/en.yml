@@ -1571,6 +1571,7 @@ en:
       pending_mentions: Mentions to answer
       preferences: Preferences
       profile: Profile
+      scheduled: Scheduled posts
       search: Search
     roles:
       back: All roles

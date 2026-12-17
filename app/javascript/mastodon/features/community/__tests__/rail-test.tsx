@@ -79,6 +79,7 @@ describe('<CommunityRail />', () => {
       'Search',
       'Notifications',
       'Mentions to reply',
+      'Scheduled posts',
       'Bookmarks',
       'Profile',
       'Preferences',

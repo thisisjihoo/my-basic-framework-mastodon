@@ -7,6 +7,7 @@ import { apiUpdateMedia } from '@/mastodon/api/compose';
 import { apiGetSearch } from '@/mastodon/api/search';
 import type { ApiMediaAttachmentJSON } from '@/mastodon/api_types/media_attachments';
 import type { ApiQuotePolicy } from '@/mastodon/api_types/quotes';
+import type { ScheduleParts } from '@/mastodon/features/community/compose/schedule_time';
 import type { MediaAttachment } from '@/mastodon/models/media_attachment';
 import type { Status, StatusVisibility } from '@/mastodon/models/status';
 import type { RootState } from '@/mastodon/store';
@@ -112,6 +113,11 @@ export const changeComposeVisibility = createAppThunk(
     }
     return visibility;
   },
+);
+
+// 예약 게시. null이면 예약하지 않고 바로 올린다.
+export const changeComposeSchedule = createAction<ScheduleParts | null>(
+  'compose/schedule_change',
 );
 
 export const changeUploadCompose = createDataLoadingThunk(

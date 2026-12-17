@@ -41,6 +41,10 @@ const messages = defineMessages({
     id: 'community.rail.follow_requests_count',
     defaultMessage: 'Follow requests ({count})',
   },
+  scheduled: {
+    id: 'navigation_bar.scheduled_statuses',
+    defaultMessage: 'Scheduled posts',
+  },
   bookmarks: { id: 'navigation_bar.bookmarks', defaultMessage: 'Bookmarks' },
   profile: { id: 'community.rail.profile', defaultMessage: 'Profile' },
   preferences: {
@@ -76,6 +80,15 @@ const icons = {
       <>
         <circle cx='10' cy='8' r='4' />
         <path d='M2 21c1-6 15-6 16 0M19 8v6M16 11h6' />
+      </>
+    ),
+  },
+  scheduled: {
+    solid: false,
+    body: (
+      <>
+        <rect x='3' y='5' width='18' height='16' rx='3' />
+        <path d='M8 3v4M16 3v4M3 10h18M12 13v3l2 1' />
       </>
     ),
   },
@@ -168,7 +181,7 @@ const useFollowRequestsCount = (signedIn: boolean) => {
 
 /**
  * 왼쪽 아이콘 메뉴. 순서는 CLAUDE.md "레이아웃"을 따른다.
- * 채팅·그룹·예약 게시물·계정 전환은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
+ * 채팅·그룹·계정 전환은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
  */
 export const CommunityRail: React.FC = () => {
   const intl = useIntl();
@@ -250,6 +263,11 @@ export const CommunityRail: React.FC = () => {
         </RailLink>
       )}
 
+      <RailLink
+        to='/scheduled'
+        icon='scheduled'
+        label={intl.formatMessage(messages.scheduled)}
+      />
       <RailLink
         to='/bookmarks'
         icon='bookmarks'
