@@ -15,3 +15,5 @@
   = community_rail_link :preferences, settings_profile_path, active: true
   = link_to '/publish', class: 'community-rail__compose', title: t('community_settings.rail.compose'), 'aria-label': t('community_settings.rail.compose') do
     = community_rail_icon(:compose)
+  = link_to auth_accounts_path, class: 'community-rail__account', title: t('community_accounts.title'), 'aria-label': t('community_accounts.title') do
+    = image_tag current_account.avatar.url, alt: ''
