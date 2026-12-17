@@ -29,7 +29,7 @@ module FormattingHelper
   def status_content_format(status)
     quoted_status = status.quote&.quoted_status if status.local?
 
-    html_aware_format(status.text, status.local?, preloaded_accounts: [status.account] + (status.respond_to?(:active_mentions) ? status.active_mentions.map(&:account) : []), quoted_status: quoted_status, text_effects: true)
+    html_aware_format(status.text, status.local?, preloaded_accounts: mentionable_accounts(status), quoted_status: quoted_status, text_effects: true)
   end
 
   def rss_status_content_format(status)
@@ -57,6 +57,15 @@ module FormattingHelper
   end
 
   private
+
+  # 커뮤 서버: 그룹 글에서 구성원인 아이디만 링크가 되면 누가 구성원인지 드러난다.
+  # nil이면 본문의 아이디를 구성원인지와 상관없이 모두 링크한다.
+  def mentionable_accounts(status)
+    return [status.account] unless status.respond_to?(:active_mentions)
+    return if status.community_group_id?
+
+    [status.account] + status.active_mentions.map(&:account)
+  end
 
   def wrapped_status_content_format(status)
     safe_join [

@@ -12,6 +12,7 @@ class DeleteAccountService < BaseService
     blocked_by_relationships
     collections
     collection_items
+    community_group_memberships
     conversation_mutes
     conversations
     custom_filters
@@ -40,6 +41,7 @@ class DeleteAccountService < BaseService
     account_notes
     account_pins
     aliases
+    community_group_memberships
     conversation_mutes
     conversations
     custom_filters

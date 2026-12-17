@@ -17,6 +17,7 @@ class Api::V1::Statuses::QuotesController < Api::V1::Statuses::BaseController
 
   def revoke
     authorize @quote, :revoke?
+    return not_found if @quote.status.hidden_group_post?(current_account) # 커뮤 서버
 
     RevokeQuoteService.new.call(@quote)
 
@@ -30,7 +31,8 @@ class Api::V1::Statuses::QuotesController < Api::V1::Statuses::BaseController
   end
 
   def set_statuses
-    scope = default_statuses
+    # 커뮤 서버: 인용된 글의 주인에게도 볼 수 없는 그룹 글은 빼고 준다.
+    scope = default_statuses.without_hidden_group_posts(current_account)
     scope = scope.not_excluded_by_account(current_account) unless current_account.nil?
     @statuses = scope.merge(paginated_quotes).to_a
 

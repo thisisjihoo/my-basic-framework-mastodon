@@ -47,6 +47,9 @@ class FeedManager
   # @param [Account|List] receiver
   # @return [void|Symbol] nil, :filter, or :skip_home
   def filter(timeline_type, status, receiver)
+    # 커뮤 서버: 작업이 밀린 사이에 그룹에서 빠진 사람에게는 넣지 않는다.
+    return :filter if status.proper&.hidden_group_post?(receiver.is_a?(List) ? receiver.account : receiver)
+
     case timeline_type
     when :home
       filter_from_home(status, receiver.id, build_crutches(receiver.id, [status]), :home)
@@ -130,7 +133,7 @@ class FeedManager
 
     timeline_key = key(:home, into_account.id)
     aggregate    = into_account.user&.aggregates_reblogs?
-    query        = from_account.statuses.list_eligible_visibility.includes(reblog: :account).limit(FeedManager::MAX_ITEMS / 4)
+    query        = from_account.statuses.home_eligible_for(into_account).includes(reblog: :account).limit(FeedManager::MAX_ITEMS / 4)
 
     if redis.zcard(timeline_key) >= FeedManager::MAX_ITEMS / 4
       oldest_home_score = redis.zrange(timeline_key, 0, 0, with_scores: true).first.last.to_i
@@ -288,7 +291,7 @@ class FeedManager
     end
 
     account.following.includes(:account_stat).reorder(nil).find_each do |target_account|
-      query = target_account.statuses.list_eligible_visibility.includes(reblog: :account).limit(limit)
+      query = target_account.statuses.home_eligible_for(account).includes(reblog: :account).limit(limit)
 
       over_limit ||= redis.zcard(timeline_key) >= limit
       if over_limit
@@ -489,7 +492,8 @@ class FeedManager
     # This filter is called from NotifyService, but already after the sender of
     # the notification has been checked for mute/block. Therefore, it's not
     # necessary to check the author of the toot for mute/block again
-    check_for_blocks = status.active_mentions.pluck(:account_id)
+    # 커뮤 서버: 그룹 글은 차단한 사람이 같은 그룹에 있어도 받는다(안 그러면 글을 놓치고, 구성원인지도 드러난다).
+    check_for_blocks = status.community_group_id? ? [] : status.active_mentions.pluck(:account_id)
     check_for_blocks.push(status.in_reply_to_account) if status.reply? && !status.in_reply_to_account_id.nil?
 
     blocks_or_mutes?(receiver_id, check_for_blocks, :mentions) # Filter if it's from someone I blocked, in reply to someone I blocked, or mentioning someone I blocked (or muted)
@@ -667,9 +671,10 @@ class FeedManager
   end
 
   def crutches_active_mentions(statuses)
+    # 커뮤 서버: 그룹 글은 구성원끼리의 차단·뮤트로 거르지 않는다(filter_from_mentions?와 같음).
     Mention
       .active
-      .where(status_id: statuses.flat_map { |status| [status.id, status.reblog_of_id] }.compact)
+      .where(status_id: statuses.reject(&:community_group_id?).flat_map { |status| [status.id, status.reblog_of_id] }.compact)
       .pluck(:status_id, :account_id)
       .each_with_object({}) { |(id, account_id), mapping| (mapping[id] ||= []).push(account_id) }
   end

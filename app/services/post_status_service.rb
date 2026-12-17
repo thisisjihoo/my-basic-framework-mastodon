@@ -46,6 +46,7 @@ class PostStatusService < BaseService
   # @option [Doorkeeper::Application] :application
   # @option [String] :idempotency Optional idempotency key
   # @option [Boolean] :with_rate_limit
+  # @option [Integer] :community_group_id 커뮤 서버: 쓰는 사람이 알고 있는 그룹. 실제와 다르면 올리지 않는다
   # @option [Enumerable] :allowed_mentions Optional array of expected mentioned account IDs, raises `UnexpectedMentionsError` if unexpected accounts end up in mentions
   # @return [Status]
   def call(account, options = {})
@@ -82,19 +83,39 @@ class PostStatusService < BaseService
   def preprocess_attributes!
     @sensitive    = (@options[:sensitive].nil? ? @account.user&.setting_default_sensitive : @options[:sensitive]) || @options[:spoiler_text].present?
     @text         = @options.delete(:spoiler_text) if @text.blank? && @options[:spoiler_text].present? && @quoted_status.blank?
+    @community_group = resolve_community_group
     @visibility   = @options[:visibility] || @account.user&.setting_default_privacy
     @visibility   = :unlisted if @visibility&.to_sym == :public && @account.silenced?
     @visibility   = :private if @quoted_status&.private_visibility? && %i(public unlisted).include?(@visibility&.to_sym)
+    @visibility   = :limited if @community_group # 커뮤 서버: 그룹 글은 고른 공개 범위와 상관없이 그룹 전용
     @scheduled_at = @options[:scheduled_at]&.to_datetime
     @scheduled_at = nil if scheduled_in_the_past?
   rescue ArgumentError
     raise ActiveRecord::RecordInvalid
   end
 
+  # 커뮤 서버: 이 글이 그룹 전용 글이면 그 그룹. 그룹 글에 단 답글은 항상 같은 그룹의 글이다.
+  # 화면이나 예약이 알고 있던 그룹(community_group_id)과 다르면 올리지 않는다.
+  # 그사이 그룹 이름이나 권한이 바뀌어서 그룹 글이 다른 사람에게 보이는 일을 막는다.
+  def resolve_community_group
+    thread_group = @in_reply_to&.proper&.community_group
+    tagged_group = CommunityGroup.tagged_by(@account, @text, @options[:spoiler_text])
+
+    raise Mastodon::ValidationError, I18n.t('community_groups.errors.deleted') if thread_group&.discarded?
+    raise Mastodon::ValidationError, I18n.t('community_groups.errors.other_group_thread') if thread_group && tagged_group && thread_group != tagged_group
+
+    @notify_community_group = tagged_group.present?
+    group = thread_group || tagged_group
+    raise Mastodon::ValidationError, I18n.t('community_groups.errors.changed') if @options[:community_group_id].present? && @options[:community_group_id].to_i != group&.id
+
+    group
+  end
+
   def process_status!
     @status = @account.statuses.new(status_attributes)
     process_mentions_service.call(@status)
     safeguard_mentions!(@status)
+    drop_mentions_outside_community_group!(@status)
     safeguard_private_mention_quote!(@status)
     attach_tagged_objects!(@status)
     attach_quote!(@status)
@@ -106,7 +127,17 @@ class PostStatusService < BaseService
     # the media attachments when the status is created
     ApplicationRecord.transaction do
       @status.save!
+      @community_group&.address!(@status, notify_all: @notify_community_group)
     end
+  end
+
+  # 커뮤 서버: 그룹 글에서 구성원이 아닌 사람을 @로 불러도 볼 수 있게 되지 않는다.
+  # 글이 저장되면서 멘션도 저장되므로 그 전에 뺀다. 나머지 구성원은 저장한 뒤 CommunityGroup#address!가 넣는다.
+  def drop_mentions_outside_community_group!(status)
+    return if @community_group.nil?
+
+    outside = status.mentions.to_a.reject { |mention| @community_group.member?(mention.account) }
+    status.mentions.delete(*outside) if outside.any?
   end
 
   def safeguard_private_mention_quote!(status)
@@ -275,6 +306,7 @@ class PostStatusService < BaseService
       sensitive: @sensitive,
       spoiler_text: @options[:spoiler_text] || '',
       visibility: @visibility,
+      community_group: @community_group,
       language: valid_locale_cascade(@options[:language], @account.user&.preferred_posting_language, I18n.default_locale),
       application: @options[:application],
       rate_limit: @options[:with_rate_limit],
@@ -302,6 +334,7 @@ class PostStatusService < BaseService
       options_hash[:in_reply_to_id]  = options_hash.delete(:thread)&.id
       options_hash[:application_id]  = options_hash.delete(:application)&.id
       options_hash[:quoted_status_id] = options_hash.delete(:quoted_status)&.id
+      options_hash[:community_group_id] = @community_group&.id # 게시할 때 그룹이 그대로인지 확인한다
       options_hash[:scheduled_at]    = nil
       options_hash[:idempotency]     = nil
       options_hash[:with_rate_limit] = false

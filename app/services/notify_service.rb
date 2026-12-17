@@ -105,6 +105,9 @@ class NotifyService < BaseService
 
   class DropCondition < BaseCondition
     def drop?
+      # 커뮤 서버: 볼 수 없는 그룹 글은 어떤 종류의 알림으로도 보내지 않는다.
+      return true if @notification.target_status&.hidden_group_post?(@recipient)
+
       blocked   = @recipient.unavailable?
       blocked ||= from_self? && %i(poll severed_relationships moderation_warning annual_report).exclude?(@notification.type)
 

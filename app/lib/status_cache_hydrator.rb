@@ -80,6 +80,9 @@ class StatusCacheHydrator
     # 커뮤 서버: 열람 권한으로만 볼 수 있는 글 표시
     payload[:viewed_by_permission] = true if CommunityOperator.permission_only_status_ids(account, [status]).include?(status.id)
 
+    # 커뮤 서버: 받는 사람 수는 운영 계정에게만 보낸다(저장해 둔 공용 응답에는 없음)
+    payload[:community_group] = CommunityGroup.status_payload(status, account) if status.community_group_id?
+
     if payload[:poll]
       if fresh
         # If the status is brand new, we don't need to look up votes in database

@@ -66,6 +66,8 @@ class ProcessMentionsService < BaseService
   end
 
   def assign_mentions!
+    drop_mentions_outside_community_group! if @status.persisted?
+
     # Make sure we never mention blocked accounts
     unless @current_mentions.empty?
       mentioned_domains = @current_mentions.filter_map { |m| m.account.domain }.uniq
@@ -74,7 +76,8 @@ class ProcessMentionsService < BaseService
       blocked_account_ids = Set.new(@status.account.block_relationships.where(target_account_id: mentioned_account_ids).pluck(:target_account_id))
 
       dropped_mentions, @current_mentions = @current_mentions.partition { |mention| blocked_account_ids.include?(mention.account_id) || blocked_domains.include?(mention.account.domain) }
-      dropped_mentions.each(&:destroy)
+      # 커뮤 서버: 그룹 글의 멘션은 구성원 기록이라 차단해도 지우지 않는다(CommunityGroup).
+      dropped_mentions.each(&:destroy) unless @status.community_group_id?
     end
 
     return unless @status.persisted?
@@ -83,12 +86,24 @@ class ProcessMentionsService < BaseService
       mention.save if mention.new_record? || mention.silent_changed?
     end
 
+    # 커뮤 서버: 그룹 글은 본문에 이름이 없는 구성원도 기록이 있으므로 그대로 둔다.
+    return if @status.community_group_id?
+
     # If previous mentions are no longer contained in the text, convert them
     # to silent mentions, since withdrawing access from someone who already
     # received a notification might be more confusing
     removed_mentions = @previous_mentions - @current_mentions
 
     Mention.where(id: removed_mentions.map(&:id), silent: false).update_all(silent: true) unless removed_mentions.empty?
+  end
+
+  # 커뮤 서버: 그룹 글을 고치면서 구성원이 아닌 사람을 @로 불러도 볼 수 있게 되지 않는다.
+  def drop_mentions_outside_community_group!
+    return unless @status.community_group_id?
+
+    # scan_text!에서 글을 저장할 때 새 멘션도 저장되므로 기록까지 지운다.
+    @current_mentions, outside = @current_mentions.partition { |mention| @status.community_group.member?(mention.account) }
+    outside.each(&:destroy)
   end
 
   def mention_undeliverable?(mentioned_account)

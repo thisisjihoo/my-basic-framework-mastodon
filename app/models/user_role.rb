@@ -45,6 +45,8 @@ class UserRole < ApplicationRecord
     # 웹 화면(JS)의 비트 연산은 32비트까지라 30번째 자리 이하로 둔다.
     # 팔로우 없이 모든 글·DM·채팅을 보기 전용으로 본다(소유자는 administrator로 항상 가짐).
     view_all_content: (1 << 30),
+    # 그룹을 만들고 구성원을 추가·빼고, 글에서 @그룹을 쓴다. 구성원 목록은 운영 계정만 본다.
+    manage_community_groups: (1 << 29),
   }.freeze
 
   EVERYONE_ROLE_ID = -99
@@ -100,6 +102,7 @@ class UserRole < ApplicationRecord
 
       community: %i(
         view_all_content
+        manage_community_groups
       ).freeze,
 
       special: %i(

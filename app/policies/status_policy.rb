@@ -8,7 +8,10 @@ class StatusPolicy < ApplicationPolicy
     # 권한을 받은 사람이 차단당했으면 공식 규칙으로 판단한다.
     return true if CommunityOperator.view_all?(current_account) && (CommunityOperator.operator?(current_account) || !author_blocking?)
 
-    if requires_mention?
+    if record.community_group_id?
+      # 커뮤 서버: 그룹 글은 멘션 기록이 아니라 지금의 구성원인지로 판단한다.
+      owned? || (!author_blocking? && record.community_group.member?(current_account))
+    elsif requires_mention?
       owned? || mention_exists?
     elsif private?
       owned? || following_author? || mention_exists?

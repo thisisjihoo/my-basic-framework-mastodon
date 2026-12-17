@@ -139,7 +139,10 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   end
 
   def virtual_tags
-    object.active_mentions.to_a.sort_by(&:id) + object.tags + object.emojis + object.tagged_objects.filter_map(&:object)
+    # 커뮤 서버: 그룹 글은 이 형식(JSON, 데이터 내려받기)에도 받는 사람을 넣지 않는다.
+    mentions = object.community_group_id? ? [] : object.active_mentions.to_a.sort_by(&:id)
+
+    mentions + object.tags + object.emojis + object.tagged_objects.filter_map(&:object)
   end
 
   def atom_uri

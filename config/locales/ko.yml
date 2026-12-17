@@ -864,6 +864,8 @@ ko:
         manage_appeals_description: 사용자가 중재에 대한 이의제기를 리뷰할 수 있도록 허용
         manage_blocks: 차단 관리
         manage_blocks_description: 사용자가 이메일 제공자와 IP 주소를 차단할 수 있도록 허용
+        manage_community_groups: 그룹 관리
+        manage_community_groups_description: 그룹을 만들고 구성원을 추가·삭제하고, 글에서 @그룹을 쓸 수 있어요. 구성원 목록은 볼 수 없어요.
         manage_custom_emojis: 커스텀 에모지 관리
         manage_custom_emojis_description: 서버 전용 에모지를 올리고 지워요.
         manage_email_subscriptions: 이메일 구독 관리
@@ -1439,6 +1441,13 @@ ko:
     remove_name: "%{name} 계정 빼기"
     signed_in: 로그인해 둔 계정
     title: 계정 전환
+  community_groups:
+    errors:
+      changed: 쓰는 동안 그룹이 바뀌었거나 없어졌어요. 확인하고 다시 올려 주세요.
+      deleted: 삭제된 그룹의 글에는 답글을 쓸 수 없어요.
+      other_group_thread: 그룹 글의 답글에서는 다른 그룹을 부를 수 없어요.
+      tagged_in_edit: 이미 올린 글에는 그룹을 새로 부를 수 없어요. 새 글로 써 주세요.
+      too_many: 한 글에는 그룹을 하나만 부를 수 있어요.
   community_settings:
     account:
       email_hint: 이메일 주소를 바꾸려면 운영자에게 말해 주세요.

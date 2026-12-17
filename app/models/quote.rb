@@ -68,6 +68,8 @@ class Quote < ApplicationRecord
   end
 
   def ensure_quoted_access
+    return if status.community_group_id? # 커뮤 서버: 인용된 사람이라고 그룹 글을 볼 수 있게 하지 않는다
+
     status.mentions.create!(account: quoted_account, silent: true)
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     nil
