@@ -166,6 +166,10 @@ export function DomainBlockModal () {
   return import('../components/domain_block_modal');
 }
 
+export function AccountSwitcherModal () {
+  return import('../../community/account_switcher');
+}
+
 export function ReportModal () {
   return import('../../community/report_modal');
 }

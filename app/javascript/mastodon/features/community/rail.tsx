@@ -9,12 +9,15 @@ import type { Map as ImmutableMap } from 'immutable';
 
 import { fetchFollowRequests } from 'mastodon/actions/accounts';
 import { focusCompose } from 'mastodon/actions/compose';
+import { Avatar } from 'mastodon/components/avatar';
 import { getNavigationSkipLinkId } from 'mastodon/features/ui/components/skip_links';
 import { useAccount } from 'mastodon/hooks/useAccount';
 import { useIdentity } from 'mastodon/identity_context';
 import { me } from 'mastodon/initial_state';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
+
+import { useOpenAccountSwitcher } from './account_switcher/use_open_account_switcher';
 
 const messages = defineMessages({
   main: { id: 'navigation_bar.main', defaultMessage: 'Main' },
@@ -52,6 +55,10 @@ const messages = defineMessages({
     defaultMessage: 'Preferences',
   },
   compose: { id: 'tabs_bar.publish', defaultMessage: 'New Post' },
+  accounts: {
+    id: 'community.accounts.title',
+    defaultMessage: 'Switch accounts',
+  },
 });
 
 // 시안(docs/design/Main.dc.html)의 아이콘을 그대로 쓴다. solid는 선택됐을 때 채운다.
@@ -181,7 +188,7 @@ const useFollowRequestsCount = (signedIn: boolean) => {
 
 /**
  * 왼쪽 아이콘 메뉴. 순서는 CLAUDE.md "레이아웃"을 따른다.
- * 채팅·그룹·계정 전환은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
+ * 채팅·그룹은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
  */
 export const CommunityRail: React.FC = () => {
   const intl = useIntl();
@@ -196,6 +203,8 @@ export const CommunityRail: React.FC = () => {
   const handleCompose = useCallback(() => {
     dispatch(focusCompose());
   }, [dispatch]);
+
+  const handleAccounts = useOpenAccountSwitcher();
 
   if (!signedIn) {
     return null;
@@ -302,6 +311,17 @@ export const CommunityRail: React.FC = () => {
         <svg viewBox='0 0 24 24' aria-hidden='true'>
           <path d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5M9 15l1-4 8-8 3 3-8 8z' />
         </svg>
+      </button>
+
+      <button
+        type='button'
+        className='community-rail__account'
+        aria-label={intl.formatMessage(messages.accounts)}
+        aria-haspopup='dialog'
+        title={intl.formatMessage(messages.accounts)}
+        onClick={handleAccounts}
+      >
+        <Avatar account={account} size={46} />
       </button>
     </nav>
   );

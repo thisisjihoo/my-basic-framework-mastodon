@@ -1475,6 +1475,17 @@ en:
     auto: Auto
     dark: Dark
     light: Light
+  community_accounts:
+    add: Add an existing account
+    back: Back to preferences
+    current: In use
+    hint: Accounts stay in this browser until you remove them.
+    logout_all: Log out of all accounts
+    logout_all_confirm: Log out of every account in this browser?
+    remove: Remove
+    remove_name: Remove %{name}
+    signed_in: Accounts in this browser
+    title: Switch accounts
   community_settings:
     account:
       email_hint: Ask the operator to change your e-mail address.

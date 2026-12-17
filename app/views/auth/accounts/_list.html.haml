@@ -1,0 +1,15 @@
+-# 이 브라우저에 로그인해 둔 계정. 로그인 화면과 환경설정의 계정 전환 화면에서 같이 쓴다.
+%ul.browser-accounts
+  - browser_sessions.each do |browser_session|
+    - account = browser_session.user.account
+    - current = browser_session == current_browser_session
+    %li.browser-accounts__item
+      = button_to auth_account_path(account.id), method: :put, class: 'browser-accounts__pick', disabled: current do
+        = image_tag account.avatar.url, alt: '', width: 46, height: 46
+        %span.browser-accounts__text
+          %strong= display_name(account, custom_emojify: true)
+          %span @#{account.username}
+        - if current
+          %span.browser-accounts__current= t('community_accounts.current')
+      - unless current
+        = button_to t('community_accounts.remove'), auth_account_path(account.id), method: :delete, class: 'browser-accounts__remove', 'aria-label': t('community_accounts.remove_name', name: "@#{account.username}")

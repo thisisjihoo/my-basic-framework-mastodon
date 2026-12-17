@@ -73,6 +73,27 @@ $community-rail-width-narrow: 60px;
     stroke-linejoin: round;
   }
 
+  // 계정 전환: 맨 아래 내 프로필 사진
+  &__account {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    margin-top: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 23px;
+    background: transparent;
+    cursor: pointer;
+
+    img {
+      display: block;
+      width: 46px;
+      height: 46px;
+      border-radius: 23px;
+      object-fit: cover;
+    }
+  }
+
   &__item--active &__icon {
     stroke-width: 2.8;
   }
@@ -1601,7 +1622,8 @@ $community-profile-head-height: 57px;
 
 // ── 신고 창(시안 ReportForm, ReportDone) ──
 
-.modal-root__overlay:has(+ .modal-root__container .community-report) {
+.modal-root__overlay:has(+ .modal-root__container .community-report),
+.modal-root__overlay:has(+ .modal-root__container .community-accounts) {
   opacity: 1;
   background: rgb(15 20 25 / 40%);
 }
@@ -1847,6 +1869,278 @@ $community-profile-head-height: 57px;
     .icon {
       width: 30px;
       height: 30px;
+    }
+  }
+}
+
+// ── 계정 전환 창(시안 Accounts) ──
+
+.community-accounts {
+  box-sizing: border-box;
+  flex-direction: column;
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+
+  @media screen and (width <= 600px) {
+    margin-block: auto;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .icon-button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  &__list {
+    min-height: 66px;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    padding: 0 16px 0 8px;
+
+    .icon-button {
+      width: 44px;
+      height: 44px;
+      color: var(--color-text-error);
+    }
+  }
+
+  &__pick {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    bdi {
+      font-weight: 700;
+    }
+  }
+
+  &__handle {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+  }
+
+  &__check {
+    color: var(--color-text-success);
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 16px 24px 20px;
+    border-top: 1px solid var(--color-border-primary);
+    text-align: center;
+
+    p {
+      color: var(--color-text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  }
+
+  &__button {
+    flex: 1;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 24px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &--danger {
+      color: var(--color-text-error);
+    }
+
+    &--plain {
+      border-color: transparent;
+    }
+  }
+
+  &__confirm {
+    display: flex;
+    gap: 10px;
+  }
+}
+
+// 서버가 그리는 계정 목록(로그인 화면, 환경설정의 계정 전환)
+.browser-accounts {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+
+  &__title,
+  &__login h2 {
+    margin-bottom: 12px;
+    color: var(--color-text-primary);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  &__login {
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--color-border-primary);
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    form:first-child {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__pick,
+  &__remove,
+  &__button {
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  &__pick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    text-align: start;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+
+    img {
+      flex: none;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    strong {
+      display: block;
+      font-weight: 700;
+    }
+
+    span {
+      color: var(--color-text-secondary);
+      font-size: 14px;
+    }
+  }
+
+  &__current {
+    color: var(--color-text-success);
+    font-size: 14px;
+  }
+
+  &__remove {
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--color-text-error);
+    font-size: 14px;
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    text-align: center;
+
+    a {
+      color: inherit;
+    }
+  }
+
+  &__button {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 700;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    &--danger {
+      border-color: transparent;
+      color: var(--color-text-error);
     }
   }
 }

@@ -1,0 +1,12 @@
+- content_for :page_title do
+  = t('community_accounts.title')
+
+%h1.browser-accounts__title= t('community_accounts.title')
+
+= render 'auth/accounts/list'
+
+.browser-accounts__footer
+  %p= t('community_accounts.hint')
+  = button_to t('community_accounts.add'), auth_accounts_path, class: 'browser-accounts__button', disabled: browser_sessions.size >= BrowserAccountsConcern::MAX_BROWSER_ACCOUNTS
+  = button_to t('community_accounts.logout_all'), auth_accounts_path, method: :delete, class: 'browser-accounts__button browser-accounts__button--danger', data: { confirm: t('community_accounts.logout_all_confirm') }
+  = link_to t('community_accounts.back'), settings_profile_path

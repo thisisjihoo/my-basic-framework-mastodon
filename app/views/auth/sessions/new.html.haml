@@ -4,6 +4,11 @@
 - content_for :header_tags do
   = render partial: 'shared/og'
 
+- if browser_sessions.any?
+  %section.browser-accounts__login
+    %h2= t('community_accounts.signed_in')
+    = render 'auth/accounts/list'
+
 - unless omniauth_only?
   = simple_form_for(resource, as: resource_name, url: session_path(resource_name)) do |f|
     %h1.title= t('auth.sign_in.title', domain: site_hostname)

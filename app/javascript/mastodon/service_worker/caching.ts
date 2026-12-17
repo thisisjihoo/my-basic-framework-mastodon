@@ -22,7 +22,13 @@ export function handleFetch(event: FetchEvent) {
     return;
   }
 
-  if (url.pathname === '/auth/sign_out') {
+  // 계정을 바꿀 때도 앞 계정의 첫 화면을 남기지 않는다.
+  const leavesAccount =
+    url.pathname === '/auth/sign_out' ||
+    (url.pathname.startsWith('/auth/accounts') &&
+      event.request.method !== 'GET');
+
+  if (leavesAccount) {
     event.respondWith(handleLogout(event));
   } else if (/intl\/.*\.js$/.test(url.pathname)) {
     event.respondWith(cacheFirst({ event, name: 'locales' }));

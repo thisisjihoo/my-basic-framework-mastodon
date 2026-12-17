@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Auth::SessionsController < Devise::SessionsController
+  include BrowserAccountsConcern
   include Redisable
 
   MAX_2FA_ATTEMPTS_PER_HOUR = 10
@@ -38,6 +39,7 @@ class Auth::SessionsController < Devise::SessionsController
   end
 
   def destroy
+    forget_current_account!
     super
     session.delete(:challenge_passed_at)
     flash.delete(:notice)

@@ -1428,6 +1428,17 @@ ko:
     auto: 자동
     dark: 어두움
     light: 밝음
+  community_accounts:
+    add: 기존 계정 추가
+    back: 환경설정으로 돌아가기
+    current: 사용 중
+    hint: 로그인한 계정은 직접 빼기 전까지 이 브라우저에 남아요.
+    logout_all: 모든 계정에서 로그아웃
+    logout_all_confirm: 이 브라우저에 로그인한 모든 계정에서 로그아웃할까요?
+    remove: 빼기
+    remove_name: "%{name} 계정 빼기"
+    signed_in: 로그인해 둔 계정
+    title: 계정 전환
   community_settings:
     account:
       email_hint: 이메일 주소를 바꾸려면 운영자에게 말해 주세요.
