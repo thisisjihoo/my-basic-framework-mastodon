@@ -6,6 +6,9 @@ import { throttle } from 'lodash';
 import api from 'mastodon/api';
 import { browserHistory } from 'mastodon/components/router';
 import { countableText } from 'mastodon/features/compose/util/counter';
+import { selectComposeGroup } from 'mastodon/features/community/groups/compose_group_selector';
+import { suggestGroups } from 'mastodon/features/community/groups/tagged_group';
+import { fetchCommunityGroups } from 'mastodon/reducers/slices/community_groups';
 import { fromScheduleParts, isTooSoon } from 'mastodon/features/community/compose/schedule_time';
 import { addScheduledStatus } from 'mastodon/reducers/slices/scheduled_statuses';
 import { tagHistory } from 'mastodon/settings';
@@ -263,6 +266,8 @@ export function submitCompose(successCallback) {
         poll: getState().getIn(['compose', 'poll'], null),
         language: getState().getIn(['compose', 'language']),
         scheduled_at: scheduledAt?.toISOString(),
+        // 화면에서 안내한 그룹. 서버 판단과 다르면(그사이 이름이 바뀌는 등) 올라가지 않는다.
+        community_group_id: statusId === null ? selectComposeGroup(getState())?.id : undefined,
         quoted_status_id: getState().getIn(['compose', 'quoted_status_id']),
         quote_approval_policy: visibility === 'private' || visibility === 'direct' ? 'nobody' : getState().getIn(['compose', 'quote_policy']),
       },
@@ -336,6 +341,11 @@ export function submitCompose(successCallback) {
       }));
     }).catch(function (error) {
       dispatch(submitComposeFail(error));
+
+      // 쓰는 사이 그룹이 바뀌어 거절됐을 수 있으니 목록을 새로 불러온다.
+      if (getState().communityGroups.items !== null) {
+        dispatch(fetchCommunityGroups());
+      }
     });
   };
 }
@@ -538,6 +548,8 @@ export function undoUploadCompose(media_id) {
 }
 
 export function clearComposeSuggestions() {
+  // 기다리던 추천 요청도 취소한다. 안 그러면 이미 다 쓴 '@이름' 아래에 추천이 다시 뜬다.
+  fetchComposeSuggestionsAccounts.cancel();
   fetchComposeSuggestionsAccountsController?.abort();
   searchComposeSuggestionsEmojiController?.abort();
   return {
@@ -545,24 +557,29 @@ export function clearComposeSuggestions() {
   };
 }
 
-const fetchComposeSuggestionsAccounts = throttle((dispatch, token) => {
+const fetchComposeSuggestionsAccounts = throttle((dispatch, getState, token) => {
+  // 이 서버: 그룹 관리 권한이 있으면 그룹도 함께 추천한다(권한이 없으면 목록이 비어 있다).
+  const groups = suggestGroups(token, getState().communityGroups.items ?? []);
+  if (groups.length > 0) {
+    dispatch(readyComposeSuggestionsAccounts(token, [], groups));
+  }
+
   if (fetchComposeSuggestionsAccountsController) {
     fetchComposeSuggestionsAccountsController.abort();
   }
 
   fetchComposeSuggestionsAccountsController = new AbortController();
 
-  api().get('/api/v1/accounts/search', {
+  // 이 서버: 친 글자로 시작하는 이 서버 사람만 추천한다.
+  api().get('/api/v1/mention_suggestions', {
     signal: fetchComposeSuggestionsAccountsController.signal,
 
     params: {
       q: token.slice(1),
-      resolve: false,
-      limit: 4,
     },
   }).then(response => {
     dispatch(importFetchedAccounts(response.data));
-    dispatch(readyComposeSuggestionsAccounts(token, response.data));
+    dispatch(readyComposeSuggestionsAccounts(token, response.data, groups));
   }).catch(error => {
     if (!axios.isCancel(error)) {
       dispatch(showAlertForError(error));
@@ -623,7 +640,7 @@ const fetchComposeSuggestionsTags = throttle((dispatch, token) => {
 }, 200, { leading: true, trailing: true });
 
 export function fetchComposeSuggestions(token) {
-  return (dispatch) => {
+  return (dispatch, getState) => {
     switch (token[0]) {
     case ':':
       void fetchComposeSuggestionsEmojis(dispatch, token);
@@ -633,7 +650,7 @@ export function fetchComposeSuggestions(token) {
       fetchComposeSuggestionsTags(dispatch, token);
       break;
     default:
-      fetchComposeSuggestionsAccounts(dispatch, token);
+      fetchComposeSuggestionsAccounts(dispatch, getState, token);
       break;
     }
   };
@@ -647,11 +664,12 @@ export function readyComposeSuggestionsEmojis(token, emojis) {
   };
 }
 
-export function readyComposeSuggestionsAccounts(token, accounts) {
+export function readyComposeSuggestionsAccounts(token, accounts, groups = []) {
   return {
     type: COMPOSE_SUGGESTIONS_READY,
     token,
     accounts,
+    groups,
   };
 }
 
@@ -684,6 +702,9 @@ export function selectComposeSuggestion(position, token, suggestion, path) {
       startPosition = position - 1;
     } else if (suggestion.type === 'account') {
       completion    = `@${getState().getIn(['accounts', suggestion.id, 'acct'])}`;
+      startPosition = position - 1;
+    } else if (suggestion.type === 'group') {
+      completion    = `@${suggestion.name}`;
       startPosition = position - 1;
     }
 

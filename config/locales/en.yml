@@ -895,6 +895,8 @@ en:
         manage_appeals_description: Allows users to review appeals against moderation actions
         manage_blocks: Manage Blocks
         manage_blocks_description: Allows users to block email providers and IP addresses
+        manage_community_groups: Manage groups
+        manage_community_groups_description: Allows users to create groups, add and remove members, and tag groups in posts (member lists stay hidden)
         manage_custom_emojis: Manage Custom Emojis
         manage_custom_emojis_description: Allows users to manage custom emojis on the server
         manage_email_subscriptions: Manage Email Subscriptions
@@ -1486,6 +1488,13 @@ en:
     remove_name: Remove %{name}
     signed_in: Accounts in this browser
     title: Switch accounts
+  community_groups:
+    errors:
+      changed: The group was changed or deleted while you were writing. Please check and try again.
+      deleted: You cannot reply to posts of a deleted group.
+      other_group_thread: You cannot tag another group in a reply to a group post.
+      tagged_in_edit: You cannot tag a group in an existing post. Please write a new post.
+      too_many: You can only tag one group per post.
   community_settings:
     account:
       email_hint: Ask the operator to change your e-mail address.

@@ -180,15 +180,23 @@ export const ScheduledStatusItem: React.FC<{
       <div className='community-scheduled__when'>
         <ScheduledTime value={scheduledAt} />
         {' · '}
-        {visibility in messages &&
-          intl.formatMessage(messages[visibility as keyof typeof messages])}
+        {params.community_group_name ? (
+          <FormattedMessage
+            id='community.groups.only'
+            defaultMessage='{name} only'
+            values={{ name: params.community_group_name }}
+          />
+        ) : (
+          visibility in messages &&
+          intl.formatMessage(messages[visibility as keyof typeof messages])
+        )}
       </div>
 
       {overdue && (
         <div className='community-scheduled__error'>
           <FormattedMessage
             id='community.scheduled.overdue'
-            defaultMessage='This could not be posted. The post it replies to or quotes may be gone or hidden from you.'
+            defaultMessage='This could not be posted. The post it replies to or quotes may be gone or hidden from you, or its group may have changed.'
           />
         </div>
       )}

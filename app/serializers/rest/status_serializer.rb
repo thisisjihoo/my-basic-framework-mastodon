@@ -17,6 +17,8 @@ class REST::StatusSerializer < ActiveModel::Serializer
   attribute :pinned, if: :pinnable?
   # 커뮤 서버: 열람 권한으로만 볼 수 있는 글일 때만 true로 들어간다(본인에게만 보냄)
   attribute :viewed_by_permission, if: :viewed_by_permission
+  # 커뮤 서버: 그룹 전용 글이면 그룹 이름. 받는 사람 수는 운영 계정에게만 보낸다.
+  attribute :community_group, if: :community_group?
   has_many :filtered, serializer: REST::FilterResultSerializer, if: :current_user?
 
   attribute :content, unless: :source_requested?
@@ -172,7 +174,18 @@ class REST::StatusSerializer < ActiveModel::Serializer
     instance_options[:source_requested]
   end
 
+  def community_group?
+    object.community_group_id?
+  end
+
+  def community_group
+    CommunityGroup.status_payload(object, current_user&.account)
+  end
+
   def ordered_mentions
+    # 커뮤 서버: 그룹 글은 누가 받는지 구성원에게도(글쓴이에게도) 알려 주지 않는다.
+    return [] if object.community_group_id?
+
     object.active_mentions.to_a.sort_by(&:id)
   end
 

@@ -342,5 +342,26 @@ RSpec.describe TextFormatter do
         expect(subject).to include 'href="magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a"'
       end
     end
+
+    context 'when given the name of a community group' do
+      subject { described_class.new(text, community_group_name: '그룹A', text_effects: true).to_s }
+
+      let(:text) { '**@그룹a에게** https://example.com/@그룹A @그룹B' }
+
+      it 'colors only the tag itself' do
+        expect(subject)
+          .to include('<strong><span class="community-group-mention" translate="no">@그룹a</span>에게</strong>')
+          .and include('@그룹B')
+        expect(subject.scan('community-group-mention').size).to eq 1
+      end
+    end
+
+    context 'when the community group has a name that looks like a username' do
+      subject { described_class.new('@Team_1 hi', community_group_name: 'team_1').to_s }
+
+      it 'colors the group' do
+        expect(subject).to eq '<p><span class="community-group-mention" translate="no">@Team_1</span> hi</p>'
+      end
+    end
   end
 end

@@ -171,6 +171,8 @@ class ActivityPub::TagManager
   # Unlisted and private statuses go out primarily to the followers collection
   # Others go out only to the people they mention
   def to(status)
+    return [] if status.community_group_id? # 커뮤 서버: 그룹 글은 받는 사람을 드러내지 않는다
+
     case status.visibility
     when 'public'
       [COLLECTIONS[:public]]

@@ -22,7 +22,13 @@ export const textAtCursorMatchesToken = (
 
   word = word.trim();
 
-  if (word.length < 3 || (word[0] && !searchTokens.includes(word[0]))) {
+  // 이 서버: '@'만 쳐도 사람과 그룹을 추천한다.
+  const minimumLength = /^[@＠]/.test(word) ? 1 : 3;
+
+  if (
+    word.length < minimumLength ||
+    (word[0] && !searchTokens.includes(word[0]))
+  ) {
     return [null, null] as const;
   }
 

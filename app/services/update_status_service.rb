@@ -23,6 +23,8 @@ class UpdateStatusService < BaseService
     @media_attachments_changed = false
     @poll_changed              = false
 
+    validate_community_group!
+
     Status.transaction do
       create_previous_edit!
       update_media_attachments! if @options.key?(:media_ids)
@@ -45,6 +47,15 @@ class UpdateStatusService < BaseService
   end
 
   private
+
+  # 커뮤 서버: 이미 올린 글을 그룹 글로(또는 다른 그룹의 글로) 바꿀 수 없다.
+  # 이미 받은 사람이 있어서 그룹 전용이 되지 않기 때문이다.
+  def validate_community_group!
+    tagged_group = CommunityGroup.tagged_by(@status.account, @options[:text], @options[:spoiler_text])
+    return if tagged_group.nil? || tagged_group.id == @status.community_group_id
+
+    raise Mastodon::ValidationError, I18n.t('community_groups.errors.tagged_in_edit')
+  end
 
   def update_media_attachments!
     previous_media_attachments = @status.ordered_media_attachments.to_a

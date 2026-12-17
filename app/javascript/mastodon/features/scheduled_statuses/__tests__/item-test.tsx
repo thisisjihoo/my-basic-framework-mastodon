@@ -24,6 +24,7 @@ const item: ApiScheduledStatusJSON = {
     visibility: 'private',
     in_reply_to_id: null,
     quoted_status_id: null,
+    community_group_name: null,
     poll: null,
   },
   media_attachments: [],

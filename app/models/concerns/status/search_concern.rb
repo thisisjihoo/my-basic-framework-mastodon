@@ -13,7 +13,8 @@ module Status::SearchConcern
 
       ids << account_id if local?
 
-      ids += local_mentioned.pluck(:id)
+      # 커뮤 서버: 그룹 글은 알림이 가지 않은(silent) 구성원도 찾을 수 있다.
+      ids += community_group_id? ? mentions.pluck(:account_id) : local_mentioned.pluck(:id)
       ids += local_favorited.pluck(:id)
       ids += local_reblogged.pluck(:id)
       ids += local_bookmarked.pluck(:id)

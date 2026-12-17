@@ -12,6 +12,7 @@ class PendingMentionsQuery
   def call
     Status
       .where(id: mentioned_status_ids)
+      .without_hidden_group_posts(@account)
       .where.not(account_id: excluded_account_ids)
       .where(account_id: Account.without_suspended.select(:id))
       .where.not(id: favourited_status_ids)

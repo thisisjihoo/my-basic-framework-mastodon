@@ -80,6 +80,7 @@ const initialState = ImmutableMap({
   caretPosition: null,
   preselectDate: null,
   in_reply_to: null,
+  community_group: null, // 답글·수정·다시 쓰기의 원래 글이 속한 그룹: { id, name, deleted }
   schedule: null, // 예약 시각(한국 시간): { date, time }
   is_composing: false,
   is_submitting: false,
@@ -134,6 +135,7 @@ function clearAll(state) {
     map.set('is_submitting', false);
     map.set('is_changing_upload', false);
     map.set('in_reply_to', null);
+    map.set('community_group', null);
     map.set('schedule', null);
     map.set('privacy', communityDefaultPrivacy(state));
     map.set('sensitive', state.get('default_sensitive'));
@@ -299,9 +301,12 @@ const mergeLocalHashtagResults = (suggestions, prefix, tagHistory) => {
   return suggestions.map(fixSuggestionCapitalization);
 };
 
-const normalizeSuggestions = (state, { accounts, emojis, tags, token }) => {
+const normalizeSuggestions = (state, { accounts, groups = [], emojis, tags, token }) => {
   if (accounts) {
-    return accounts.map(item => ({ id: item.id, type: 'account' }));
+    return [
+      ...groups.map(item => ({ id: item.id, name: item.name, type: 'group' })),
+      ...accounts.map(item => ({ id: item.id, type: 'account' })),
+    ];
   } else if (emojis) {
     return emojis.map(item => ({ ...item, type: 'emoji' }));
   } else {
@@ -437,6 +442,7 @@ export const composeReducer = (state = initialState, action) => {
     return state.withMutations(map => {
       map.set('id', null);
       map.set('in_reply_to', action.status.get('id'));
+      map.set('community_group', action.status.get('community_group') ?? null);
       map.set('schedule', null);
       map.set('text', statusToTextMentions(state, action.status));
       map.set('privacy', privacyPreference(action.status.get('visibility'), communityDefaultPrivacy(state)));
@@ -548,6 +554,7 @@ export const composeReducer = (state = initialState, action) => {
     return state.withMutations(map => {
       map.set('text', action.raw_text || unescapeHTML(expandMentions(action.status)));
       map.set('in_reply_to', action.status.get('in_reply_to_id'));
+      map.set('community_group', action.status.get('community_group') ?? null);
       map.set('schedule', null);
       map.set('privacy', action.status.get('visibility'));
       map.set('media_attachments', action.status.get('media_attachments').map((media) => media.set('unattached', true)));
@@ -587,6 +594,7 @@ export const composeReducer = (state = initialState, action) => {
       map.set('id', action.status.get('id'));
       map.set('text', action.text);
       map.set('in_reply_to', action.status.get('in_reply_to_id'));
+      map.set('community_group', action.status.get('community_group') ?? null);
       map.set('schedule', null);
       map.set('privacy', action.status.get('visibility'));
       map.set('media_attachments', action.status.get('media_attachments'));

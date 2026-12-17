@@ -547,7 +547,8 @@ $community-rail-width-narrow: 60px;
 
 // 텍스트 효과 아이콘은 선으로만 그린다(공식 아이콘은 채우기라 덮어씀).
 .icon.icon-text-effects,
-.icon.icon-schedule {
+.icon.icon-schedule,
+.icon.icon-group {
   fill: none;
   stroke: currentColor;
 
@@ -1011,6 +1012,11 @@ body {
 .community-detail__visibility {
   flex: none;
   margin-inline-start: auto;
+
+  // 공식 스타일이 이름 줄의 span을 모두 block으로 만든다.
+  .detailed-status__display-name & .community-group-badge {
+    display: inline-flex;
+  }
 
   .icon {
     display: block;
@@ -2141,6 +2147,499 @@ $community-profile-head-height: 57px;
     &--danger {
       border-color: transparent;
       color: var(--color-text-error);
+    }
+  }
+}
+
+// 옅은 파란 바탕과, 그 위에서 읽히는 파란 글자(밝은·어두운 화면 모두)
+$community-group-soft: color-mix(in srgb, $community-accent 14%, transparent);
+$community-group-text: color-mix(
+  in srgb,
+  $community-accent 70%,
+  var(--color-text-primary)
+);
+
+// 그룹 멘션: 배지·추천·안내(시안 GroupPostMember·GroupSuggest·GroupTagged)
+.community-group-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: $community-group-soft;
+  color: $community-group-text;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.community-group-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: $community-group-soft;
+  color: $community-group-text;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.community-group-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+
+  .community-group-avatar {
+    width: 36px;
+    height: 36px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.4;
+
+    b {
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+.community-group-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $community-group-soft;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+
+  b {
+    color: $community-group-text;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  &--problem {
+    background: var(--color-bg-secondary);
+    color: var(--color-text-error);
+  }
+}
+
+// 그룹 화면(시안 Groups·GroupDetail·GroupNew)
+.community-groups {
+  font-size: 14px;
+
+  svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  &__note {
+    padding: 12px 16px;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+  }
+
+  &__new,
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-primary);
+    color: var(--color-text-primary);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+
+    > svg {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__new {
+    min-height: 52px;
+    box-sizing: border-box;
+    color: $community-group-text;
+    font-size: 15px;
+    font-weight: 700;
+
+    > svg {
+      width: 22px;
+      height: 22px;
+      color: inherit;
+    }
+  }
+
+  &__row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.4;
+
+    b {
+      overflow: hidden;
+      font-size: 16px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+    }
+
+    span {
+      color: var(--color-text-secondary);
+    }
+  }
+
+  &__empty {
+    padding: 40px 24px;
+    color: var(--color-text-secondary);
+    text-align: center;
+  }
+
+  &__subheading {
+    padding: 14px 16px 6px;
+    color: var(--color-text-secondary);
+  }
+
+  &__section {
+    padding: 14px 16px;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid var(--color-border-primary);
+
+    label {
+      font-weight: 700;
+    }
+  }
+
+  &__hint {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+
+  &__name-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__field {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 10px;
+    background: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 16px;
+
+    &:focus-visible {
+      outline: 2px solid $community-accent;
+      outline-offset: -1px;
+    }
+  }
+
+  &__error {
+    margin-top: 6px;
+    color: var(--color-text-error);
+    font-size: 13px;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border-primary);
+
+    h2 {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 19px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__icon-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__pill {
+    flex: none;
+    min-width: 64px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 18px;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &[aria-pressed='true'],
+    &--solid {
+      border-color: transparent;
+      background: $community-group-soft;
+      color: $community-group-text;
+    }
+  }
+
+  &__submit {
+    width: 100%;
+    height: 44px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 22px;
+    background: $community-accent;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  &__delete {
+    height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--color-text-error);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-bg-secondary);
+    }
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 16px;
+    background: $community-group-soft;
+    color: $community-group-text;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &__tabs {
+    display: flex;
+    border-bottom: 1px solid var(--color-border-primary);
+  }
+
+  &__tab {
+    flex: 1;
+    height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+
+    > span {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      border-bottom: 3px solid transparent;
+      box-sizing: border-box;
+    }
+
+    &[aria-selected='true'] {
+      color: var(--color-text-primary);
+      font-weight: 700;
+
+      > span {
+        border-color: $community-accent;
+      }
+    }
+  }
+}
+
+// '@' 추천에서 고른 줄: 공식 보라색 대신 시안처럼 옅은 바탕(그룹 표시가 묻히지 않게)
+.autosuggest-textarea__suggestions {
+  max-height: 290px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.autosuggest-textarea__suggestions__item {
+  flex: none;
+
+  .autosuggest-account .account__avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .autosuggest-account {
+    gap: 8px;
+  }
+
+  .autosuggest-account .display-name strong {
+    font-weight: 700;
+  }
+
+  .community-group-suggestion {
+    width: 100%;
+  }
+
+  &.selected,
+  &.selected:hover {
+    background: $community-group-soft;
+    color: var(--color-text-primary);
+
+    .display-name,
+    .display-name__account {
+      color: inherit;
+    }
+  }
+}
+
+// 사람(@아이디)과 그룹(@그룹)을 부른 글자의 색. 올린 글과 쓰는 중인 글이 같다.
+.status__content__text {
+  a.mention:not(.hashtag),
+  .community-group-mention {
+    color: $community-group-text;
+    font-weight: 500;
+  }
+}
+
+.autosuggest-textarea {
+  position: relative;
+}
+
+.compose-form .autosuggest-textarea__textarea {
+  text-rendering: auto;
+  letter-spacing: normal;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+// 쓰는 중인 글 위에 겹치는 층(mention_highlight.tsx). 줄바꿈이 어긋나지 않게 글자 굵기는 바꾸지 않는다.
+.compose-form .community-mention-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+
+  mark {
+    background: transparent;
+    color: $community-group-text;
+  }
+
+  + .autosuggest-textarea__textarea {
+    color: transparent;
+    caret-color: var(--color-text-primary);
+
+    &::selection {
+      color: transparent;
     }
   }
 }

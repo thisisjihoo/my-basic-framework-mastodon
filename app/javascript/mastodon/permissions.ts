@@ -1,6 +1,8 @@
 export const PERMISSION_ADMINISTRATOR = 0x0000000000000001;
 // 커뮤 서버: 역할 권한 view_all_content(모든 글·DM·채팅 열람)
 export const PERMISSION_VIEW_ALL_CONTENT = 0x0000000040000000;
+// 커뮤 서버: 역할 권한 manage_community_groups(그룹 관리)
+export const PERMISSION_MANAGE_COMMUNITY_GROUPS = 0x0000000020000000;
 export const PEMRISSION_VIEW_FEEDS = 0x0000000000100000;
 export const PERMISSION_INVITE_USERS = 0x0000000000010000;
 export const PERMISSION_MANAGE_USERS = 0x0000000000000400;
@@ -54,3 +56,10 @@ export const isCommunityOperator = (permissions: number) =>
 export const canViewAllContent = (permissions: number) =>
   isCommunityOperator(permissions) ||
   (permissions & PERMISSION_VIEW_ALL_CONTENT) === PERMISSION_VIEW_ALL_CONTENT;
+
+// 커뮤 서버: 그룹 관리 권한(소유자 포함). 서버의 CommunityOperator.manage_groups? 와 같은 기준이며
+// 화면 표시용이다. 구성원 목록은 이 권한이 아니라 isCommunityOperator로 판단한다.
+export const canManageCommunityGroups = (permissions: number) =>
+  isCommunityOperator(permissions) ||
+  (permissions & PERMISSION_MANAGE_COMMUNITY_GROUPS) ===
+    PERMISSION_MANAGE_COMMUNITY_GROUPS;

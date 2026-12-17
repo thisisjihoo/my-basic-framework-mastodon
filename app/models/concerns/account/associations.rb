@@ -16,6 +16,7 @@ module Account::Associations
         has_many :aliases, class_name: 'AccountAlias'
         has_many :bookmarks
         has_many :collections
+        has_many :community_group_memberships
         has_many :collection_items
         has_many :curated_collection_items, through: :collections, class_name: 'CollectionItem', source: :collection_items
         has_many :featured_in_collections, through: :collection_items, class_name: 'Collection', source: :collection

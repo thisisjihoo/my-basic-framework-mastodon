@@ -9,16 +9,28 @@ import { useStatus } from '@/mastodon/hooks/useStatus';
 export const PermissionNote: FC<{ statusId: string }> = ({ statusId }) => {
   const status = useStatus(statusId);
 
-  if (!status?.viewed_by_permission) {
-    return null;
-  }
+  // 그룹 글을 받는 사람 수. 운영 계정에게만 값이 온다(시안 GroupPostOperator).
+  const recipients = status?.community_group?.recipients_count;
 
   return (
-    <div className='community-post__permission-note'>
-      <FormattedMessage
-        id='community.status.viewed_by_permission'
-        defaultMessage='Viewed with your permission to see all posts'
-      />
-    </div>
+    <>
+      {status?.viewed_by_permission && (
+        <div className='community-post__permission-note'>
+          <FormattedMessage
+            id='community.status.viewed_by_permission'
+            defaultMessage='Viewed with your permission to see all posts'
+          />
+        </div>
+      )}
+      {recipients !== undefined && (
+        <div className='community-post__permission-note'>
+          <FormattedMessage
+            id='community.groups.recipients'
+            defaultMessage='Only visible to the operator · {count, plural, one {# recipient} other {# recipients}}'
+            values={{ count: recipients }}
+          />
+        </div>
+      )}
+    </>
   );
 };

@@ -24,6 +24,7 @@
 #  updated_at                   :datetime         not null
 #  account_id                   :bigint(8)        not null
 #  application_id               :bigint(8)
+#  community_group_id           :bigint(8)
 #  conversation_id              :bigint(8)
 #  in_reply_to_account_id       :bigint(8)
 #  in_reply_to_id               :bigint(8)
@@ -33,6 +34,7 @@
 
 class Status < ApplicationRecord
   include Cacheable
+  include Status::CommunityGroupConcern
   include Discard::Model
   include Paginable
   include RateLimitable
@@ -47,6 +49,7 @@ class Status < ApplicationRecord
 
   CACHEABLE_ASSOCIATIONS = [
     :application,
+    :community_group,
     :conversation,
     :media_attachments,
     :preloadable_poll,
@@ -77,6 +80,7 @@ class Status < ApplicationRecord
   belongs_to :account, inverse_of: :statuses
   belongs_to :in_reply_to_account, class_name: 'Account', optional: true
   belongs_to :conversation, optional: true
+  belongs_to :community_group, optional: true # 커뮤 서버: 그룹 전용 글(Status::CommunityGroupConcern)
   belongs_to :preloadable_poll, class_name: 'Poll', foreign_key: 'poll_id', optional: true, inverse_of: false
 
   with_options class_name: 'Status', optional: true do

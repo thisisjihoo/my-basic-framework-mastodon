@@ -10,7 +10,7 @@ import { AvatarOverlay } from '@/mastodon/components/avatar_overlay';
 import { LinkedDisplayName } from '@/mastodon/components/display_name';
 import { Icon } from '@/mastodon/components/icon';
 import { RelativeTimestamp } from '@/mastodon/components/relative_timestamp';
-import { VisibilityIcon } from '@/mastodon/components/visibility_icon';
+import { StatusAudience } from '@/mastodon/features/community/groups/group_badge';
 import type { Account, AccountShapeFull } from '@/mastodon/models/account';
 import { selectAccountStatus } from '@/mastodon/selectors/statuses';
 import { useAppSelector } from '@/mastodon/store';
@@ -72,7 +72,7 @@ export const PostHeader: FC<{
         />
 
         <span className='status__visibility-icon'>
-          <VisibilityIcon visibility={status.visibility} />
+          <StatusAudience statusId={status.id} />
         </span>
 
         <Link

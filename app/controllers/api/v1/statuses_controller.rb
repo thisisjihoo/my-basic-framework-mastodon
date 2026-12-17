@@ -43,6 +43,7 @@ class Api::V1::StatusesController < Api::BaseController
       application: doorkeeper_token.application,
       poll: status_params[:poll],
       allowed_mentions: status_params[:allowed_mentions],
+      community_group_id: status_params[:community_group_id],
       idempotency: request.headers['Idempotency-Key'],
       with_rate_limit: true
     )
@@ -141,6 +142,7 @@ class Api::V1::StatusesController < Api::BaseController
       :visibility,
       :language,
       :scheduled_at,
+      :community_group_id,
       allowed_mentions: [],
       media_ids: [],
       media_attributes: [
