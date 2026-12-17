@@ -60,6 +60,7 @@ import {
   FavouritedStatuses,
   BookmarkedStatuses,
   PendingMentions,
+  ScheduledStatuses,
   FollowedTags,
   LinkTimeline,
   ListTimeline,
@@ -221,6 +222,7 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/notifications/requests' component={NotificationRequests} content={children} exact />
             <WrappedRoute path='/notifications/requests/:id' component={NotificationRequest} content={children} exact />
             <WrappedRoute path='/pending_mentions' component={PendingMentions} content={children} />
+            <WrappedRoute path='/scheduled' component={ScheduledStatuses} content={children} />
             <WrappedRoute path='/favourites' component={FavouritedStatuses} content={children} />
 
             <WrappedRoute path='/bookmarks' component={BookmarkedStatuses} content={children} />

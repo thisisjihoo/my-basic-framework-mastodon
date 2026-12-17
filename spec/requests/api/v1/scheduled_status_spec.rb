@@ -75,4 +75,44 @@ RSpec.describe 'Scheduled Statuses' do
       end
     end
   end
+
+  describe 'PUT /api/v1/scheduled_statuses/:id' do
+    let(:scopes) { 'write:statuses' }
+    let(:scheduled_at) { 2.days.from_now.change(usec: 0) }
+
+    it 'changes the time' do
+      scheduled_status = Fabricate(:scheduled_status, account: user.account, params: { text: '**hello**' })
+
+      put api_v1_scheduled_status_path(scheduled_status), headers: headers, params: { scheduled_at: scheduled_at.iso8601 }
+
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body[:content]).to eq '<p><strong>hello</strong></p>'
+      expect(scheduled_status.reload.scheduled_at).to eq scheduled_at
+    end
+
+    it 'does not allow changing a post of someone else' do
+      scheduled_status = Fabricate(:scheduled_status)
+
+      expect { put api_v1_scheduled_status_path(scheduled_status), headers: headers, params: { scheduled_at: scheduled_at.iso8601 } }
+        .to_not(change { scheduled_status.reload.scheduled_at })
+      expect(response).to have_http_status(404)
+    end
+  end
+
+  describe 'DELETE /api/v1/scheduled_statuses/:id' do
+    let(:scopes) { 'write:statuses' }
+
+    it 'removes only own scheduled posts', :aggregate_failures do
+      own = Fabricate(:scheduled_status, account: user.account)
+      other = Fabricate(:scheduled_status)
+
+      delete api_v1_scheduled_status_path(own), headers: headers
+      expect(response).to have_http_status(200)
+
+      delete api_v1_scheduled_status_path(other), headers: headers
+      expect(response).to have_http_status(404)
+
+      expect(ScheduledStatus.ids).to eq [other.id]
+    end
+  end
 end

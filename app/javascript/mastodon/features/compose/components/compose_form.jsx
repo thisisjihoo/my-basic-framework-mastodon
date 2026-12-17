@@ -25,6 +25,7 @@ import { countableText } from '../util/counter';
 import { ComposeHeader } from 'mastodon/features/community/compose/compose_header';
 import { EditIndicator } from 'mastodon/features/community/compose/edit_indicator';
 import { ReplyIndicator } from 'mastodon/features/community/compose/reply_indicator';
+import { ScheduleBox, ScheduleButton } from 'mastodon/features/community/compose/schedule_controls';
 import { TextEffectBar, TextEffectButton } from 'mastodon/features/community/compose/text_effect_controls';
 import { applyTextEffect } from 'mastodon/features/community/compose/text_effects';
 
@@ -43,6 +44,7 @@ const messages = defineMessages({
   publish: { id: 'compose_form.publish', defaultMessage: 'Post' },
   saveChanges: { id: 'compose_form.save_changes', defaultMessage: 'Update' },
   reply: { id: 'compose_form.reply', defaultMessage: 'Reply' },
+  schedule: { id: 'community.compose.schedule', defaultMessage: 'Schedule' },
 });
 
 class ComposeForm extends ImmutablePureComponent {
@@ -74,6 +76,7 @@ class ComposeForm extends ImmutablePureComponent {
     anyMedia: PropTypes.bool,
     missingAltText: PropTypes.bool,
     isInReply: PropTypes.bool,
+    isScheduling: PropTypes.bool,
     singleColumn: PropTypes.bool,
     lang: PropTypes.string,
     maxChars: PropTypes.number,
@@ -272,6 +275,14 @@ class ComposeForm extends ImmutablePureComponent {
     this.props.onPickEmoji(position, data, needsSpace);
   };
 
+  submitMessage = () => {
+    const { isEditing, isScheduling, isInReply } = this.props;
+
+    if (isEditing) return messages.saveChanges;
+    if (isScheduling) return messages.schedule;
+    return isInReply ? messages.reply : messages.publish;
+  };
+
   render () {
     const { intl, onPaste, onDrop, autoFocus, withoutNavigation, maxChars, isSubmitting } = this.props;
 
@@ -353,6 +364,7 @@ class ComposeForm extends ImmutablePureComponent {
                 <PollButtonContainer />
                 <SpoilerButtonContainer />
                 <EmojiPickerDropdown onPickEmoji={this.handleEmojiPick} />
+                {!this.props.isEditing && <ScheduleButton />}
                 <TextEffectButton active={this.state.textEffectsOpen} onClick={this.handleToggleTextEffects} />
               </div>
 
@@ -364,16 +376,14 @@ class ComposeForm extends ImmutablePureComponent {
                   disabled={!this.canSubmit()}
                   loading={isSubmitting}
                 >
-                  {intl.formatMessage(
-                    this.props.isEditing ?
-                      messages.saveChanges :
-                      (this.props.isInReply ? messages.reply : messages.publish)
-                  )}
+                  {intl.formatMessage(this.submitMessage())}
                 </Button>
               </div>
             </div>
           </div>
         </div>
+
+        {!this.props.isEditing && <ScheduleBox />}
       </form>
     );
   }

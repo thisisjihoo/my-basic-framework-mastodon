@@ -1,12 +1,19 @@
 # frozen_string_literal: true
 
 class REST::ScheduledStatusSerializer < ActiveModel::Serializer
-  attributes :id, :scheduled_at, :params
+  include FormattingHelper
+
+  attributes :id, :scheduled_at, :params, :content
 
   has_many :media_attachments, serializer: REST::MediaAttachmentSerializer
 
   def id
     object.id.to_s
+  end
+
+  # 웹의 예약 게시물 화면에서 텍스트 효과까지 게시될 모양대로 보여 준다.
+  def content
+    html_aware_format(object.params['text'].to_s, true, text_effects: true)
   end
 
   def params

@@ -9,6 +9,7 @@
   = community_rail_link :pending_mentions, '/pending_mentions'
   - if requests_count.positive?
     = community_rail_link :follow_requests, '/follow_requests', badge: requests_count
+  = community_rail_link :scheduled, '/scheduled'
   = community_rail_link :bookmarks, '/bookmarks'
   = community_rail_link :profile, short_account_path(current_account)
   = community_rail_link :preferences, settings_profile_path, active: true
