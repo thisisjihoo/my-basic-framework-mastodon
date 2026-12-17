@@ -9,6 +9,21 @@
 = simple_form_for @account, url: settings_profile_path, html: { id: :edit_profile } do |f|
   = render 'shared/error_messages', object: @account
 
+  %h2= t('community_settings.profile.pictures')
+
+  .settings-pictures
+    - { avatar: Account::AVATAR_LIMIT, header: Account::HEADER_LIMIT }.each do |picture, limit|
+      .settings-pictures__item{ class: "settings-pictures__item--#{picture}" }
+        = f.label picture, t("community_settings.profile.#{picture}")
+        = image_tag @account.public_send(picture).url, alt: '', id: "account_#{picture}-preview", data: { original_src: @account.public_send(picture).url }
+        = f.file_field picture, accept: Account::AVATAR_IMAGE_MIME_TYPES.join(',')
+        %span.settings-hint= t('community_settings.profile.picture_hint', size: number_to_human_size(limit))
+        - if @account.public_send(picture).present?
+          = link_to t('community_settings.profile.delete_picture'),
+                    settings_profile_picture_path(picture),
+                    class: 'settings-link-danger',
+                    data: { method: :delete, confirm: t('admin.accounts.are_you_sure') }
+
   %h2= t('community_settings.profile.basic')
 
   = f.input :display_name,
@@ -53,18 +68,3 @@
                        required: false
 
   %p.settings-hint= t('community_settings.profile.verified_hint')
-
-  %h2= t('community_settings.profile.pictures')
-
-  .settings-pictures
-    - { avatar: Account::AVATAR_LIMIT, header: Account::HEADER_LIMIT }.each do |picture, limit|
-      .settings-pictures__item{ class: "settings-pictures__item--#{picture}" }
-        = f.label picture, t("community_settings.profile.#{picture}")
-        = image_tag @account.public_send(picture).url, alt: '', id: "account_#{picture}-preview", data: { original_src: @account.public_send(picture).url }
-        = f.file_field picture, accept: Account::AVATAR_IMAGE_MIME_TYPES.join(',')
-        %span.settings-hint= t('community_settings.profile.picture_hint', size: number_to_human_size(limit))
-        - if @account.public_send(picture).present?
-          = link_to t('community_settings.profile.delete_picture'),
-                    settings_profile_picture_path(picture),
-                    class: 'settings-link-danger',
-                    data: { method: :delete, confirm: t('admin.accounts.are_you_sure') }
