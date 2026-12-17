@@ -14,6 +14,7 @@ import { getNavigationSkipLinkId } from 'mastodon/features/ui/components/skip_li
 import { useAccount } from 'mastodon/hooks/useAccount';
 import { useIdentity } from 'mastodon/identity_context';
 import { me } from 'mastodon/initial_state';
+import { canManageCommunityGroups } from 'mastodon/permissions';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -44,6 +45,7 @@ const messages = defineMessages({
     id: 'community.rail.follow_requests_count',
     defaultMessage: 'Follow requests ({count})',
   },
+  groups: { id: 'community.groups.title', defaultMessage: 'Groups' },
   scheduled: {
     id: 'navigation_bar.scheduled_statuses',
     defaultMessage: 'Scheduled posts',
@@ -87,6 +89,15 @@ const icons = {
       <>
         <circle cx='10' cy='8' r='4' />
         <path d='M2 21c1-6 15-6 16 0M19 8v6M16 11h6' />
+      </>
+    ),
+  },
+  groups: {
+    solid: false,
+    body: (
+      <>
+        <circle cx='9' cy='8' r='3.5' />
+        <path d='M2 20c1-5 12-5 14 0M17 5a3.5 3.5 0 010 7M18 14c3 .5 4 3 4 6' />
       </>
     ),
   },
@@ -188,12 +199,12 @@ const useFollowRequestsCount = (signedIn: boolean) => {
 
 /**
  * 왼쪽 아이콘 메뉴. 순서는 CLAUDE.md "레이아웃"을 따른다.
- * 채팅·그룹은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
+ * 그룹은 그룹 관리 권한이 있을 때만 보인다. 채팅은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
  */
 export const CommunityRail: React.FC = () => {
   const intl = useIntl();
   const dispatch = useAppDispatch();
-  const { signedIn } = useIdentity();
+  const { signedIn, permissions } = useIdentity();
   const account = useAccount(me);
   const followRequestsCount = useFollowRequestsCount(signedIn);
   const unreadNotifications = useAppSelector(
@@ -270,6 +281,14 @@ export const CommunityRail: React.FC = () => {
             {followRequestsCount}
           </span>
         </RailLink>
+      )}
+
+      {canManageCommunityGroups(permissions) && (
+        <RailLink
+          to='/groups'
+          icon='groups'
+          label={intl.formatMessage(messages.groups)}
+        />
       )}
 
       <RailLink

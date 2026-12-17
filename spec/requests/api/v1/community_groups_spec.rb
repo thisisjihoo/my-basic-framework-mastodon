@@ -91,6 +91,14 @@ RSpec.describe 'Community groups' do
       expect(response).to have_http_status(404)
     end
 
+    it "tells why a name cannot be used in the user's language", :aggregate_failures do
+      holder.update!(locale: 'ko')
+      post '/api/v1/community_groups', headers: headers, params: { name: 'a-b' }
+
+      expect(response).to have_http_status(422)
+      expect(response.parsed_body[:error]).to eq I18n.t('activerecord.errors.models.community_group.attributes.name.invalid', locale: :ko)
+    end
+
     it 'rejects names that are taken by a group or an account', :aggregate_failures do
       Fabricate(:account, username: 'alice')
 

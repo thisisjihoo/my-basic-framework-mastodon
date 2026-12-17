@@ -38,9 +38,10 @@ const setUnreadNotifications = (count: number) => {
   unreadNotifications = count;
 };
 
-const setSignedIn = (signedIn: boolean) => {
+const setSignedIn = (signedIn: boolean, permissions = 0) => {
   vi.mocked(useIdentity).mockReturnValue({
     signedIn,
+    permissions,
   } as ReturnType<typeof useIdentity>);
 };
 
@@ -146,5 +147,15 @@ describe('<CommunityRail />', () => {
     const { container } = renderRail();
 
     expect(container.innerHTML).toBe('');
+  });
+
+  it('그룹 메뉴는 그룹 관리 권한이 있을 때만 보인다', () => {
+    const { unmount } = renderRail();
+    expect(screen.queryByRole('link', { name: 'Groups' })).toBeNull();
+    unmount();
+
+    setSignedIn(true, 0x20000000);
+    renderRail();
+    expect(screen.getByRole('link', { name: 'Groups' })).toBeTruthy();
   });
 });

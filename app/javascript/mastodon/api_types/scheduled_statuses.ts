@@ -12,6 +12,7 @@ export interface ApiScheduledStatusJSON {
     visibility: StatusVisibility | null;
     in_reply_to_id: string | number | null;
     quoted_status_id: string | null;
+    community_group_name: string | null;
     poll: unknown;
   };
   media_attachments: ApiMediaAttachmentJSON[];

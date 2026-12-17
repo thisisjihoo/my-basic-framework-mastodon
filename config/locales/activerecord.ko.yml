@@ -38,6 +38,14 @@ ko:
               too_many: 너무 많습니다. %{count}개를 초과할 수 없습니다
             tag:
               unusable: 사용할 수 없음
+        community_group:
+          attributes:
+            name:
+              blank: 그룹 이름을 적어 주세요.
+              invalid: 한글, 영문, 숫자, 밑줄(_)만 쓸 수 있어요.
+              taken: 이미 쓰고 있는 이름이에요(계정 아이디와도 겹칠 수 없어요).
+              too_long: "%{count}자까지 쓸 수 있어요."
+              too_short: "%{count}자 이상이어야 해요."
         doorkeeper/application:
           attributes:
             website:

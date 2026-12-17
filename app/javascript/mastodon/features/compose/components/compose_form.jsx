@@ -23,6 +23,7 @@ import UploadButtonContainer from '../containers/upload_button_container';
 import { countableText } from '../util/counter';
 
 import { ComposeHeader } from 'mastodon/features/community/compose/compose_header';
+import { ComposeAudience, ComposeGroupNotice } from 'mastodon/features/community/groups/compose_group';
 import { EditIndicator } from 'mastodon/features/community/compose/edit_indicator';
 import { ReplyIndicator } from 'mastodon/features/community/compose/reply_indicator';
 import { ScheduleBox, ScheduleButton } from 'mastodon/features/community/compose/schedule_controls';
@@ -303,7 +304,9 @@ class ComposeForm extends ImmutablePureComponent {
 
         <div className='compose-form__highlightable' ref={this.setRef}>
           <div className='compose-form__dropdowns'>
-            <VisibilityButton disabled={this.props.isEditing} />
+            <ComposeAudience>
+              <VisibilityButton disabled={this.props.isEditing} />
+            </ComposeAudience>
           </div>
 
           {this.props.spoiler && (
@@ -350,6 +353,8 @@ class ComposeForm extends ImmutablePureComponent {
             lang={this.props.lang}
             className='compose-form__input'
           />
+
+          <ComposeGroupNotice />
 
           {this.state.textEffectsOpen && <TextEffectBar onApply={this.handleTextEffect} />}
 

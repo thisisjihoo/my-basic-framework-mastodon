@@ -22,7 +22,13 @@ export const textAtCursorMatchesToken = (
 
   word = word.trim();
 
-  if (word.length < 3 || (word[0] && !searchTokens.includes(word[0]))) {
+  // 이 서버: 한글 이름은 짧으므로 '@' 뒤에는 한 글자만 써도 추천한다.
+  const minimumLength = /^[@＠]/.test(word) ? 2 : 3;
+
+  if (
+    word.length < minimumLength ||
+    (word[0] && !searchTokens.includes(word[0]))
+  ) {
     return [null, null] as const;
   }
 

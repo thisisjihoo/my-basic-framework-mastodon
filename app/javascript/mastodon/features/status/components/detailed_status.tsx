@@ -27,9 +27,9 @@ import MediaGallery from 'mastodon/components/media_gallery';
 import { PictureInPicturePlaceholder } from 'mastodon/components/picture_in_picture_placeholder';
 import StatusContent from 'mastodon/components/status_content';
 import { QuotedStatus } from 'mastodon/components/status_quoted';
-import { VisibilityIcon } from 'mastodon/components/visibility_icon';
 import { Audio } from 'mastodon/features/audio';
 import { CollectionPreviewCard } from 'mastodon/features/collections/components/collection_preview_card';
+import { StatusAudience } from 'mastodon/features/community/groups/group_badge';
 import { PermissionNote } from 'mastodon/features/community/status/permission_note';
 import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
@@ -456,7 +456,7 @@ export const DetailedStatus: React.FC<{
 
           {/* 이 서버: 공개 범위 표시는 시각 옆 대신 이름 줄 오른쪽 끝에 둔다 */}
           <span className='community-detail__visibility'>
-            <VisibilityIcon visibility={status.get('visibility')} />
+            <StatusAudience statusId={status.get('id') as string} />
           </span>
 
           {withLogo && (

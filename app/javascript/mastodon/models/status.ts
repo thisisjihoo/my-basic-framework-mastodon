@@ -1,6 +1,7 @@
 import type { RecordOf } from 'immutable';
 
 import type { ApiCollectionJSON } from '@/mastodon/api_types/collections';
+import type { ApiStatusCommunityGroupJSON } from '@/mastodon/api_types/community_groups';
 import type { ApiCustomEmojiJSON } from '@/mastodon/api_types/custom_emoji';
 import type {
   ApiAudioAttachmentJSON,
@@ -46,6 +47,7 @@ export interface StatusShape {
   muted: boolean;
   pinned: boolean;
   viewed_by_permission?: boolean;
+  community_group?: ApiStatusCommunityGroupJSON;
   filtered: FilterResult[];
   sensitive: boolean;
   collapsed: boolean | null;

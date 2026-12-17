@@ -38,6 +38,14 @@ en:
               too_many: are too many, no more than %{count} are allowed
             tag:
               unusable: may not be used
+        community_group:
+          attributes:
+            name:
+              blank: Enter a group name.
+              invalid: Use only Korean or English letters, numbers and underscores.
+              taken: This name is already in use (it also cannot match a username).
+              too_long: Use at most %{count} characters.
+              too_short: Use at least %{count} characters.
         doorkeeper/application:
           attributes:
             website:

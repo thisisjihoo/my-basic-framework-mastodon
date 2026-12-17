@@ -56,3 +56,10 @@ export const isCommunityOperator = (permissions: number) =>
 export const canViewAllContent = (permissions: number) =>
   isCommunityOperator(permissions) ||
   (permissions & PERMISSION_VIEW_ALL_CONTENT) === PERMISSION_VIEW_ALL_CONTENT;
+
+// 커뮤 서버: 그룹 관리 권한(소유자 포함). 서버의 CommunityOperator.manage_groups? 와 같은 기준이며
+// 화면 표시용이다. 구성원 목록은 이 권한이 아니라 isCommunityOperator로 판단한다.
+export const canManageCommunityGroups = (permissions: number) =>
+  isCommunityOperator(permissions) ||
+  (permissions & PERMISSION_MANAGE_COMMUNITY_GROUPS) ===
+    PERMISSION_MANAGE_COMMUNITY_GROUPS;

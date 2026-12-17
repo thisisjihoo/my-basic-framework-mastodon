@@ -7,6 +7,7 @@ import ImmutablePropTypes from 'react-immutable-proptypes';
 
 import Textarea from 'react-textarea-autosize';
 
+import { GroupSuggestion } from '../features/community/groups/suggestion';
 import AutosuggestAccountContainer from '../features/compose/containers/autosuggest_account_container';
 
 import { AutosuggestEmoji } from './autosuggest_emoji';
@@ -165,6 +166,9 @@ const AutosuggestTextarea = forwardRef(({
     } else if (suggestion.type === 'account') {
       inner = <AutosuggestAccountContainer id={suggestion.id} />;
       key   = suggestion.id;
+    } else if (suggestion.type === 'group') {
+      inner = <GroupSuggestion name={suggestion.name} />;
+      key   = `group-${suggestion.id}`;
     }
 
     return (

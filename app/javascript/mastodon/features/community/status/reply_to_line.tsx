@@ -15,7 +15,8 @@ export const ReplyToLine: FC<{ statusId: string }> = ({ statusId }) => {
     targetId ? state.accounts.get(targetId)?.acct : undefined,
   );
 
-  if (!status?.in_reply_to_id) {
+  // 그룹 글은 누구에게 보내는지 구성원에게도 보여 주지 않는다(시안 GroupPostMember).
+  if (!status?.in_reply_to_id || status.community_group) {
     return null;
   }
 

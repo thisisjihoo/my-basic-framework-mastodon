@@ -91,8 +91,11 @@ export const selectStatusConditions = createAppSelector(
     const isPublic =
       !!status && ['public', 'unlisted'].includes(status.visibility);
     const isMine = status?.account === userId;
+    // 이 서버: 그룹 글은 쓴 사람도 부스트하거나 인용할 수 없다(서버는 visibility를 private으로 보낸다).
     const isMineAndPrivate =
-      userId === status?.account && status.visibility === 'private';
+      userId === status?.account &&
+      status.visibility === 'private' &&
+      !status.community_group;
     const quoteApproval = status?.quote_approval?.current_user;
     return {
       isPublic,
@@ -102,8 +105,7 @@ export const selectStatusConditions = createAppSelector(
       isNotMine: !isMine,
       isQuoted: !!status && !!userId && quotedAccountId === userId,
       isNotDirect: !!status && status.visibility !== 'direct',
-      isPrivateReblog:
-        userId === status?.account && status.visibility === 'private',
+      isPrivateReblog: isMineAndPrivate,
       isBoosted: status?.reblogged ?? false,
       isBoostingAllowed: isPublic || isMineAndPrivate,
       isQuoteAutomaticallyAccepted:

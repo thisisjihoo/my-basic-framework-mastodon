@@ -197,7 +197,8 @@ export const mentionsNobody = (status) => {
   const original = status.reblog ?? status;
   const replyToSomeoneElse = original.in_reply_to_id && original.in_reply_to_account_id !== original.account.id;
 
-  return original.visibility !== 'direct' && original.mentions.length === 0 && !replyToSomeoneElse;
+  // 그룹 글은 멘션 목록을 숨기고 오므로 따로 뺀다.
+  return original.visibility !== 'direct' && !original.community_group && original.mentions.length === 0 && !replyToSomeoneElse;
 };
 
 /**

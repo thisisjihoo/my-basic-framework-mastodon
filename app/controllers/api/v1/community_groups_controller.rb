@@ -10,6 +10,12 @@ class Api::V1::CommunityGroupsController < Api::BaseController
   before_action -> { authorize :community_group, :manage? }
   before_action :set_group, except: [:index, :create]
 
+  # 이름을 못 쓰는 이유를 입력칸 아래에 그대로 보여 줄 수 있게 첫 문장만 보낸다.
+  rescue_from ActiveRecord::RecordInvalid do |e|
+    # 여기는 언어 설정(around_action) 밖이라 이용자 언어를 다시 맞춘다.
+    set_locale { render json: { error: e.record.errors.first&.message || e.to_s }, status: 422 }
+  end
+
   def index
     groups = CommunityGroup.kept.alphabetic
     groups = groups.includes(:memberships) if CommunityOperator.operator?(current_account)
