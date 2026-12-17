@@ -113,6 +113,8 @@ namespace :api, format: false do
     resources :bookmarks, only: [:index]
     resources :pending_mentions, only: [:index] # 커뮤 서버: 답장할 멘션
 
+    resources :mention_suggestions, only: [:index] # 커뮤 서버: '@' 사람 추천
+
     # 커뮤 서버: 그룹 멘션
     resources :community_groups, only: [:index, :create, :show, :update, :destroy] do
       resource :members, only: [:show, :create, :destroy], module: :community_groups

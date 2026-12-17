@@ -15,7 +15,7 @@ export default class AutosuggestAccount extends ImmutablePureComponent {
 
     return (
       <div className='autosuggest-account' title={account.get('acct')}>
-        <Avatar account={account} size={24} />
+        <Avatar account={account} size={36} />
         <DisplayName account={account} />
       </div>
     );

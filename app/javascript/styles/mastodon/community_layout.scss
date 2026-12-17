@@ -2209,6 +2209,8 @@ $community-group-text: color-mix(
   display: flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
+  padding: 6px 12px;
 
   .community-group-avatar {
     width: 36px;
@@ -2561,7 +2563,28 @@ $community-group-text: color-mix(
 }
 
 // '@' 추천에서 고른 줄: 공식 보라색 대신 시안처럼 옅은 바탕(그룹 표시가 묻히지 않게)
+.autosuggest-textarea__suggestions {
+  max-height: 290px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .autosuggest-textarea__suggestions__item {
+  flex: none;
+
+  .autosuggest-account .account__avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .autosuggest-account {
+    gap: 8px;
+  }
+
+  .autosuggest-account .display-name strong {
+    font-weight: 700;
+  }
+
   .community-group-suggestion {
     width: 100%;
   }
@@ -2574,6 +2597,49 @@ $community-group-text: color-mix(
     .display-name,
     .display-name__account {
       color: inherit;
+    }
+  }
+}
+
+// 사람(@아이디)과 그룹(@그룹)을 부른 글자의 색. 올린 글과 쓰는 중인 글이 같다.
+.status__content__text {
+  a.mention:not(.hashtag),
+  .community-group-mention {
+    color: $community-group-text;
+    font-weight: 500;
+  }
+}
+
+.autosuggest-textarea {
+  position: relative;
+}
+
+.compose-form .autosuggest-textarea__textarea {
+  text-rendering: auto;
+  letter-spacing: normal;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+// 쓰는 중인 글 위에 겹치는 층(mention_highlight.tsx). 줄바꿈이 어긋나지 않게 글자 굵기는 바꾸지 않는다.
+.compose-form .community-mention-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+
+  mark {
+    background: transparent;
+    color: $community-group-text;
+  }
+
+  + .autosuggest-textarea__textarea {
+    color: transparent;
+    caret-color: var(--color-text-primary);
+
+    &::selection {
+      color: transparent;
     }
   }
 }

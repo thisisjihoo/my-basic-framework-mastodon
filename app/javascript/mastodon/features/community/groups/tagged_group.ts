@@ -9,31 +9,37 @@ const matches = (token: string, name: string) =>
   token === name ||
   (token.startsWith(name) && /^[가-힣]/.test(token.slice(name.length)));
 
-export const findTaggedGroups = (
-  text: string,
-  groups: ApiCommunityGroupJSON[],
-) => {
+type Group = Pick<ApiCommunityGroupJSON, 'id' | 'name'>;
+
+// 글에서 그룹을 부른 자리. 끝은 조사를 뺀 이름까지다.
+export const findGroupTags = <T extends Group>(text: string, groups: T[]) => {
   const longestFirst = groups.toSorted((a, b) => b.name.length - a.name.length);
-  const found = new Set<ApiCommunityGroupJSON>();
 
-  for (const [, token] of text.normalize('NFC').matchAll(TAG_RE)) {
-    const group =
-      token &&
-      longestFirst.find(({ name }) =>
-        matches(token.toLowerCase(), name.toLowerCase()),
-      );
-    if (group) found.add(group);
-  }
-
-  return [...found];
+  return [...text.matchAll(TAG_RE)].flatMap(({ index, 1: token = '' }) => {
+    const group = longestFirst.find(({ name }) =>
+      matches(token.toLowerCase(), name.toLowerCase()),
+    );
+    return group
+      ? [{ group, start: index, end: index + group.name.length + 1 }]
+      : [];
+  });
 };
 
-// '@' 추천: 이름 어디에 들어 있어도 찾는다.
+export const findTaggedGroups = <T extends Group>(
+  text: string,
+  groups: T[],
+) => [
+  ...new Set(
+    findGroupTags(text.normalize('NFC'), groups).map(({ group }) => group),
+  ),
+];
+
+// '@' 추천: 친 글자로 시작하는 그룹
 export const suggestGroups = (
   token: string,
   groups: ApiCommunityGroupJSON[],
 ) => {
   const query = token.slice(1).normalize('NFC').toLowerCase();
 
-  return groups.filter(({ name }) => name.toLowerCase().includes(query));
+  return groups.filter(({ name }) => name.toLowerCase().startsWith(query));
 };

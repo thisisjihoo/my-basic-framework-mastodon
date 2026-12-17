@@ -29,7 +29,7 @@ module FormattingHelper
   def status_content_format(status)
     quoted_status = status.quote&.quoted_status if status.local?
 
-    html_aware_format(status.text, status.local?, preloaded_accounts: mentionable_accounts(status), quoted_status: quoted_status, text_effects: true)
+    html_aware_format(status.text, status.local?, preloaded_accounts: mentionable_accounts(status), quoted_status: quoted_status, community_group_name: status.try(:community_group)&.name, text_effects: true)
   end
 
   def rss_status_content_format(status)

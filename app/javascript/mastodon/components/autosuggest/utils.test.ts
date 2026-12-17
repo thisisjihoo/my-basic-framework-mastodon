@@ -35,6 +35,18 @@ describe('textAtCursorMatchesToken', () => {
       [null, null],
     ],
     [
+      ['@', 1, ['@']],
+      [1, '@'],
+    ],
+    [
+      ['안녕 @', 4, ['@']],
+      [4, '@'],
+    ],
+    [
+      ['a@', 2, ['@']],
+      [null, null],
+    ],
+    [
       ['@alice reply', 12, ['@']],
       [1, '@alice reply'],
     ],

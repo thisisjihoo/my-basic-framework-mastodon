@@ -559,7 +559,7 @@ export function clearComposeSuggestions() {
 
 const fetchComposeSuggestionsAccounts = throttle((dispatch, getState, token) => {
   // 이 서버: 그룹 관리 권한이 있으면 그룹도 함께 추천한다(권한이 없으면 목록이 비어 있다).
-  const groups = suggestGroups(token, getState().communityGroups.items ?? []).slice(0, 4);
+  const groups = suggestGroups(token, getState().communityGroups.items ?? []);
   if (groups.length > 0) {
     dispatch(readyComposeSuggestionsAccounts(token, [], groups));
   }
@@ -570,13 +570,12 @@ const fetchComposeSuggestionsAccounts = throttle((dispatch, getState, token) => 
 
   fetchComposeSuggestionsAccountsController = new AbortController();
 
-  api().get('/api/v1/accounts/search', {
+  // 이 서버: 친 글자로 시작하는 이 서버 사람만 추천한다.
+  api().get('/api/v1/mention_suggestions', {
     signal: fetchComposeSuggestionsAccountsController.signal,
 
     params: {
       q: token.slice(1),
-      resolve: false,
-      limit: 4,
     },
   }).then(response => {
     dispatch(importFetchedAccounts(response.data));

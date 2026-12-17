@@ -22,13 +22,14 @@ class TextFormatter
   # @option options [Boolean] :with_rel_me
   # @option options [Array<Account>] :preloaded_accounts
   # @option options [Boolean] :text_effects 커뮤 서버: **굵게** 같은 텍스트 효과(TextEffects)
+  # @option options [String] :community_group_name 커뮤 서버: 본문에서 색을 넣을 그룹 이름
   def initialize(text, options = {})
     @text    = text
     @options = DEFAULT_OPTIONS.merge(options)
   end
 
   def entities
-    @entities ||= Extractor.extract_entities_with_indices(text, extract_url_without_protocol: false)
+    @entities ||= with_group_entities(Extractor.extract_entities_with_indices(text, extract_url_without_protocol: false))
   end
 
   def to_s
@@ -88,6 +89,22 @@ class TextFormatter
 
   private
 
+  # 커뮤 서버: @그룹이름도 멘션처럼 다룬다. 영문 이름은 계정 멘션으로도 잡히므로 그 자리를 바꾸고,
+  # 링크 주소 안에 있는 것은 건드리지 않는다.
+  def with_group_entities(found)
+    return found if options[:community_group_name].blank?
+
+    groups = CommunityGroup.tag_entities(text, options[:community_group_name]).reject do |group|
+      found.any? { |entity| entity[:url] && overlap?(entity, group) }
+    end
+
+    found.reject { |entity| groups.any? { |group| overlap?(entity, group) } } + groups
+  end
+
+  def overlap?(one, other)
+    one[:indices].first < other[:indices].last && other[:indices].first < one[:indices].last
+  end
+
   def rewrite
     entities.sort_by! do |entity|
       entity[:indices].first
@@ -114,6 +131,8 @@ class TextFormatter
       link_to_hashtag(entity)
     elsif entity[:screen_name]
       link_to_mention(entity)
+    elsif entity[:group]
+      %(<span class="community-group-mention" translate="no">@#{h(entity[:group])}</span>)
     end
   end
 

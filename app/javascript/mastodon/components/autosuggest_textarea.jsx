@@ -7,6 +7,7 @@ import ImmutablePropTypes from 'react-immutable-proptypes';
 
 import Textarea from 'react-textarea-autosize';
 
+import { MentionHighlight } from '../features/community/compose/mention_highlight';
 import { GroupSuggestion } from '../features/community/groups/suggestion';
 import AutosuggestAccountContainer from '../features/compose/containers/autosuggest_account_container';
 
@@ -38,6 +39,7 @@ const AutosuggestTextarea = forwardRef(({
   const [suggestionsHidden, setSuggestionsHidden] = useState(true);
   const [selectedSuggestion, setSelectedSuggestion] = useState(0);
   const [textareaElement, setTextareaElement] = useState(null);
+  const suggestionsRef = useRef(null);
   const lastTokenRef = useRef(null);
   const tokenStartRef = useRef(0);
 
@@ -146,6 +148,16 @@ const AutosuggestTextarea = forwardRef(({
     }
   }, [suggestions, textareaRef, setSuggestionsHidden]);
 
+  // 이 서버: 추천이 길면 목록 안에서 스크롤된다. 화살표로 고른 줄이 보이게 따라간다.
+  useEffect(() => {
+    suggestionsRef.current?.children[selectedSuggestion]?.scrollIntoView({ block: 'nearest' });
+  }, [selectedSuggestion]);
+
+  // 목록의 스크롤 막대를 눌러도 입력칸의 커서가 사라지지(목록이 닫히지) 않게 한다.
+  const keepFocus = useCallback((e) => {
+    e.preventDefault();
+  }, []);
+
   // Hack to force Firefox to change language in autocorrect
   useEffect(() => {
     if (lang && textareaRef.current && textareaRef.current === document.activeElement) {
@@ -185,6 +197,7 @@ const AutosuggestTextarea = forwardRef(({
 
   return (
     <div className={classNames('autosuggest-textarea', className)}>
+      <MentionHighlight text={value ?? ''} textarea={textareaElement} />
       <Textarea
         ref={handleRef}
         className='autosuggest-textarea__textarea'
@@ -214,7 +227,7 @@ const AutosuggestTextarea = forwardRef(({
         >
           {({ props }) => (
             <div {...props}>
-              <div className='autosuggest-textarea__suggestions' style={{ width: textareaElement?.clientWidth }}>
+              <div ref={suggestionsRef} role='presentation' onMouseDown={keepFocus} className='autosuggest-textarea__suggestions' style={{ width: textareaElement?.clientWidth }}>
                 {suggestions.map(renderSuggestion)}
               </div>
             </div>

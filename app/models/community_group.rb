@@ -59,6 +59,16 @@ class CommunityGroup < ApplicationRecord
       tokens.filter_map { |token| groups.find { |group| token_matches?(token, group.name.downcase) } }.uniq
     end
 
+    # 본문에서 이 그룹을 부른 자리. 색을 넣는 데 쓰며, 조사는 빼고 이름까지만 가리킨다.
+    def tag_entities(text, name)
+      text.to_enum(:scan, TAG_RE).filter_map do
+        match = Regexp.last_match
+        next unless token_matches?(match[1].downcase, name.downcase)
+
+        { group: match[1][0, name.length], indices: [match.begin(0), match.begin(0) + name.length + 1] }
+      end
+    end
+
     # 구성원으로 넣을 수 있는 계정: 지금 쓸 수 있는 이 서버 계정
     def eligible_accounts
       Account.local.without_suspended.without_requested_deletion.joins(:user).merge(User.confirmed.approved.enabled)
