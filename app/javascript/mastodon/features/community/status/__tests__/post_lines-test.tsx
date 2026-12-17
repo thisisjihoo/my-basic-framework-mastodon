@@ -59,6 +59,16 @@ describe('<ReplyToLine />', () => {
     expect(screen.getByRole('link', { name: '@chara_a' })).toBeTruthy();
   });
 
+  it('names everyone mentioned', () => {
+    status.current = {
+      ...reply,
+      mentions: [...reply.mentions, { id: '3', acct: 'chara_c' }],
+    };
+    const { container } = render(<ReplyToLine statusId='10' />);
+
+    expect(container.textContent).toBe('Reply to @chara_a, @chara_c');
+  });
+
   it('does not name anyone when the person is unknown', () => {
     status.current = { ...reply, mentions: [] };
     render(<ReplyToLine statusId='10' />);
@@ -68,7 +78,7 @@ describe('<ReplyToLine />', () => {
   });
 
   it('marks a reply to myself as a continued thread', () => {
-    status.current = { ...reply, in_reply_to_account_id: '1' };
+    status.current = { ...reply, in_reply_to_account_id: '1', mentions: [] };
     render(<ReplyToLine statusId='10' />);
 
     expect(screen.getByText('Continued thread')).toBeTruthy();

@@ -11,6 +11,8 @@ import { FormattedMessage } from 'react-intl';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
+import type { Map as ImmutableMap } from 'immutable';
+
 import AlternateEmailIcon from '@/material-icons/400-24px/alternate_email.svg?react';
 import { AnimatedNumber } from 'mastodon/components/animated_number';
 import { Avatar } from 'mastodon/components/avatar';
@@ -31,8 +33,7 @@ import { Audio } from 'mastodon/features/audio';
 import { CollectionPreviewCard } from 'mastodon/features/collections/components/collection_preview_card';
 import { StatusAudience } from 'mastodon/features/community/groups/group_badge';
 import { PermissionNote } from 'mastodon/features/community/status/permission_note';
-import type { ReplyStatus } from 'mastodon/features/community/status/reply_mention';
-import { withoutReplyTarget } from 'mastodon/features/community/status/reply_mention';
+import { withoutRecipients } from 'mastodon/features/community/status/reply_mention';
 import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
@@ -493,9 +494,9 @@ export const DetailedStatus: React.FC<{
               status={status}
               onTranslate={handleTranslate}
               {...({
-                statusContent: withoutReplyTarget(
+                statusContent: withoutRecipients(
                   statusContentProps.statusContent,
-                  status as ReplyStatus,
+                  status as ImmutableMap<string, unknown>,
                 ),
               } as any)}
             />

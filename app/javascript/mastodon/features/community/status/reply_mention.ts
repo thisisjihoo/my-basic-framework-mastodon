@@ -2,89 +2,129 @@ import type { List as ImmutableList, Map as ImmutableMap } from 'immutable';
 
 import { compareUrls } from 'mastodon/utils/compare_urls';
 
-const isSpace = (node: ChildNode | null) =>
-  node?.nodeType === Node.TEXT_NODE && !node.textContent?.trim();
+const isBlank = (node: ChildNode | null) =>
+  (node?.nodeType === Node.TEXT_NODE && !node.textContent?.trim()) ||
+  (node instanceof HTMLElement && node.localName === 'br');
 
-// 본문 맨 앞에 이어진 멘션 중에서 targetUrl을 가리키는 것을 뺀다. 나머지 멘션은 그대로 둔다.
-// 바로 뒤에 글자가 붙어 있으면("@admin님") 문장의 일부이므로 빼지 않는다.
-// 빼고 나서 아무것도 안 남으면 null.
-export const removeLeadingMention = (html: string, targetUrl: string) => {
-  const template = document.createElement('template');
-  template.innerHTML = html.trim();
+const isMention = (node: ChildNode | null): node is HTMLElement =>
+  node instanceof HTMLElement && node.classList.contains('h-card');
 
-  const paragraph = template.content.firstElementChild;
-  if (paragraph?.localName !== 'p') return html;
+// 멘션 옆에 글자가 붙어 있으면("@admin님") 문장의 일부다.
+const isApart = (neighbor: ChildNode | null, side: RegExp) =>
+  !neighbor ||
+  isBlank(neighbor) ||
+  isMention(neighbor) ||
+  (neighbor.nodeType === Node.TEXT_NODE &&
+    side.test(neighbor.textContent ?? ''));
 
-  let node = paragraph.firstChild;
+// 문단의 한쪽 끝에 이어진 멘션 가운데 urls에 있는 것을 빼고, 그 자리의 빈칸도 지운다.
+const trimMentions = (
+  paragraph: Element,
+  urls: string[],
+  edge: 'start' | 'end',
+) => {
+  const fromStart = edge === 'start';
+  const first = () => (fromStart ? paragraph.firstChild : paragraph.lastChild);
+  let node = first();
   let removed = false;
 
-  while (node) {
-    const next: ChildNode | null = node.nextSibling;
+  while (node && (isMention(node) || isBlank(node))) {
+    const inner: ChildNode | null = fromStart
+      ? node.nextSibling
+      : node.previousSibling;
+    const href = isMention(node)
+      ? node.querySelector<HTMLAnchorElement>('a.mention')?.href
+      : undefined;
 
-    if (node instanceof HTMLElement && node.classList.contains('h-card')) {
-      const link = node.querySelector<HTMLAnchorElement>('a.mention');
-      const endsHere =
-        !next ||
-        (next instanceof HTMLElement && next.localName === 'br') ||
-        /^\s/.test(next.textContent ?? '');
-
-      if (link && endsHere && compareUrls(link.href, targetUrl)) {
-        node.remove();
-        removed = true;
-      }
-    } else if (!isSpace(node)) {
-      break;
+    if (
+      href &&
+      isApart(inner, fromStart ? /^\s/ : /\s$/) &&
+      urls.some((url) => compareUrls(href, url))
+    ) {
+      node.remove();
+      removed = true;
     }
-
-    node = next;
+    node = inner;
   }
 
-  if (!removed) return html;
+  if (!removed) return false;
 
-  // 멘션이 있던 자리 뒤의 빈칸과 줄바꿈도 지운다.
-  while (
-    paragraph.firstChild &&
-    (isSpace(paragraph.firstChild) ||
-      (paragraph.firstChild as Element).localName === 'br')
-  ) {
-    paragraph.firstChild.remove();
+  while (isBlank(first())) {
+    first()?.remove();
   }
-  if (paragraph.firstChild?.nodeType === Node.TEXT_NODE) {
-    paragraph.firstChild.textContent =
-      paragraph.firstChild.textContent?.trimStart() ?? '';
+  const text = first();
+  if (text?.nodeType === Node.TEXT_NODE) {
+    text.textContent = fromStart
+      ? (text.textContent ?? '').trimStart()
+      : (text.textContent ?? '').trimEnd();
   }
   if (!paragraph.hasChildNodes()) {
     paragraph.remove();
   }
-
-  return template.content.textContent.trim() ? template.innerHTML : null;
+  return true;
 };
 
-export type ReplyStatus = ImmutableMap<string, unknown>;
+// 본문 맨 앞과 맨 뒤에 있는 urls의 멘션을 뺀다. 문장 중간의 멘션은 빼면 말이 안 되므로 둔다.
+// 빼고 나서 아무것도 안 남으면 null.
+export const removeEdgeMentions = (html: string, urls: string[]) => {
+  const template = document.createElement('template');
+  template.innerHTML = html.trim();
+  const { content } = template;
 
-// 답글 위에 "@아이디 님에게 보내는 답글"(ReplyToLine)이 보이면 본문 앞의 같은 @아이디는 숨긴다.
+  const start = content.firstElementChild;
+  const startRemoved =
+    start?.localName === 'p' && trimMentions(start, urls, 'start');
+  const end = content.lastElementChild;
+  const endRemoved = end?.localName === 'p' && trimMentions(end, urls, 'end');
+
+  if (!startRemoved && !endRemoved) return html;
+  return content.textContent.trim() ? template.innerHTML : null;
+};
+
+interface Person {
+  id: string;
+  acct: string;
+  url?: string;
+}
+
+// 답글 위에 이름을 보여 줄 사람: 답글 받는 사람과 글에서 언급한 사람 전부. 글쓴이 자신은 뺀다.
+// 아직 불러오지 않은 계정은 글의 멘션 목록에서 아이디를 찾는다.
+export const replyRecipients = (
+  authorId: string,
+  target: { id?: string | null; acct?: string },
+  mentions: Person[],
+): Person[] => {
+  const mentioned = mentions.find(({ id }) => id === target.id);
+  const acct = target.acct ?? mentioned?.acct;
+  const people =
+    target.id && acct ? [{ id: target.id, acct, url: mentioned?.url }] : [];
+
+  return [...people, ...mentions.filter(({ id }) => id !== target.id)].filter(
+    ({ id }) => id !== authorId,
+  );
+};
+
+// 답글 위의 줄(ReplyToLine)에 나온 사람의 @아이디를 본문에서 숨긴다.
 // 화면에서만 빼는 것이라 글 자체와 알림은 그대로다. 그룹 글에는 그 줄이 없으므로 숨기지 않는다.
-export const withoutReplyTarget = (html: string, status: ReplyStatus) => {
-  const targetId = status.get('in_reply_to_account_id') as string | null;
-
-  if (
-    !status.get('in_reply_to_id') ||
-    !targetId ||
-    targetId === status.getIn(['account', 'id']) ||
-    status.get('community_group')
-  ) {
+export const withoutRecipients = (
+  html: string,
+  status: ImmutableMap<string, unknown>,
+) => {
+  if (!status.get('in_reply_to_id') || status.get('community_group')) {
     return html;
   }
 
-  const mentions = status.get('mentions') as ImmutableList<
-    ImmutableMap<string, string>
-  >;
-  const url = mentions
-    .find((mention) => mention.get('id') === targetId)
-    ?.get('url');
-  if (!url) return html;
+  const mentions = (
+    status.get('mentions') as ImmutableList<ImmutableMap<string, string>>
+  ).toJS() as unknown as Person[];
+  const urls = replyRecipients(
+    status.getIn(['account', 'id']) as string,
+    { id: status.get('in_reply_to_account_id') as string | null },
+    mentions,
+  ).flatMap(({ url }) => url ?? []);
+  if (urls.length === 0) return html;
 
-  const content = removeLeadingMention(html, url);
+  const content = removeEdgeMentions(html, urls);
   if (content !== null) return content;
 
   // 멘션만 있는 글은 사진이나 투표가 있을 때만 비운다(아무것도 없는 글로 보이지 않게).

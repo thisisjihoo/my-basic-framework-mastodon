@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { FC } from 'react';
 
 import { FormattedMessage } from 'react-intl';
@@ -7,7 +8,10 @@ import { Link } from 'react-router-dom';
 import { useStatus } from '@/mastodon/hooks/useStatus';
 import { useAppSelector } from '@/mastodon/store';
 
-// 이 서버: 답글이면 본문 위에 "@이름 님에게 보내는 답글"을 보여 준다.
+import { replyRecipients } from './reply_mention';
+
+// 이 서버: 답글이면 본문 위에 "@이름, @이름 님에게 보내는 답글"을 보여 준다.
+// 답글 받는 사람과 글에서 언급한 사람이 모두 나온다.
 export const ReplyToLine: FC<{ statusId: string }> = ({ statusId }) => {
   const status = useStatus(statusId);
   const targetId = status?.in_reply_to_account_id;
@@ -20,29 +24,33 @@ export const ReplyToLine: FC<{ statusId: string }> = ({ statusId }) => {
     return null;
   }
 
-  // 아직 불러오지 않은 계정이면 글의 멘션 목록에서 아이디를 찾는다.
-  const acct =
-    knownAcct ??
-    status.mentions.find((mention) => mention.id === targetId)?.acct;
+  const recipients = replyRecipients(
+    status.account,
+    { id: targetId, acct: knownAcct },
+    status.mentions,
+  );
 
   return (
     <div className='community-post__reply-to'>
-      {targetId === status.account ? (
-        <FormattedMessage
-          id='status.continued_thread'
-          defaultMessage='Continued thread'
-        />
-      ) : acct ? (
+      {recipients.length > 0 ? (
         <FormattedMessage
           id='community.status.reply_to'
           defaultMessage='Reply to {name}'
           values={{
-            name: (
-              <Link to={`/@${acct}`} data-hover-card-account={targetId}>
-                @{acct}
-              </Link>
-            ),
+            name: recipients.map(({ id, acct }, index) => (
+              <Fragment key={id}>
+                {index > 0 && ', '}
+                <Link to={`/@${acct}`} data-hover-card-account={id}>
+                  @{acct}
+                </Link>
+              </Fragment>
+            )),
           }}
+        />
+      ) : targetId === status.account ? (
+        <FormattedMessage
+          id='status.continued_thread'
+          defaultMessage='Continued thread'
         />
       ) : (
         <FormattedMessage

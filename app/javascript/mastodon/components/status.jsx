@@ -27,7 +27,7 @@ import { displayMedia } from '../initial_state';
 import { injectIntl } from './intl';
 import { PermissionNote } from '@/mastodon/features/community/status/permission_note';
 import { PostHeader } from '@/mastodon/features/community/status/post_header';
-import { withoutReplyTarget } from '@/mastodon/features/community/status/reply_mention';
+import { withoutRecipients } from '@/mastodon/features/community/status/reply_mention';
 import { ReplyToLine } from '@/mastodon/features/community/status/reply_to_line';
 import { LinkedDisplayName } from './display_name';
 import { getHashtagBarForStatus } from './hashtag_bar';
@@ -577,7 +577,7 @@ class Status extends ImmutablePureComponent {
     const permissionNote = <PermissionNote statusId={status.get('id')} />;
     const {statusContentProps, hashtagBar} = getHashtagBarForStatus(status);
     // ReplyToLine이 보일 때만, 같은 @아이디가 본문에 또 나오지 않게 한다.
-    const statusContent = !skipPrepend && !isQuotedPost ? withoutReplyTarget(statusContentProps.statusContent, status) : statusContentProps.statusContent;
+    const statusContent = !skipPrepend && !isQuotedPost ? withoutRecipients(statusContentProps.statusContent, status) : statusContentProps.statusContent;
 
     const header = this.props.headerRenderFn
       ? this.props.headerRenderFn({ statusId: status.get('id'), account, avatarSize, messages, onHeaderClick: this.handleHeaderClick, featured })
