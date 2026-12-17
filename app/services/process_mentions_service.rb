@@ -102,7 +102,7 @@ class ProcessMentionsService < BaseService
     return unless @status.community_group_id?
 
     # scan_text!에서 글을 저장할 때 새 멘션도 저장되므로 기록까지 지운다.
-    @current_mentions, outside = @current_mentions.partition { |mention| @status.community_group.member?(mention.account) }
+    @current_mentions, outside = @current_mentions.partition { |mention| @status.community_group.reachable?(mention.account) }
     outside.each(&:destroy)
   end
 

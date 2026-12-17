@@ -53,8 +53,7 @@ module CommunityOperator
     following   = account.active_relationships.where(target_account_id: author_ids).pluck(:target_account_id).to_set
     blocked_by  = account.blocked_by_relationships.where(account_id: author_ids).pluck(:account_id).to_set
     mentioned   = Mention.where(account_id: account.id, status_id: statuses.map(&:id)).pluck(:status_id).to_set
-
-    group_ids   = CommunityGroupMembership.where(account_id: account.id, community_group_id: statuses.filter_map(&:community_group_id).uniq).pluck(:community_group_id).to_set
+    group_ids   = CommunityGroupMembership.where(account_id: account.id, community_group_id: statuses.filter_map(&:community_group_id)).pluck(:community_group_id).to_set
 
     statuses.reject do |status|
       if status.community_group_id?

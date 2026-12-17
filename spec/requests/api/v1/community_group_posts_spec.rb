@@ -177,6 +177,17 @@ RSpec.describe 'Community group posts', :inline_jobs do
       expect(response.parsed_body[:descendants].pluck(:id)).to eq [reply.id.to_s]
     end
 
+    it 'notify the operator when written, and stay hidden once the permission is gone', :aggregate_failures do
+      reply = write(member, "@#{viewer.account.username} 봐 주세요", in_reply_to_id: status.id)
+      expect(notified_statuses(viewer)).to eq [reply.id]
+      expect(ids_at(viewer, '/api/v1/pending_mentions')).to eq [reply.id]
+
+      viewer.update!(role: nil)
+      expect(sees?(viewer, reply)).to be false
+      expect(ids_at(viewer, '/api/v1/pending_mentions')).to be_empty
+      expect(ids_at(viewer, "/api/v1/accounts/#{member.account_id}/statuses")).to be_empty
+    end
+
     it 'cannot switch to another group' do
       Fabricate(:community_group, name: '그룹B')
       post '/api/v1/statuses', headers: headers_for(holder), params: { status: '@그룹B 여기요', in_reply_to_id: status.id }

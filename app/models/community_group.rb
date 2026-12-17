@@ -88,14 +88,20 @@ class CommunityGroup < ApplicationRecord
     memberships.exists?(account_id: account.id)
   end
 
-  # 글을 올릴 때: 구성원이 아닌 사람의 멘션은 지우고, 모든 구성원에게 멘션 기록을 만든다.
+  # 글에서 @로 부르면 알림을 받을 수 있는 사람: 구성원과, 어차피 모든 글을 보는 열람 권한자.
+  # 볼 수 있는 사람이 늘어나지는 않는다.
+  def reachable?(account)
+    member?(account) || CommunityOperator.view_all?(account)
+  end
+
+  # 글을 올릴 때: 이 글을 볼 수 없는 사람의 멘션은 지우고, 모든 구성원에게 멘션 기록을 만든다.
   # notify_all이 아니면(그룹 글에 단 답글) 알림이 가지 않는 기록(silent)으로 만든다.
   def address!(status, notify_all:)
     with_lock do
       raise Mastodon::ValidationError, I18n.t('community_groups.errors.deleted') if discarded?
 
       member_ids = memberships.pluck(:account_id) - [status.account_id]
-      status.mentions.where.not(account_id: member_ids).delete_all
+      status.mentions.where.not(account_id: member_ids).includes(account: { user: :role }).find_each { |mention| mention.destroy unless CommunityOperator.view_all?(mention.account) }
       Mention.insert_all(member_ids.map { |account_id| { status_id: status.id, account_id: account_id, silent: true } }, unique_by: [:account_id, :status_id]) if member_ids.any?
 
       if notify_all

@@ -136,7 +136,7 @@ class PostStatusService < BaseService
   def drop_mentions_outside_community_group!(status)
     return if @community_group.nil?
 
-    outside = status.mentions.to_a.reject { |mention| @community_group.member?(mention.account) }
+    outside = status.mentions.to_a.reject { |mention| @community_group.reachable?(mention.account) }
     status.mentions.delete(*outside) if outside.any?
   end
 

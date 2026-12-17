@@ -68,7 +68,8 @@ class AccountStatusesFilter
 
     scope.merge!(filtered_reblogs_scope) if reblogs_may_occur?
 
-    scope
+    # 커뮤 서버: 멘션 기록이 남아 있어도 지금 볼 수 없는 그룹 글은 뺀다.
+    scope.merge(Status.without_hidden_group_posts(current_account))
   end
 
   def visibility_scope(scope)
