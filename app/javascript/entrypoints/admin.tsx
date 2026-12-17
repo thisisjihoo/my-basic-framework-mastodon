@@ -147,6 +147,15 @@ on('change', '.filter-subset--with-select select', ({ target }) => {
   if (target instanceof HTMLSelectElement) target.form?.submit();
 });
 
+// 서버원 관리: 역할을 바꾸면 "바꾸기" 버튼을 보여 준다.
+on('change', '.settings-members__role select', ({ target }) => {
+  if (target instanceof HTMLSelectElement) {
+    target
+      .closest('.settings-members__role')
+      ?.classList.add('settings-members__role--changed');
+  }
+});
+
 const onDomainBlockSeverityChange = (target: HTMLSelectElement) => {
   const rejectMediaDiv = document.querySelector(
     '.input.with_label.domain_block_reject_media',

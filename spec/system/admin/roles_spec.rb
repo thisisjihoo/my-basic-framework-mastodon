@@ -14,6 +14,7 @@ RSpec.describe 'Admin::Roles' do
       fill_in 'user_role_name', with: 'Baz'
       fill_in 'user_role_position', with: '1'
       check 'user_role_permissions_as_keys_manage_reports'
+      find('.settings-permissions summary').click
       check 'user_role_permissions_as_keys_manage_roles'
 
       expect { click_on I18n.t('admin.roles.add_new') }
@@ -48,6 +49,7 @@ RSpec.describe 'Admin::Roles' do
       # Valid submission
       fill_in 'user_role_name', with: 'Baz'
       fill_in 'user_role_position', with: '5' # Lower than user
+      find('.settings-permissions summary').click
       check 'user_role_permissions_as_keys_manage_roles' # User has permission
       expect { click_on I18n.t('admin.roles.add_new') }
         .to change(UserRole, :count)

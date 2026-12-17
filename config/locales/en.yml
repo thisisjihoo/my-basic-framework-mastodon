@@ -1510,6 +1510,17 @@ en:
       hint: Posts containing this word are collapsed behind a warning. You can still open them.
       invalid: Enter a word between 1 and %{count} characters long.
       word: Word to mute
+    invites:
+      empty: You have not created any invite links yet.
+      link: Invite link
+      uses: Uses
+    members:
+      apply: Change
+      empty: No members match.
+      role: Role of %{name}
+      select: Select %{name}
+      select_all: Select all
+      suspend: Suspend selected accounts
     menu:
       appearance: Display
       blocks: Blocked accounts
@@ -1517,6 +1528,7 @@ en:
       filters: Muted words
       invites: Invite people
       login_activities: Login history
+      members: Members
       notifications: Notifications
       profile: Profile
     notifications:
@@ -1560,6 +1572,22 @@ en:
       preferences: Preferences
       profile: Profile
       search: Search
+    roles:
+      back: All roles
+      groups:
+        community: Permissions added by this server
+        more: Other official permissions
+        official: Administration permissions
+      hint: Each role can use different administration features. Give members a role in Members.
+      owner: Owner
+      owner_hint: All permissions · cannot be edited
+      people_count:
+        one: "%{count} person"
+        other: "%{count} people"
+      permissions_count:
+        one: "%{count} permission"
+        other: "%{count} permissions"
+      position_hint: A role can manage roles with a smaller number.
   contrast:
     auto: Auto
     high: High

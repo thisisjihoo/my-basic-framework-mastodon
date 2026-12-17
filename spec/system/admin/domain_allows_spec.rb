@@ -21,42 +21,28 @@ RSpec.describe 'Admin::DomainAllows' do
     Rails.configuration.x.mastodon.limited_federation_mode = original
   end
 
+  # 커뮤 서버: 연합하지 않으므로 허용 목록 관리 화면은 주소로 들어와도 404다(CommunityFederationGuard).
   describe 'Managing domain allows' do
-    it 'saves and then deletes a record' do
-      # Visit new page
+    it 'is not available' do
       visit new_admin_domain_allow_path
-      click_on I18n.t('admin.domain_allows.add_new')
-      expect(page)
-        .to have_text(I18n.t('admin.domain_allows.add_new'))
 
-      # Submit invalid with missing domain
-      fill_in 'domain_allow_domain', with: ''
-      expect { submit_form }
-        .to not_change(DomainAllow, :count)
       expect(page)
-        .to have_text(/error below/)
-
-      # Submit valid with domain present
-      fill_in 'domain_allow_domain', with: domain
-      expect { submit_form }
-        .to change(DomainAllow, :count).by(1)
-      expect(page)
-        .to have_text(I18n.t('admin.domain_allows.created_msg'))
-
-      # Visit instance page and delete the domain allow
-      visit admin_instance_path(domain)
-      expect { delete_domain_allow }
-        .to change(DomainAllow, :count).by(-1)
-      expect(page)
-        .to have_text(I18n.t('admin.domain_allows.destroyed_msg'))
+        .to have_http_status(404)
+        .and have_no_button(I18n.t('admin.domain_allows.add_new'))
     end
 
-    def submit_form
-      click_on I18n.t('admin.domain_allows.add_new')
-    end
+    it 'cannot save or delete a record' do
+      domain_allow = Fabricate(:domain_allow)
 
-    def delete_domain_allow
-      click_on I18n.t('admin.domain_allows.undo')
+      expect { page.driver.submit :post, admin_domain_allows_path, { domain_allow: { domain: domain } } }
+        .to_not change(DomainAllow, :count)
+      expect(page)
+        .to have_http_status(404)
+
+      expect { page.driver.submit :delete, admin_domain_allow_path(domain_allow), {} }
+        .to_not change(DomainAllow, :count)
+      expect(page)
+        .to have_http_status(404)
     end
   end
 end
