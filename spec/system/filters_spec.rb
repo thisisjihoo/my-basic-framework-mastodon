@@ -50,7 +50,7 @@ RSpec.describe 'Filters' do
     it 'Updates the saved filter' do
       navigate_to_filters
 
-      click_on filter_title
+      click_on I18n.t('community_settings.filters.edit')
 
       fill_in filter_title_field, with: new_title
       custom_filter_keywords_fields.first.fill_in with: 'New value'
@@ -65,7 +65,7 @@ RSpec.describe 'Filters' do
 
     it 'Does not save with invalid values' do
       navigate_to_filters
-      click_on filter_title
+      click_on I18n.t('community_settings.filters.edit')
 
       fill_in filter_title_field, with: ''
 
@@ -94,8 +94,8 @@ RSpec.describe 'Filters' do
   def navigate_to_filters
     visit settings_path
 
-    click_on I18n.t('filters.index.title')
-    expect(page).to have_text I18n.t('filters.index.title')
+    click_on I18n.t('community_settings.menu.filters')
+    expect(page).to have_text I18n.t('community_settings.menu.filters')
   end
 
   def fill_in_filter_form

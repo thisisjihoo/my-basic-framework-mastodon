@@ -7,7 +7,7 @@
 - else
   = render partial: 'status', locals: { user: @user, strikes: @strikes }
 
-%h2.heading-medium= t('auth.security')
+%h2= t('community_settings.account.login')
 
 = simple_form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put, class: 'auth_edit', novalidate: false }) do |f|
   = render 'shared/error_messages', object: resource
@@ -16,9 +16,10 @@
     .fields-row
       .fields-row__column.fields-group.fields-row__column-6
         = f.input :email,
-                  disabled: current_account.suspended?,
-                  input_html: { 'aria-label': t('simple_form.labels.defaults.email') },
-                  required: true,
+                  disabled: true,
+                  hint: t('community_settings.account.email_hint'),
+                  input_html: { 'aria-label': t('simple_form.labels.defaults.email'), value: resource.email_in_database },
+                  required: false,
                   wrapper: :with_label
       .fields-row__column.fields-group.fields-row__column-6
         = f.input :current_password,
@@ -50,22 +51,4 @@
   - else
     %p.hint= t('users.seamless_external_login')
 
-%hr.spacer/
-
 = render partial: 'sessions', object: @sessions
-
-- unless current_account.suspended? || self_destruct?
-  %hr.spacer/
-
-  %h2.heading-medium= t('auth.migrate_account')
-  %p.muted-hint= t('auth.migrate_account_html', path: settings_migration_path)
-
-  %hr.spacer/
-
-  %h2.heading-medium= t('migrations.incoming_migrations')
-  %p.muted-hint= t('migrations.incoming_migrations_html', path: settings_aliases_path)
-
-  %hr.spacer/
-
-  %h2.heading-medium= t('auth.delete_account')
-  %p.muted-hint= t('auth.delete_account_html', path: settings_delete_path)

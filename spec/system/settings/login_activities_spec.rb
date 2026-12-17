@@ -13,7 +13,7 @@ RSpec.describe 'Login activities page' do
       it 'shows the login activity history' do
         visit edit_user_registration_path
 
-        click_on I18n.t('sessions.view_authentication_history')
+        click_on I18n.t('community_settings.account.login_activities')
 
         expect(page)
           .to have_text(browser_description)

@@ -99,7 +99,7 @@ RSpec.describe 'Admin::EmailDomainBlocks' do
 
     it 'filters by domain' do
       fill_in 'by_domain', with: 'example.com'
-      click_on I18n.t('admin.email_domain_blocks.search')
+      within('main') { click_on I18n.t('admin.email_domain_blocks.search') }
 
       expect(page).to have_text('example.com')
       expect(page).to have_no_text('something.com')
@@ -107,7 +107,7 @@ RSpec.describe 'Admin::EmailDomainBlocks' do
 
     it 'shows empty page when no such domains are blocked' do
       fill_in 'by_domain', with: 'mydomain.com'
-      click_on I18n.t('admin.email_domain_blocks.search')
+      within('main') { click_on I18n.t('admin.email_domain_blocks.search') }
 
       expect(page).to have_no_text('mydomain.com')
       expect(page).to have_text('There is nothing here!')
@@ -115,7 +115,7 @@ RSpec.describe 'Admin::EmailDomainBlocks' do
 
     it 'returns to the list when resetting the search' do
       fill_in 'by_domain', with: 'example.com'
-      click_on I18n.t('admin.email_domain_blocks.search')
+      within('main') { click_on I18n.t('admin.email_domain_blocks.search') }
       click_on I18n.t('admin.email_domain_blocks.reset')
 
       expect(page).to have_text('example.com')

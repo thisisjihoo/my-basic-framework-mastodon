@@ -94,7 +94,7 @@ describe('<CommunityRail />', () => {
     ).toBe('/@admin');
     expect(
       screen.getByRole('link', { name: 'Preferences' }).getAttribute('href'),
-    ).toBe('/settings/preferences');
+    ).toBe('/settings/profile');
   });
 
   it('hides follow requests when there are none', () => {

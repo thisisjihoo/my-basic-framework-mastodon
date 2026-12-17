@@ -1,0 +1,22 @@
+- content_for :page_title do
+  = t('community_settings.menu.blocks')
+
+%p.settings-hint= t('community_settings.blocks.hint')
+
+- if @accounts.empty?
+  %p.settings-empty= t('community_settings.blocks.empty')
+- else
+  %ul.settings-rows
+    - @accounts.each do |account|
+      %li.settings-rows__item
+        = image_tag account.avatar.url, alt: '', class: 'settings-rows__avatar', width: 48, height: 48
+        .settings-rows__text
+          %strong= display_name(account, custom_emojify: true)
+          %span @#{account.pretty_acct}
+        = button_to t('community_settings.blocks.unblock'),
+                    settings_block_path(account.id),
+                    method: :delete,
+                    class: 'settings-pill',
+                    'aria-label': t('community_settings.blocks.unblock_account', name: "@#{account.pretty_acct}")
+
+  = paginate @accounts

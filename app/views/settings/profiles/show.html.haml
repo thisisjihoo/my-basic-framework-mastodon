@@ -1,8 +1,70 @@
 - content_for :page_title do
-  = t('settings.edit_profile')
+  = t('community_settings.menu.profile')
 
-- content_for :heading do
-  %h1= t('settings.profile')
-  = render partial: 'settings/shared/profile_navigation'
+- content_for :heading_actions do
+  = button_tag t('generic.save_changes'), class: 'button', form: 'edit_profile'
 
-= render partial: 'settings/shared/profile_new_notice'
+%p.settings-notice= t('community_settings.profile.notice')
+
+= simple_form_for @account, url: settings_profile_path, html: { id: :edit_profile } do |f|
+  = render 'shared/error_messages', object: @account
+
+  %h2= t('community_settings.profile.basic')
+
+  = f.input :display_name,
+            hint: false,
+            input_html: { data: { count_characters: true } },
+            label: safe_join([t('community_settings.profile.display_name'), ' ', character_count(@account.display_name, 'account_display_name', Account::DISPLAY_NAME_LENGTH_LIMIT)]),
+            required: false,
+            wrapper: :with_label
+  = f.input :note,
+            as: :text,
+            hint: false,
+            input_html: { rows: 4, data: { count_characters: true } },
+            label: safe_join([t('community_settings.profile.note'), ' ', character_count(@account.note, 'account_note', Account::NOTE_LENGTH_LIMIT)]),
+            required: false,
+            wrapper: :with_label
+
+  %h2= t('community_settings.profile.privacy')
+
+  = f.input :locked,
+            as: :boolean,
+            hint: t('community_settings.profile.locked_hint'),
+            label: t('community_settings.profile.locked'),
+            wrapper: :with_label
+
+  %h2= t('community_settings.profile.fields')
+
+  %p.settings-hint= t('community_settings.profile.fields_hint', count: Account::Field::MAX_CHARACTERS_LOCAL)
+
+  = f.simple_fields_for :fields do |fields_f|
+    .settings-grid
+      = fields_f.input :name,
+                       hint: false,
+                       input_html: { maxlength: Account::Field::MAX_CHARACTERS_LOCAL, 'aria-label': t('community_settings.profile.field_name_number', number: fields_f.index + 1) },
+                       label: false,
+                       placeholder: t('community_settings.profile.field_name'),
+                       required: false
+      = fields_f.input :value,
+                       hint: false,
+                       input_html: { maxlength: Account::Field::MAX_CHARACTERS_LOCAL, 'aria-label': t('community_settings.profile.field_value_number', number: fields_f.index + 1) },
+                       label: false,
+                       placeholder: t('community_settings.profile.field_value'),
+                       required: false
+
+  %p.settings-hint= t('community_settings.profile.verified_hint')
+
+  %h2= t('community_settings.profile.pictures')
+
+  .settings-pictures
+    - { avatar: Account::AVATAR_LIMIT, header: Account::HEADER_LIMIT }.each do |picture, limit|
+      .settings-pictures__item{ class: "settings-pictures__item--#{picture}" }
+        = f.label picture, t("community_settings.profile.#{picture}")
+        = image_tag @account.public_send(picture).url, alt: '', id: "account_#{picture}-preview", data: { original_src: @account.public_send(picture).url }
+        = f.file_field picture, accept: Account::AVATAR_IMAGE_MIME_TYPES.join(',')
+        %span.settings-hint= t('community_settings.profile.picture_hint', size: number_to_human_size(limit))
+        - if @account.public_send(picture).present?
+          = link_to t('community_settings.profile.delete_picture'),
+                    settings_profile_picture_path(picture),
+                    class: 'settings-link-danger',
+                    data: { method: :delete, confirm: t('admin.accounts.are_you_sure') }

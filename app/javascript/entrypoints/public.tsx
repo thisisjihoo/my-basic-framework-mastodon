@@ -12,6 +12,7 @@ import { defineMessages } from 'react-intl';
 import axios from 'axios';
 import { on } from 'delegated-events';
 import { throttle } from 'lodash';
+import { length } from 'stringz';
 
 import { determineEmojiMode } from '@/mastodon/features/emoji/mode';
 import { updateHtmlWithEmoji } from '@/mastodon/features/emoji/render';
@@ -286,6 +287,22 @@ on('change', '#edit_profile input[type=file]', ({ target }) => {
   if (url) avatar.src = url;
 });
 
+// 글자 수 세기: <span data-counter-for="입력칸 id">
+on('input', '[data-count-characters]', ({ target }) => {
+  if (
+    !(
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    )
+  )
+    return;
+
+  const counter = document.querySelector(`[data-counter-for="${target.id}"]`);
+
+  // 서버 검사와 같이 화면에 보이는 글자 단위로 센다.
+  if (counter) counter.textContent = length(target.value).toString();
+});
+
 on('click', '.input-copy input', ({ target }) => {
   if (!(target instanceof HTMLInputElement)) return;
 
@@ -324,18 +341,18 @@ on('click', '.input-copy button', ({ target }) => {
 });
 
 const toggleSidebar = () => {
-  const sidebar = document.querySelector<HTMLUListElement>('.sidebar ul');
+  const sidebar = document.querySelector<HTMLUListElement>(
+    '.settings-menu nav > ul',
+  );
   const toggleButton = document.querySelector<HTMLAnchorElement>(
-    'a.sidebar__toggle__icon',
+    'a.settings-menu__toggle',
   );
 
   if (!sidebar || !toggleButton) return;
 
   if (sidebar.classList.contains('visible')) {
-    document.body.style.overflow = '';
     toggleButton.setAttribute('aria-expanded', 'false');
   } else {
-    document.body.style.overflow = 'hidden';
     toggleButton.setAttribute('aria-expanded', 'true');
   }
 
@@ -343,11 +360,12 @@ const toggleSidebar = () => {
   sidebar.classList.toggle('visible');
 };
 
-on('click', '.sidebar__toggle__icon', () => {
+on('click', '.settings-menu__toggle', (e) => {
+  e.preventDefault();
   toggleSidebar();
 });
 
-on('keydown', '.sidebar__toggle__icon', (e) => {
+on('keydown', '.settings-menu__toggle', (e) => {
   if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     toggleSidebar();

@@ -13,15 +13,11 @@ RSpec.describe 'Settings preferences notifications page' do
     expect(page)
       .to have_private_cache_control
 
-    uncheck notifications_follow_field
+    select I18n.t('community_settings.notifications.policies.drop'), from: I18n.t('community_settings.notifications.for_not_following')
 
     expect { click_on submit_button }
-      .to change { user.reload.settings['notification_emails.follow'] }.to(false)
+      .to change { NotificationPolicy.find_by(account: user.account)&.for_not_following }.to('drop')
     expect(page)
-      .to have_title(I18n.t('settings.notifications'))
-  end
-
-  def notifications_follow_field
-    form_label('notification_emails.follow')
+      .to have_title(I18n.t('community_settings.menu.notifications'))
   end
 end

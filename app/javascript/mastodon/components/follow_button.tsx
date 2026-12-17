@@ -3,7 +3,6 @@ import { useCallback, useEffect } from 'react';
 import { useIntl, defineMessages } from 'react-intl';
 
 import classNames from 'classnames';
-import { Link } from 'react-router-dom';
 
 import { useIdentity } from '@/mastodon/identity_context';
 import {
@@ -198,9 +197,9 @@ export const FollowButton: React.FC<{
     });
 
     return (
-      <Link to='/profile/edit' className={buttonClasses}>
+      <a href='/settings/profile' className={buttonClasses}>
         {label}
-      </Link>
+      </a>
     );
   }
 
