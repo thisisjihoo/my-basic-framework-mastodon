@@ -44,13 +44,13 @@ class FiltersController < ApplicationController
 
   private
 
-  # "뮤트한 단어" 화면의 빠른 추가: 단어 하나를 모든 곳에서 완전히 숨긴다.
+  # "뮤트한 단어" 화면의 빠른 추가: 단어 하나가 들어간 글을 모든 곳에서 경고와 함께 접는다.
   def create_from_word
     word = params[:word].to_s.strip
     filter = current_account.custom_filters.build(
       title: word,
       context: CustomFilter::VALID_CONTEXTS,
-      action: :hide,
+      action: :warn,
       keywords_attributes: [{ keyword: word, whole_word: false }]
     )
 

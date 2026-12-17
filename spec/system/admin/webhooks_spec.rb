@@ -18,7 +18,7 @@ RSpec.describe 'Admin Webhooks' do
 
         click_on(webhook.url)
         expect(page)
-          .to have_text(I18n.t('admin.webhooks.title'))
+          .to have_text(I18n.t('admin.webhooks.secret'))
       end
     end
 
@@ -44,7 +44,7 @@ RSpec.describe 'Admin Webhooks' do
         expect { submit_form }
           .to change(Webhook, :count).by(1)
         expect(page)
-          .to have_text(I18n.t('admin.webhooks.title'))
+          .to have_text(I18n.t('admin.webhooks.secret'))
       end
 
       it 'fails to create with no events selected' do

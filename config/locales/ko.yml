@@ -1445,7 +1445,6 @@ ko:
         hide_all: 모든 미디어를 가리기
         show_all: 모든 미디어를 보이기
       locale: 언어
-      more: 더 많은 설정
       motion: 움직임
       posting: 글쓰기 기본값
     blocks:
@@ -1460,7 +1459,7 @@ ko:
       delete_word: "%{word} 삭제"
       edit: 편집
       edit_word: "%{word} 편집"
-      hint: 이 단어가 들어간 글을 모든 화면에서 숨겨요.
+      hint: 이 단어가 들어간 글은 경고와 함께 접혀요. 눌러서 펼쳐 볼 수 있어요.
       invalid: 단어는 1~%{count}자로 적어 주세요.
       word: 뮤트할 단어
     menu:

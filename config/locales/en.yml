@@ -1492,7 +1492,6 @@ en:
         hide_all: Always hide media
         show_all: Always show media
       locale: Language
-      more: More settings
       motion: Motion
       posting: Posting defaults
     blocks:
@@ -1507,7 +1506,7 @@ en:
       delete_word: Delete %{word}
       edit: Edit
       edit_word: Edit %{word}
-      hint: Posts containing this word are hidden everywhere.
+      hint: Posts containing this word are collapsed behind a warning. You can still open them.
       invalid: Enter a word between 1 and %{count} characters long.
       word: Word to mute
     menu:

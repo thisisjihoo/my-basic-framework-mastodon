@@ -25,7 +25,8 @@ RSpec.describe 'Community settings' do
     it 'opens every page of the menu without missing translations' do
       get edit_user_registration_path
       paths = menu_links - [destroy_user_session_path]
-      expect(paths).to include(settings_login_activities_path, settings_delete_path, settings_imports_path)
+      expect(paths).to include(settings_login_activities_path, settings_delete_path)
+      expect(paths).to_not include(settings_imports_path, settings_export_path, settings_applications_path, statuses_cleanup_path)
 
       paths.each do |path|
         get path
@@ -51,6 +52,7 @@ RSpec.describe 'Community settings' do
         get settings_profile_path
 
         expect(menu_links).to include(invites_path, admin_reports_path)
+        expect(menu_links).to_not include(sidekiq_path, pghero_path)
       end
     end
   end
@@ -95,14 +97,14 @@ RSpec.describe 'Community settings' do
   end
 
   describe 'POST /filters with a word' do
-    it 'hides the word everywhere' do
+    it 'collapses posts with the word behind a warning everywhere' do
       post filters_path, params: { word: ' 스포일러 ' }
 
       expect(response).to redirect_to(filters_path)
       filter = account.custom_filters.sole
       expect(filter)
         .to have_attributes(title: '스포일러', context: CustomFilter::VALID_CONTEXTS, expires_at: nil)
-        .and be_hide_action
+        .and be_warn_action
       expect(filter.keywords.sole).to have_attributes(keyword: '스포일러', whole_word: false)
 
       get filters_path
