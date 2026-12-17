@@ -16,9 +16,10 @@
     .fields-row
       .fields-row__column.fields-group.fields-row__column-6
         = f.input :email,
-                  disabled: current_account.suspended?,
-                  input_html: { 'aria-label': t('simple_form.labels.defaults.email') },
-                  required: true,
+                  disabled: true,
+                  hint: t('community_settings.account.email_hint'),
+                  input_html: { 'aria-label': t('simple_form.labels.defaults.email'), value: resource.email_in_database },
+                  required: false,
                   wrapper: :with_label
       .fields-row__column.fields-group.fields-row__column-6
         = f.input :current_password,

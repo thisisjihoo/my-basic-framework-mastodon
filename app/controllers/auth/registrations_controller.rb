@@ -51,6 +51,11 @@ class Auth::RegistrationsController < Devise::RegistrationsController
     super
   end
 
+  # 커뮤 서버: 메일을 보내지 않아 확인이 끝나지 않으므로 이메일 주소는 본인이 바꿀 수 없다.
+  def account_update_params
+    super.except(:email)
+  end
+
   def build_resource(hash = nil)
     super
 

@@ -3,8 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Settings preferences notifications page' do
-  # 이메일 알림 설정은 관리 권한이 있는 사람에게만 보인다.
-  let(:user) { Fabricate :owner_user }
+  let(:user) { Fabricate :user }
 
   before { sign_in user }
 
@@ -14,15 +13,11 @@ RSpec.describe 'Settings preferences notifications page' do
     expect(page)
       .to have_private_cache_control
 
-    uncheck notifications_report_field
+    select I18n.t('community_settings.notifications.policies.drop'), from: I18n.t('community_settings.notifications.for_not_following')
 
     expect { click_on submit_button }
-      .to change { user.reload.settings['notification_emails.report'] }.to(false)
+      .to change { NotificationPolicy.find_by(account: user.account)&.for_not_following }.to('drop')
     expect(page)
       .to have_title(I18n.t('community_settings.menu.notifications'))
-  end
-
-  def notifications_report_field
-    form_label('notification_emails.report')
   end
 end

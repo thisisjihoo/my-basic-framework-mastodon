@@ -146,6 +146,17 @@ RSpec.describe 'Community settings' do
     end
   end
 
+  describe 'GET /auth/edit' do
+    it 'shows the e-mail address as read-only' do
+      get edit_user_registration_path
+
+      field = response.parsed_body.at_css('#user_email')
+      expect(field['value']).to eq(user.email)
+      expect(field.key?('disabled')).to be(true)
+      expect(response.body).to include(I18n.t('community_settings.account.email_hint'))
+    end
+  end
+
   describe 'PUT /settings/preferences/notifications' do
     it 'saves the policy for strangers and ignores unknown values and attributes' do
       put settings_preferences_notifications_path, params: { notification_policy: { for_not_following: 'filter', for_new_accounts: 'drop', for_not_followers: 'nonsense', for_private_mentions: 'drop' } }
@@ -155,24 +166,11 @@ RSpec.describe 'Community settings' do
         .to have_attributes(for_not_following: 'filter', for_new_accounts: 'drop', for_not_followers: 'accept', for_private_mentions: 'filter')
     end
 
-    it 'shows admin e-mail settings only to people with the permission' do
-      get settings_preferences_notifications_path
-      expect(response.body).to_not include('notification_emails.report')
-
+    it 'does not show e-mail settings even to the owner' do
       sign_in Fabricate(:owner_user)
       get settings_preferences_notifications_path
-      expect(response.body).to include('notification_emails.report')
-    end
 
-    context 'when the user is the owner' do
-      let(:user) { Fabricate(:owner_user) }
-
-      it 'saves e-mail settings and the policy together' do
-        put settings_preferences_notifications_path, params: { notification_policy: { for_not_following: 'drop' }, user: { settings_attributes: { 'notification_emails.report': '0' } } }
-
-        expect(user.reload.settings['notification_emails.report']).to be(false)
-        expect(account.reload.notification_policy.for_not_following).to eq('drop')
-      end
+      expect(response.body).to_not include('notification_emails')
     end
   end
 end

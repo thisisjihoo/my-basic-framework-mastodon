@@ -4,7 +4,7 @@
 - content_for :heading_actions do
   = button_tag t('generic.save_changes'), class: 'button', form: 'edit_notification'
 
-= simple_form_for current_user, url: settings_preferences_notifications_path, html: { id: :edit_notification } do |f|
+= simple_form_for current_user, url: settings_preferences_notifications_path, html: { id: :edit_notification } do
   = render 'shared/error_messages', object: current_user
 
   %h2= t 'community_settings.notifications.strangers'
@@ -17,13 +17,5 @@
                  label: t("community_settings.notifications.#{attribute}"),
                  required: false,
                  wrapper: :with_label
-
-  - if current_user.can?(:manage_reports, :manage_appeals, :manage_users)
-    = f.simple_fields_for :settings, current_user.settings do |ff|
-      %h2= t 'community_settings.notifications.admin_emails'
-
-      = ff.input :'notification_emails.report', wrapper: :with_label, label: I18n.t('simple_form.labels.notification_emails.report') if current_user.can?(:manage_reports)
-      = ff.input :'notification_emails.appeal', as: :boolean, wrapper: :with_label, label: I18n.t('simple_form.labels.notification_emails.appeal') if current_user.can?(:manage_appeals)
-      = ff.input :'notification_emails.pending_account', wrapper: :with_label, label: I18n.t('simple_form.labels.notification_emails.pending_account') if current_user.can?(:manage_users)
 
   %p.settings-hint= t 'community_settings.notifications.hint'

@@ -70,7 +70,8 @@ RSpec.describe Auth::RegistrationsController do
         .to include('private, no-store')
     end
 
-    it 'can update the user email' do
+    # 커뮤 서버: 메일을 보내지 않으므로 이메일 주소는 본인이 바꿀 수 없다.
+    it 'does not update the user email' do
       expect do
         put :update, params: {
           user: {
@@ -79,19 +80,7 @@ RSpec.describe Auth::RegistrationsController do
           },
         }
         expect(response).to redirect_to(edit_user_registration_path)
-      end.to change { user.reload.unconfirmed_email }.to('newemail@example.com')
-    end
-
-    it 'requires the current password to update the email' do
-      expect do
-        put :update, params: {
-          user: {
-            email: 'newemail@example.com',
-            current_password: 'something',
-          },
-        }
-        expect(response).to have_http_status(200)
-      end.to_not(change { user.reload.unconfirmed_email })
+      end.to_not(change { user.reload.slice(:email, :unconfirmed_email) })
     end
 
     it 'can update the user password' do

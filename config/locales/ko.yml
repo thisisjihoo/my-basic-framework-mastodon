@@ -1430,6 +1430,7 @@ ko:
     light: 밝음
   community_settings:
     account:
+      email_hint: 이메일 주소를 바꾸려면 운영자에게 말해 주세요.
       login: 로그인
       login_activities: 로그인 기록 보기
       sessions: 보안 · 로그인 중인 기기
@@ -1472,7 +1473,6 @@ ko:
       notifications: 알림
       profile: 프로필
     notifications:
-      admin_emails: 관리자 이메일 알림
       for_new_accounts: 새로 만든 계정
       for_not_followers: 나를 팔로우하지 않는 사람
       for_not_following: 내가 팔로우하지 않는 사람

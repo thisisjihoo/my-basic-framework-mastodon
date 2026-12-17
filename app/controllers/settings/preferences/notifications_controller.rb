@@ -6,7 +6,7 @@ class Settings::Preferences::NotificationsController < Settings::Preferences::Ba
   before_action :set_notification_policy
 
   def update
-    if @notification_policy.update(notification_policy_params) && (params[:user].blank? || current_user.update(user_params))
+    if @notification_policy.update(notification_policy_params)
       redirect_to after_update_redirect_path, notice: I18n.t('generic.changes_saved_msg')
     else
       render :show

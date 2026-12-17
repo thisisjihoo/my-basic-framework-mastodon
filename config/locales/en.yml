@@ -1477,6 +1477,7 @@ en:
     light: Light
   community_settings:
     account:
+      email_hint: Ask the operator to change your e-mail address.
       login: Login
       login_activities: View login history
       sessions: Security · Logged-in devices
@@ -1519,7 +1520,6 @@ en:
       notifications: Notifications
       profile: Profile
     notifications:
-      admin_emails: Admin e-mail notifications
       for_new_accounts: New accounts
       for_not_followers: People not following you
       for_not_following: People you don't follow
