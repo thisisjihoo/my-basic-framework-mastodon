@@ -163,7 +163,7 @@ export function DomainBlockModal () {
 }
 
 export function ReportModal () {
-  return import('../components/report_modal');
+  return import('../../community/report_modal');
 }
 
 export function ReportCollectionModal () {
