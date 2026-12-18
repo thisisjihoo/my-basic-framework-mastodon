@@ -47,8 +47,6 @@ class UserRole < ApplicationRecord
     view_all_content: (1 << 30),
     # 그룹을 만들고 구성원을 추가·빼고, 글에서 @그룹을 쓴다. 구성원 목록은 운영 계정만 본다.
     manage_community_groups: (1 << 29),
-    # 채팅에서 2명 이상과 함께하는 그룹 채팅방을 만든다(1:1 채팅은 누구나).
-    create_group_chats: (1 << 28),
   }.freeze
 
   EVERYONE_ROLE_ID = -99
@@ -105,7 +103,6 @@ class UserRole < ApplicationRecord
       community: %i(
         view_all_content
         manage_community_groups
-        create_group_chats
       ).freeze,
 
       special: %i(

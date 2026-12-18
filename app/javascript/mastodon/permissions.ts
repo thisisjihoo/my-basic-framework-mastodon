@@ -3,8 +3,6 @@ export const PERMISSION_ADMINISTRATOR = 0x0000000000000001;
 export const PERMISSION_VIEW_ALL_CONTENT = 0x0000000040000000;
 // 커뮤 서버: 역할 권한 manage_community_groups(그룹 관리)
 export const PERMISSION_MANAGE_COMMUNITY_GROUPS = 0x0000000020000000;
-// 커뮤 서버: 역할 권한 create_group_chats(그룹 채팅 만들기)
-export const PERMISSION_CREATE_GROUP_CHATS = 0x0000000010000000;
 export const PEMRISSION_VIEW_FEEDS = 0x0000000000100000;
 export const PERMISSION_INVITE_USERS = 0x0000000000010000;
 export const PERMISSION_MANAGE_USERS = 0x0000000000000400;
@@ -65,10 +63,3 @@ export const canManageCommunityGroups = (permissions: number) =>
   isCommunityOperator(permissions) ||
   (permissions & PERMISSION_MANAGE_COMMUNITY_GROUPS) ===
     PERMISSION_MANAGE_COMMUNITY_GROUPS;
-
-// 커뮤 서버: 그룹 채팅방 만들기 권한(소유자 포함). 서버의 CommunityOperator.create_group_chats? 와 같은
-// 기준이며 화면 표시용이다(실제 검사는 서버에서 한다).
-export const canCreateGroupChats = (permissions: number) =>
-  isCommunityOperator(permissions) ||
-  (permissions & PERMISSION_CREATE_GROUP_CHATS) ===
-    PERMISSION_CREATE_GROUP_CHATS;

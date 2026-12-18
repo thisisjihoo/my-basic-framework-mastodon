@@ -8,8 +8,6 @@
 #   이 권한이 있으면 팔로우하지 않아도 모든 공개 범위의 글(DM 포함)을 본다.
 # - 그룹 관리(manage_groups?) = 역할에 manage_community_groups 권한이 있는 로컬 계정.
 #   구성원 목록과 인원수는 이 권한으로도 볼 수 없고 운영 계정만 본다.
-# - 그룹 채팅 만들기(create_group_chats?) = 역할에 create_group_chats 권한이 있는 로컬 계정(2026-12-18 결정).
-#   1:1 채팅은 누구나 만든다. 이미 있는 그룹 채팅방에서 말하는 데는 권한이 필요 없다.
 module CommunityOperator
   module_function
 
@@ -29,12 +27,6 @@ module CommunityOperator
     return false unless local_user?(account)
 
     account.user.role&.can?(:manage_community_groups) || false
-  end
-
-  def create_group_chats?(account)
-    return false unless local_user?(account)
-
-    account.user.role&.can?(:create_group_chats) || false
   end
 
   # 모든 글 열람 권한이 있는 계정들의 ID(실시간 전달·삭제 알림 대상).
