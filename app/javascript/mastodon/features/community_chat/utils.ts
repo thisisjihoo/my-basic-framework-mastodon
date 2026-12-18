@@ -1,0 +1,50 @@
+import type { IntlShape } from 'react-intl';
+
+import type { ApiAccountJSON } from 'mastodon/api_types/accounts';
+import type { ApiChatRoomJSON } from 'mastodon/api_types/chat_rooms';
+
+export const nameOf = (
+  account: Pick<ApiAccountJSON, 'display_name' | 'username'>,
+) => account.display_name.trim() || account.username;
+
+// 방 이름 = 나를 뺀 참여자 이름(운영 열람이면 참여자 모두). 아무도 안 남았으면 빈 문자열.
+export const roomOthers = (room: ApiChatRoomJSON, myId: string | undefined) =>
+  room.accounts.filter((account) => account.id !== myId);
+
+export const roomTitle = (room: ApiChatRoomJSON, myId: string | undefined) =>
+  roomOthers(room, myId).map(nameOf).join(', ');
+
+// 대화 검색: 참여자 이름이나 아이디에 친 글자가 들어 있는 방
+export const matchesRoom = (
+  room: ApiChatRoomJSON,
+  myId: string | undefined,
+  query: string,
+) => {
+  const q = query.trim().toLowerCase();
+
+  if (!q) {
+    return true;
+  }
+
+  return roomOthers(room, myId).some(
+    (account) =>
+      nameOf(account).toLowerCase().includes(q) ||
+      account.acct.toLowerCase().includes(q),
+  );
+};
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+// 오늘이면 시각, 아니면 날짜
+export const shortTime = (intl: IntlShape, value: string) => {
+  const date = new Date(value);
+
+  if (sameDay(date, new Date())) {
+    return intl.formatTime(date, { hour: 'numeric', minute: '2-digit' });
+  }
+
+  return intl.formatDate(date, { month: 'short', day: 'numeric' });
+};

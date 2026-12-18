@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import classNames from 'classnames';
+import { useRouteMatch } from 'react-router-dom';
 
 import type { List, Record } from 'immutable';
 
@@ -96,6 +97,8 @@ export const ColumnsArea = forwardRef<
 >(({ children, minimalShell, singleColumn }, ref) => {
   // 오른쪽 글쓰기 패널은 1100px 이상에서만 보인다(시안).
   const renderComposePanel = !useBreakpoint('panel');
+  // 채팅 화면은 가운데와 오른쪽을 합쳐 목록과 대화방을 나란히 보여 준다(시안).
+  const isChat = !!useRouteMatch('/chats');
   const { signedIn } = useIdentity();
   const columns = useAppSelector(
     (state) => state.settings.get('columns') as List<Record<Column>>,
@@ -125,7 +128,11 @@ export const ColumnsArea = forwardRef<
   if (singleColumn) {
     return (
       // 시안 배치: 왼쪽 아이콘 메뉴 | 가운데 피드 | 오른쪽 검색·글쓰기 패널
-      <div className='columns-area__panels community-shell'>
+      <div
+        className={classNames('columns-area__panels community-shell', {
+          'community-shell--chat': isChat,
+        })}
+      >
         {signedIn && <CommunityRail />}
 
         <main className='columns-area__panels__main community-shell__main'>
@@ -136,7 +143,7 @@ export const ColumnsArea = forwardRef<
           <div className='columns-area columns-area--mobile'>{children}</div>
         </main>
 
-        {renderComposePanel && (
+        {renderComposePanel && !isChat && (
           <aside className='community-shell__panel'>
             <ComposePanel />
           </aside>

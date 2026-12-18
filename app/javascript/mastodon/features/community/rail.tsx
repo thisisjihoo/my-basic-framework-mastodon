@@ -3,7 +3,7 @@ import { useCallback, useEffect } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useHistory, useRouteMatch } from 'react-router-dom';
 
 import type { Map as ImmutableMap } from 'immutable';
 
@@ -15,6 +15,7 @@ import { useAccount } from 'mastodon/hooks/useAccount';
 import { useIdentity } from 'mastodon/identity_context';
 import { me } from 'mastodon/initial_state';
 import { canManageCommunityGroups } from 'mastodon/permissions';
+import { fetchChatUnreadCount } from 'mastodon/reducers/slices/chats';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -44,6 +45,11 @@ const messages = defineMessages({
   followRequestsCount: {
     id: 'community.rail.follow_requests_count',
     defaultMessage: 'Follow requests ({count})',
+  },
+  chats: { id: 'community.chat.title', defaultMessage: 'Chats' },
+  chatsCount: {
+    id: 'community.rail.chats_count',
+    defaultMessage: 'Chats ({count} with unread messages)',
   },
   groups: { id: 'community.groups.title', defaultMessage: 'Groups' },
   scheduled: {
@@ -89,6 +95,15 @@ const icons = {
       <>
         <circle cx='10' cy='8' r='4' />
         <path d='M2 21c1-6 15-6 16 0M19 8v6M16 11h6' />
+      </>
+    ),
+  },
+  chats: {
+    solid: false,
+    body: (
+      <>
+        <rect x='3' y='5' width='18' height='14' rx='3' />
+        <path d='M4 7l8 6 8-6' />
       </>
     ),
   },
@@ -199,7 +214,7 @@ const useFollowRequestsCount = (signedIn: boolean) => {
 
 /**
  * 왼쪽 아이콘 메뉴. 순서는 CLAUDE.md "레이아웃"을 따른다.
- * 그룹은 그룹 관리 권한이 있을 때만 보인다. 채팅은 기능을 만들 때 넣는다(기능 없는 메뉴는 빼기로 함).
+ * 그룹은 그룹 관리 권한이 있을 때만 보인다.
  */
 export const CommunityRail: React.FC = () => {
   const intl = useIntl();
@@ -210,10 +225,24 @@ export const CommunityRail: React.FC = () => {
   const unreadNotifications = useAppSelector(
     selectUnreadNotificationGroupsCount,
   );
+  // 안 읽은 메시지가 있는 방 수(참여한 방만, 서버가 센다)
+  const unreadChats = useAppSelector((state) => state.chats.unreadCount);
+  const history = useHistory();
+  const isChat = !!useRouteMatch('/chats');
 
+  useEffect(() => {
+    if (signedIn) {
+      void dispatch(fetchChatUnreadCount());
+    }
+  }, [dispatch, signedIn]);
+
+  // 채팅 화면에는 글쓰기 패널이 없어서 홈으로 가서 글쓰기 상자를 연다.
   const handleCompose = useCallback(() => {
+    if (isChat) {
+      history.push('/home');
+    }
     dispatch(focusCompose());
-  }, [dispatch]);
+  }, [dispatch, history, isChat]);
 
   const handleAccounts = useOpenAccountSwitcher();
 
@@ -282,6 +311,23 @@ export const CommunityRail: React.FC = () => {
           </span>
         </RailLink>
       )}
+
+      <RailLink
+        to='/chats'
+        icon='chats'
+        label={
+          unreadChats > 0
+            ? intl.formatMessage(messages.chatsCount, { count: unreadChats })
+            : intl.formatMessage(messages.chats)
+        }
+        title={intl.formatMessage(messages.chats)}
+      >
+        {unreadChats > 0 && (
+          <span className='community-rail__badge' aria-hidden='true'>
+            {unreadChats > 99 ? '99+' : unreadChats}
+          </span>
+        )}
+      </RailLink>
 
       {canManageCommunityGroups(permissions) && (
         <RailLink

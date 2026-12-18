@@ -1,0 +1,430 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
+
+import classNames from 'classnames';
+
+import { showAlertForError } from 'mastodon/actions/alerts';
+import { openModal } from 'mastodon/actions/modal';
+import {
+  apiGetChatMessages,
+  apiLeaveChatRoom,
+  apiReadChatRoom,
+  apiSendChatMessage,
+} from 'mastodon/api/chat_rooms';
+import type {
+  ApiChatMessageJSON,
+  ApiChatRoomJSON,
+} from 'mastodon/api_types/chat_rooms';
+import { me } from 'mastodon/initial_state';
+import { fetchChatUnreadCount } from 'mastodon/reducers/slices/chats';
+import { useAppDispatch, useAppSelector } from 'mastodon/store';
+
+import { ChatIcon } from './icons';
+import { nameOf, roomTitle, shortTime } from './utils';
+
+const PAGE = 40;
+
+const messages = defineMessages({
+  back: { id: 'community.chat.back_to_list', defaultMessage: 'Back to chats' },
+  menu: { id: 'community.chat.menu', defaultMessage: 'Chat menu' },
+  leave: { id: 'community.chat.leave', defaultMessage: 'Leave chat' },
+  leaveTitle: {
+    id: 'community.chat.leave_title',
+    defaultMessage: 'Leave this chat?',
+  },
+  leaveMessage: {
+    id: 'community.chat.leave_message',
+    defaultMessage: 'After leaving, you can no longer see this chat.',
+  },
+  yes: { id: 'community.chat.yes', defaultMessage: 'Yes' },
+  no: { id: 'community.chat.no', defaultMessage: 'No' },
+  input: { id: 'community.chat.input', defaultMessage: 'Message' },
+  placeholder: {
+    id: 'community.chat.placeholder',
+    defaultMessage: 'Type a message',
+  },
+  send: { id: 'community.chat.send', defaultMessage: 'Send' },
+  me: { id: 'community.chat.me', defaultMessage: 'Me' },
+  meOperator: {
+    id: 'community.chat.me_operator',
+    defaultMessage: 'Me · operator',
+  },
+  unreadCount: {
+    id: 'community.chat.unread_count',
+    defaultMessage: '{count} unread',
+  },
+  members: {
+    id: 'community.chat.members',
+    defaultMessage: '{count} participants',
+  },
+  empty: { id: 'community.chat.empty_room', defaultMessage: '(no one left)' },
+});
+
+// 새로 받은 메시지를 합친다(같은 id는 새 것으로 바꿔서 안 읽은 수를 갱신한다).
+const merge = (list: ApiChatMessageJSON[], incoming: ApiChatMessageJSON[]) => {
+  const byId = new Map(list.map((message) => [message.id, message]));
+  incoming.forEach((message) => byId.set(message.id, message));
+
+  return [...byId.values()].sort((a, b) =>
+    a.id.length === b.id.length
+      ? a.id.localeCompare(b.id)
+      : a.id.length - b.id.length,
+  );
+};
+
+// 대화방. 방이 바뀌면 부모가 key로 새로 만든다.
+export const ChatRoom: React.FC<{
+  room: ApiChatRoomJSON;
+  onBack: () => void;
+  onLeft: () => void;
+}> = ({ room, onBack, onLeft }) => {
+  const intl = useIntl();
+  const dispatch = useAppDispatch();
+  const changed = useAppSelector((state) => state.chats.changed[room.id]);
+  const [list, setList] = useState<ApiChatMessageJSON[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const lastRead = useRef<string | null>(null);
+  const roomId = room.id;
+
+  // 처음과 실시간 알림 때: 최근 메시지를 다시 받아 합친다.
+  useEffect(() => {
+    let cancelled = false;
+
+    apiGetChatMessages(roomId)
+      .then((page) => {
+        if (cancelled) {
+          return page;
+        }
+        setList((current) => {
+          if (current === null) {
+            setHasMore(page.length === PAGE);
+          }
+          return merge(current ?? [], page);
+        });
+        return page;
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          dispatch(showAlertForError(error));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, roomId, changed]);
+
+  // 참여자가 보고 있으면 읽음. 운영 열람(참여자가 아님)은 남기지 않는다(서버도 남기지 않는다).
+  const latestId = list?.at(-1)?.id;
+
+  useEffect(() => {
+    if (!room.member || !latestId) {
+      return;
+    }
+
+    const markRead = () => {
+      if (
+        document.visibilityState !== 'visible' ||
+        lastRead.current === latestId
+      ) {
+        return;
+      }
+      lastRead.current = latestId;
+      void apiReadChatRoom(roomId)
+        .then(() => dispatch(fetchChatUnreadCount()))
+        .catch(() => {
+          lastRead.current = null;
+        });
+    };
+
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+
+    return () => {
+      document.removeEventListener('visibilitychange', markRead);
+    };
+  }, [dispatch, room.member, roomId, latestId]);
+
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+
+    if (node && stickToBottom.current) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, [list]);
+
+  const handleScroll = useCallback(() => {
+    const node = scrollRef.current;
+
+    if (node) {
+      stickToBottom.current =
+        node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+    }
+  }, []);
+
+  const handleLoadOlder = useCallback(() => {
+    const oldest = list?.[0];
+
+    if (!oldest) {
+      return;
+    }
+
+    stickToBottom.current = false;
+    apiGetChatMessages(roomId, { max_id: oldest.id })
+      .then((page) => {
+        setHasMore(page.length === PAGE);
+        setList((current) => merge(current ?? [], page));
+        return page;
+      })
+      .catch((error: unknown) => {
+        dispatch(showAlertForError(error));
+      });
+  }, [dispatch, list, roomId]);
+
+  const handleSend = useCallback(() => {
+    const text = draft.trim();
+
+    if (!text || sending) {
+      return;
+    }
+
+    setSending(true);
+    apiSendChatMessage(roomId, text)
+      .then((message) => {
+        stickToBottom.current = true;
+        setDraft('');
+        setList((current) => merge(current ?? [], [message]));
+        return message;
+      })
+      .catch((error: unknown) => {
+        dispatch(showAlertForError(error));
+      })
+      .finally(() => {
+        setSending(false);
+      });
+  }, [dispatch, draft, roomId, sending]);
+
+  const toggleMenu = useCallback(() => {
+    setMenuOpen((open) => !open);
+  }, []);
+
+  const handleDraft = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setDraft(e.target.value);
+    },
+    [],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // 한글 조합 중 Enter는 글자를 끝내는 것이라 보내지 않는다.
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend],
+  );
+
+  const handleLeave = useCallback(() => {
+    setMenuOpen(false);
+    dispatch(
+      openModal({
+        modalType: 'CONFIRM',
+        modalProps: {
+          title: intl.formatMessage(messages.leaveTitle),
+          message: intl.formatMessage(messages.leaveMessage),
+          confirm: intl.formatMessage(messages.yes),
+          cancel: intl.formatMessage(messages.no),
+          onConfirm: () => {
+            apiLeaveChatRoom(roomId)
+              .then(() => {
+                void dispatch(fetchChatUnreadCount());
+                onLeft();
+                return null;
+              })
+              .catch((error: unknown) => {
+                dispatch(showAlertForError(error));
+              });
+          },
+        },
+      }),
+    );
+  }, [dispatch, intl, onLeft, roomId]);
+
+  const title = roomTitle(room, me) || intl.formatMessage(messages.empty);
+
+  return (
+    <>
+      <div className='community-chat__header community-chat__header--bordered'>
+        <button
+          type='button'
+          className='community-chat__icon-button community-chat__back-narrow'
+          aria-label={intl.formatMessage(messages.back)}
+          title={intl.formatMessage(messages.back)}
+          onClick={onBack}
+        >
+          <ChatIcon name='back' />
+        </button>
+        <span className='community-chat__room-heading'>
+          <b>{title}</b>
+          <span>
+            {intl.formatMessage(messages.members, {
+              count: room.accounts.length,
+            })}
+            {!room.member && (
+              <span className='community-chat__viewing'>
+                <FormattedMessage
+                  id='community.chat.viewing'
+                  defaultMessage='Viewing with permission'
+                />
+              </span>
+            )}
+          </span>
+        </span>
+        {room.member && (
+          <div className='community-chat__menu-wrap'>
+            <button
+              type='button'
+              className='community-chat__icon-button'
+              aria-label={intl.formatMessage(messages.menu)}
+              title={intl.formatMessage(messages.menu)}
+              aria-expanded={menuOpen}
+              aria-haspopup='menu'
+              onClick={toggleMenu}
+            >
+              <ChatIcon name='more' />
+            </button>
+            {menuOpen && (
+              <div className='community-chat__menu' role='menu'>
+                <button
+                  type='button'
+                  role='menuitem'
+                  className='community-chat__menu-item'
+                  onClick={handleLeave}
+                >
+                  <ChatIcon name='leave' />
+                  {intl.formatMessage(messages.leave)}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div
+        className='community-chat__messages'
+        ref={scrollRef}
+        onScroll={handleScroll}
+      >
+        {hasMore && (
+          <button
+            type='button'
+            className='community-chat__older link-button'
+            onClick={handleLoadOlder}
+          >
+            <FormattedMessage
+              id='community.chat.load_older'
+              defaultMessage='Load earlier messages'
+            />
+          </button>
+        )}
+
+        {list?.length === 0 && (
+          <p className='community-chat__hint community-chat__hint--center community-chat__hint--grow'>
+            <FormattedMessage
+              id='community.chat.no_messages'
+              defaultMessage='No messages yet.{br}Send the first one.'
+              values={{ br: <br /> }}
+            />
+          </p>
+        )}
+
+        {list?.map((message) => {
+          const mine = message.account.id === me;
+          let meta: string;
+
+          if (mine) {
+            meta = intl.formatMessage(
+              room.member ? messages.me : messages.meOperator,
+            );
+          } else {
+            meta = nameOf(message.account);
+          }
+
+          return (
+            <div
+              key={message.id}
+              className={classNames('community-chat__message', {
+                'community-chat__message--mine': mine,
+              })}
+            >
+              <span className='community-chat__meta'>{meta}</span>
+              <span className='community-chat__line'>
+                <span className='community-chat__bubble'>{message.text}</span>
+                <span className='community-chat__side'>
+                  {!!message.unread_count && (
+                    <span
+                      className='community-chat__unread'
+                      title={intl.formatMessage(messages.unreadCount, {
+                        count: message.unread_count,
+                      })}
+                    >
+                      {message.unread_count}
+                    </span>
+                  )}
+                  <time dateTime={message.created_at}>
+                    {shortTime(intl, message.created_at)}
+                  </time>
+                </span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {!room.member && (
+        <p className='community-chat__hint community-chat__hint--band community-chat__hint--top'>
+          <FormattedMessage
+            id='community.chat.operator_hint'
+            defaultMessage='You can send messages even if you are not a participant. Participants will see them under your name. Just viewing leaves no read mark.'
+          />
+        </p>
+      )}
+
+      <div className='community-chat__composer'>
+        <textarea
+          rows={1}
+          aria-label={intl.formatMessage(messages.input)}
+          placeholder={intl.formatMessage(messages.placeholder)}
+          value={draft}
+          maxLength={1000}
+          onChange={handleDraft}
+          onKeyDown={handleKeyDown}
+        />
+        <button
+          type='button'
+          className='community-chat__icon-button community-chat__icon-button--accent'
+          aria-label={intl.formatMessage(messages.send)}
+          title={intl.formatMessage(messages.send)}
+          disabled={!draft.trim() || sending}
+          onClick={handleSend}
+        >
+          <ChatIcon name='send' />
+        </button>
+      </div>
+    </>
+  );
+};

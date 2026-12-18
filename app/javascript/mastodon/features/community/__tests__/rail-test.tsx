@@ -29,6 +29,7 @@ vi.mock('mastodon/hooks/useAccount', () => ({
 
 let followRequests = 0;
 let unreadNotifications = 0;
+let unreadChats = 0;
 
 const setFollowRequests = (count: number) => {
   followRequests = count;
@@ -60,11 +61,19 @@ describe('<CommunityRail />', () => {
     setSignedIn(true);
     setFollowRequests(0);
     setUnreadNotifications(0);
-    vi.mocked(useAppSelector).mockImplementation((selector: unknown) =>
-      selector === selectUnreadNotificationGroupsCount
-        ? unreadNotifications
-        : followRequests,
-    );
+    unreadChats = 0;
+    const state = {
+      user_lists: { getIn: () => ({ size: followRequests }) },
+      chats: { unreadCount: 0 },
+    };
+    vi.mocked(useAppSelector).mockImplementation((selector: unknown) => {
+      if (selector === selectUnreadNotificationGroupsCount) {
+        return unreadNotifications;
+      }
+      state.user_lists.getIn = () => ({ size: followRequests });
+      state.chats.unreadCount = unreadChats;
+      return (selector as (s: typeof state) => unknown)(state);
+    });
   });
 
   it('shows the menu in the order from the design', () => {
@@ -80,6 +89,7 @@ describe('<CommunityRail />', () => {
       'Search',
       'Notifications',
       'Mentions to reply',
+      'Chats',
       'Scheduled posts',
       'Bookmarks',
       'Profile',
@@ -157,5 +167,16 @@ describe('<CommunityRail />', () => {
     setSignedIn(true, 0x20000000);
     renderRail();
     expect(screen.getByRole('link', { name: 'Groups' })).toBeTruthy();
+  });
+
+  it('채팅 메뉴에 안 읽은 메시지가 있는 방 수를 보여 준다', () => {
+    unreadChats = 2;
+    renderRail();
+
+    const link = screen.getByRole('link', {
+      name: 'Chats (2 with unread messages)',
+    });
+    expect(link.getAttribute('href')).toBe('/chats');
+    expect(link.textContent).toBe('2');
   });
 });
