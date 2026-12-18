@@ -134,6 +134,10 @@ export function BookmarkedStatuses () {
   return import('../../bookmarked_statuses');
 }
 
+export function CommunityChat () {
+  return import('../../community_chat');
+}
+
 export function CommunityGroups () {
   return import('../../community_groups');
 }

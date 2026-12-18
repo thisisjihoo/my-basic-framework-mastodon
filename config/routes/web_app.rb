@@ -7,6 +7,7 @@
 %w(
   /blocks
   /bookmarks
+  /chats/(*any)
   /collections/(*any)
   /conversations
   /deck/(*any)

@@ -115,7 +115,7 @@ class HomeFeed < Feed
   end
 
   # 모든 글 열람 권한자의 홈에 들어갈 수 있는 글: 로컬 글 전체에서 정지된 계정의 글, 차단·뮤트한 계정의 글과
-  # 그 계정의 글을 부스트한 것을 뺀다.
+  # 그 계정의 글을 부스트한 것을 뺀다. 채팅 메시지(DM)는 채팅 화면에서만 보므로 뺀다.
   def operator_scope
     excluded_ids = @account.excluded_from_timeline_account_ids
 
@@ -124,6 +124,7 @@ class HomeFeed < Feed
       .select(:id)
 
     Status.local
+      .where.not(visibility: :direct)
       .where(account_id: Account.without_suspended.select(:id))
       .where.not(account_id: excluded_ids)
       # reblog_of_id가 NULL인 일반 글이 NOT IN에서 빠지지 않도록 따로 허용한다.

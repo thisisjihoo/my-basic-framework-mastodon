@@ -12,6 +12,7 @@ import {
 import { updateConversations } from './conversations';
 import { processNewNotificationForGroups, refreshStaleNotificationGroups, pollRecentNotifications as pollRecentGroupNotifications } from './notification_groups';
 import { updateNotifications } from './notifications';
+import { chatRoomChanged, fetchChatUnreadCount } from '../reducers/slices/chats';
 import { updateStatus } from './statuses';
 import {
   updateTimeline,
@@ -122,6 +123,10 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         case 'notification': {
           // @ts-expect-error
           const notificationJSON = JSON.parse(data.payload);
+          // 커뮤 서버: 채팅 메시지(DM)의 멘션 알림은 웹에서 보이지 않는다(채팅 배지로 알린다).
+          if (notificationJSON.type === 'mention' && notificationJSON.status?.visibility === 'direct') {
+            break;
+          }
           dispatch(updateNotifications(notificationJSON, messages, locale));
           // TODO: remove this once the groups feature replaces the previous one
           dispatch(processNewNotificationForGroups(notificationJSON));
@@ -146,6 +151,14 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         case 'announcement.delete':
           dispatch(deleteAnnouncement(data.payload));
           break;
+        case 'chat': {
+          // 커뮤 서버: 채팅방이 바뀌었다는 알림만 온다. 내용은 화면이 API로 다시 불러온다.
+          // @ts-expect-error
+          const { room_id } = JSON.parse(data.payload);
+          dispatch(chatRoomChanged({ roomId: room_id }));
+          dispatch(fetchChatUnreadCount());
+          break;
+        }
         }
       },
     };

@@ -109,7 +109,8 @@ class Api::V2::NotificationsController < Api::BaseController
     current_account.notifications.without_suspended.browserable(
       types: Array(browserable_params[:types]),
       exclude_types: Array(browserable_params[:exclude_types]),
-      include_filtered: truthy_param?(:include_filtered)
+      include_filtered: truthy_param?(:include_filtered),
+      exclude_chat: web_app_request?
     )
   end
 

@@ -111,12 +111,14 @@ RSpec.describe FanOutOnWriteService do
   context 'when status is direct' do
     let(:visibility) { 'direct' }
 
-    it 'is added to the home feed of its author and mentioned followers and does not broadcast', :inline_jobs do
+    # 커뮤 서버: DM은 채팅 메시지라서 홈 타임라인에 넣지 않는다.
+    it 'is not added to any home feed and does not broadcast', :inline_jobs do
       subject.call(status)
 
       expect(status.id)
-        .to be_in(home_feed_of(alice))
-        .and be_in(home_feed_of(bob))
+        .to_not be_in(home_feed_of(alice))
+      expect(status.id)
+        .to_not be_in(home_feed_of(bob))
       expect(status.id)
         .to_not be_in(home_feed_of(tom))
 

@@ -119,6 +119,11 @@ module User::HasSettings
     settings['always_send_emails']
   end
 
+  # 커뮤 서버: 끄면 내가 읽어도 상대의 안 읽은 수가 줄지 않고, 나도 다른 사람의 수를 못 본다.
+  def setting_chat_read_receipts
+    settings['chat_read_receipts']
+  end
+
   def setting_default_privacy
     settings['default_privacy'] || 'private'
   end
