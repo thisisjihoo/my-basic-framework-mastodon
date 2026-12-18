@@ -1163,8 +1163,11 @@ $community-profile-head-height: 57px;
       overflow-wrap: anywhere;
     }
 
+    // 라벨과 내용 사이 연한 회색 세로선
     dd {
       min-width: 0;
+      padding-inline-start: 8px;
+      border-inline-start: 1px solid var(--color-border-primary);
       overflow-wrap: anywhere;
     }
 
