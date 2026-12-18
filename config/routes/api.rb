@@ -115,6 +115,20 @@ namespace :api, format: false do
 
     resources :mention_suggestions, only: [:index] # 커뮤 서버: '@' 사람 추천
 
+    # 커뮤 서버: 채팅(공식 DM 위에 만든 방)
+    resources :chat_rooms, only: [:index, :show, :create] do
+      collection do
+        get :unread_count
+      end
+
+      member do
+        post :read
+        post :leave
+      end
+
+      resources :messages, only: [:index, :create], module: :chat_rooms
+    end
+
     # 커뮤 서버: 그룹 멘션
     resources :community_groups, only: [:index, :create, :show, :update, :destroy] do
       resource :members, only: [:show, :create, :destroy], module: :community_groups
