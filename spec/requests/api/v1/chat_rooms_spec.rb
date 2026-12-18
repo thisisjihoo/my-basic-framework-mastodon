@@ -128,6 +128,11 @@ RSpec.describe 'Chat rooms' do
 
       expect(HomeFeed.new(bob.account).get(10).map(&:id)).to_not include(status.id)
       expect(HomeFeed.new(alice.account).get(10).map(&:id)).to_not include(status.id)
+      # 운영 계정·열람 권한자의 홈(데이터베이스에서 모든 글을 읽음)과 퍼블릭 탭에도 들어가지 않는다.
+      [operator, viewer].each do |user|
+        expect(HomeFeed.new(user.account).get(10).map(&:id)).to_not include(status.id)
+        expect(HomeFeed.new(user.account).get_without_mentions(10).map(&:id)).to_not include(status.id)
+      end
       expect(PendingMentionsQuery.new(bob.account).call).to_not include(status)
 
       get "/api/v1/accounts/#{alice.account_id}/statuses", headers: headers_for(alice)
