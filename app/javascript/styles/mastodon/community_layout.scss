@@ -3326,6 +3326,18 @@ $community-group-text: color-mix(
     }
   }
 
+  // 대화방을 열면 왼쪽 메뉴도 감추고 대화방만 화면 가득 보여 준다(뒤로 버튼으로 목록에 돌아감).
+  .community-shell--chat-room .community-rail {
+    display: none;
+  }
+
+  .community-shell--chat-room
+    .community-chat--room-open
+    .community-chat__thread {
+    max-width: none;
+    border-inline-start: 0;
+  }
+
   .community-chat--room-open {
     .community-chat__list {
       display: none;

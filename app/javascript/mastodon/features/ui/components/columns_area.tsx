@@ -99,6 +99,8 @@ export const ColumnsArea = forwardRef<
   const renderComposePanel = !useBreakpoint('panel');
   // 채팅 화면은 가운데와 오른쪽을 합쳐 목록과 대화방을 나란히 보여 준다(시안).
   const isChat = !!useRouteMatch('/chats');
+  // 좁은 화면에서 대화방을 열면 왼쪽 메뉴 없이 대화방만 보여 준다(CSS에서 처리).
+  const isChatRoom = !!useRouteMatch('/chats/:id');
   const { signedIn } = useIdentity();
   const columns = useAppSelector(
     (state) => state.settings.get('columns') as List<Record<Column>>,
@@ -131,6 +133,7 @@ export const ColumnsArea = forwardRef<
       <div
         className={classNames('columns-area__panels community-shell', {
           'community-shell--chat': isChat,
+          'community-shell--chat-room': isChatRoom,
         })}
       >
         {signedIn && <CommunityRail />}
