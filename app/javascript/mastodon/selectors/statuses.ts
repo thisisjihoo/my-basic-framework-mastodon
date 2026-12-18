@@ -91,11 +91,11 @@ export const selectStatusConditions = createAppSelector(
     const isPublic =
       !!status && ['public', 'unlisted'].includes(status.visibility);
     const isMine = status?.account === userId;
-    // 이 서버: 그룹 글은 쓴 사람도 부스트하거나 인용할 수 없다(서버는 visibility를 private으로 보낸다).
-    const isMineAndPrivate =
-      userId === status?.account &&
-      status.visibility === 'private' &&
-      !status.community_group;
+    // 이 서버: 모든 글이 팔로워 전용이라 볼 수 있는 팔로워 전용 글은 누구나 부스트·인용할 수 있다(2026-12-18 결정).
+    // 서버도 같은 규칙으로 검사하고, 부스트·인용 속 원래 글은 원래 글을 볼 수 있는 사람에게만 보인다.
+    // 그룹 글은 쓴 사람도 부스트하거나 인용할 수 없다(서버는 visibility를 private으로 보낸다).
+    const isPrivateBoostable =
+      status?.visibility === 'private' && !status.community_group;
     const quoteApproval = status?.quote_approval?.current_user;
     return {
       isPublic,
@@ -105,13 +105,13 @@ export const selectStatusConditions = createAppSelector(
       isNotMine: !isMine,
       isQuoted: !!status && !!userId && quotedAccountId === userId,
       isNotDirect: !!status && status.visibility !== 'direct',
-      isPrivateReblog: isMineAndPrivate,
+      isPrivateReblog: isPrivateBoostable,
       isBoosted: status?.reblogged ?? false,
-      isBoostingAllowed: isPublic || isMineAndPrivate,
+      isBoostingAllowed: isPublic || isPrivateBoostable,
       isQuoteAutomaticallyAccepted:
-        quoteApproval === 'automatic' && (isPublic || isMineAndPrivate),
+        quoteApproval === 'automatic' && (isPublic || isPrivateBoostable),
       isQuoteManuallyAccepted:
-        quoteApproval === 'manual' && (isPublic || isMineAndPrivate),
+        quoteApproval === 'manual' && (isPublic || isPrivateBoostable),
       isQuoteFollowersOnly:
         status?.quote_approval?.automatic[0] === 'followers' ||
         status?.quote_approval?.manual[0] === 'followers',

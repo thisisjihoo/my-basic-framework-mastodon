@@ -35,6 +35,7 @@
 class Status < ApplicationRecord
   include Cacheable
   include Status::CommunityGroupConcern
+  include Status::CommunityReblogConcern
   include Discard::Model
   include Paginable
   include RateLimitable
@@ -495,8 +496,9 @@ class Status < ApplicationRecord
     self.local = account.local?
   end
 
+  # 커뮤 서버: 모든 글이 팔로워 전용이라 팔로워 전용 글도 센다(공식은 공개·조용한 공개만).
   def update_statistics
-    return unless distributable?
+    return unless distributable? || private_visibility?
 
     ActivityTracker.increment('activity:statuses:local')
   end

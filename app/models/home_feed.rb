@@ -9,7 +9,7 @@ class HomeFeed < Feed
   # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
   # Redis 피드는 팔로우한 사람의 글만 받으므로 데이터베이스에서 직접 읽는다.
   def get(limit, max_id = nil, since_id = nil, min_id = nil)
-    return super unless reads_from_database?
+    return from_redis_without_hidden_reblogs(limit.to_i, max_id, since_id, min_id) unless reads_from_database?
 
     from_database(limit.to_i, max_id, since_id, min_id)
   end
@@ -21,6 +21,9 @@ class HomeFeed < Feed
 
   # 커뮤 서버: 모든 글 열람 권한자의 홈에서 겹치는 부스트를 빼고 limit을 채울 때 최대 반복 횟수.
   OPERATOR_MAX_BATCHES = 20
+
+  # 커뮤 서버: Redis 홈에서 숨길 부스트를 빼고 limit을 채울 때 최대 반복 횟수.
+  HIDDEN_REBLOG_MAX_BATCHES = 20
 
   # 커뮤 서버: 홈 피드에서 아무도 멘션하지 않은 글만 돌려준다(퍼블릭 탭).
   # 다른 사람에게 단 답글은 멘션이 없어도(@를 지웠거나 멘션이 인정되지 않은 경우) 뺀다.
@@ -148,6 +151,33 @@ class HomeFeed < Feed
 
       duplicates = duplicate_reblog_ids(batch)
       found.concat(batch.reject { |status| duplicates.include?(status.id) })
+      break if found.size >= limit || batch.size < limit
+
+      if forward
+        min_id = batch.map(&:id).max
+      else
+        max_id = batch.map(&:id).min
+      end
+    end
+
+    found = found.sort_by(&:id)
+    (forward ? found.first(limit) : found.last(limit)).reverse
+  end
+
+  # 커뮤 서버: 넣은 뒤에 원래 글쓴이를 언팔로우했으면 그 팔로워 전용 글의 부스트는 읽을 때 뺀다.
+  # 뺀 만큼 더 읽어 limit을 채운다(빈 페이지가 나오면 웹이 홈 끝으로 알고 더 불러오지 않음).
+  # 볼 수 있는지는 배치마다 쿼리 한 번으로 고른다.
+  def from_redis_without_hidden_reblogs(limit, max_id, since_id, min_id)
+    forward   = min_id.present?
+    found     = []
+    redis_get = Feed.instance_method(:get).bind(self)
+
+    HIDDEN_REBLOG_MAX_BATCHES.times do
+      batch = redis_get.call(limit, max_id, since_id, min_id).to_a
+      break if batch.empty?
+
+      visible = Status.where(id: batch.map(&:id)).without_hidden_private_reblogs(@account).reorder(nil).pluck(:id).to_set
+      found.concat(batch.select { |status| visible.include?(status.id) })
       break if found.size >= limit || batch.size < limit
 
       if forward
