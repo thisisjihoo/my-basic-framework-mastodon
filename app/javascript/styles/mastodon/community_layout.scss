@@ -852,31 +852,26 @@ body {
 }
 
 .status:not(.status--is-quote) > .status__action-bar {
+  // 답글·부스트·마음·북마크·더보기 다섯 개를 가로 전체에 고르게 놓는다(시안).
   gap: 0;
-  max-width: 480px;
   margin-top: 4px;
 
+  // 앞의 네 개는 같은 너비 칸의 왼쪽에, 더보기는 오른쪽 끝에 둬서
+  // 숫자가 붙어도 아이콘 사이 간격이 같게 한다.
   .status__action-bar__button-wrapper {
     display: flex;
-    flex: 0 0 auto;
+    flex: 1 1 0;
     min-width: 44px;
+
+    &:last-child {
+      flex: 0 0 auto;
+      min-width: 0;
+    }
   }
 
   // 사진 오른쪽 본문 시작선에 첫 아이콘을 맞춘다.
   .status__action-bar__button {
     min-height: 36px;
-  }
-
-  .community-post__menu {
-    position: absolute;
-    inset-inline-end: 12px;
-    top: 10px;
-    min-width: 0;
-
-    .notification-ungrouped & {
-      inset-inline-end: 0;
-      top: 0;
-    }
   }
 }
 

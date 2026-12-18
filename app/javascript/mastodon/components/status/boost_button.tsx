@@ -69,7 +69,7 @@ const StandaloneBoostButton: FC<ReblogButtonProps> = ({
       className='status__action-bar__button'
       onClick={!disabled ? handleClick : undefined}
       counter={
-        counters && status
+        counters && status && status.reblogs_count + status.quotes_count > 0
           ? status.reblogs_count + status.quotes_count
           : undefined
       }
@@ -201,7 +201,7 @@ const BoostOrQuoteMenu: FC<ReblogButtonProps> = ({ statusId, counters }) => {
         className='status__action-bar__button'
         iconComponent={boostIcon}
         counter={
-          counters && status
+          counters && status && status.reblogs_count + status.quotes_count > 0
             ? status.reblogs_count + status.quotes_count
             : undefined
         }
