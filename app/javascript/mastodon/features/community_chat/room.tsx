@@ -9,6 +9,7 @@ import {
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
+import { Link } from 'react-router-dom';
 
 import { showAlertForError } from 'mastodon/actions/alerts';
 import { openModal } from 'mastodon/actions/modal';
@@ -375,25 +376,40 @@ export const ChatRoom: React.FC<{
                 'community-chat__message--continued': continued,
               })}
             >
-              {meta && <span className='community-chat__meta'>{meta}</span>}
-              <span className='community-chat__line'>
-                <span className='community-chat__bubble'>{message.text}</span>
-                <span className='community-chat__side'>
-                  {!!message.unread_count && (
-                    <span
-                      className='community-chat__unread'
-                      title={intl.formatMessage(messages.unreadCount, {
-                        count: message.unread_count,
-                      })}
-                    >
-                      {message.unread_count}
-                    </span>
+              {/* 카톡처럼 상대 메시지 묶음의 첫 메시지에만 인장을 단다(이어진 메시지는 자리만 비워 줄을 맞춘다) */}
+              {!mine && (
+                <span className='community-chat__sender'>
+                  {!continued && (
+                    <Link to={`/@${message.account.acct}`}>
+                      <img
+                        src={message.account.avatar}
+                        alt={nameOf(message.account)}
+                      />
+                    </Link>
                   )}
-                  {showTime && (
-                    <time dateTime={message.created_at}>
-                      {shortTime(intl, message.created_at)}
-                    </time>
-                  )}
+                </span>
+              )}
+              <span className='community-chat__body'>
+                {meta && <span className='community-chat__meta'>{meta}</span>}
+                <span className='community-chat__line'>
+                  <span className='community-chat__bubble'>{message.text}</span>
+                  <span className='community-chat__side'>
+                    {!!message.unread_count && (
+                      <span
+                        className='community-chat__unread'
+                        title={intl.formatMessage(messages.unreadCount, {
+                          count: message.unread_count,
+                        })}
+                      >
+                        {message.unread_count}
+                      </span>
+                    )}
+                    {showTime && (
+                      <time dateTime={message.created_at}>
+                        {shortTime(intl, message.created_at)}
+                      </time>
+                    )}
+                  </span>
                 </span>
               </span>
             </div>

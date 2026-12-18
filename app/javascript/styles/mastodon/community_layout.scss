@@ -3181,18 +3181,44 @@ $community-group-text: color-mix(
 
   &__message {
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 8px;
 
     &--mine {
-      align-items: flex-end;
+      justify-content: flex-end;
     }
 
     // 같은 사람이 이어 보낸 메시지는 간격을 좁힌다
     &--continued {
       margin-top: -10px;
     }
+  }
+
+  &__sender {
+    flex: none;
+    width: 36px;
+
+    img {
+      display: block;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--color-bg-tertiary);
+      object-fit: cover;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    max-width: 85%;
+  }
+
+  &__message--mine &__body {
+    align-items: flex-end;
   }
 
   &__meta {
@@ -3204,7 +3230,7 @@ $community-group-text: color-mix(
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    max-width: 85%;
+    max-width: 100%;
   }
 
   &__message--mine &__line {
