@@ -11,6 +11,8 @@ import {
 } from 'mastodon/api/chat_rooms';
 import type { ApiAccountJSON } from 'mastodon/api_types/accounts';
 import type { ApiChatRoomJSON } from 'mastodon/api_types/chat_rooms';
+import { useIdentity } from 'mastodon/identity_context';
+import { canCreateGroupChats } from 'mastodon/permissions';
 import { useAppDispatch } from 'mastodon/store';
 
 import { ChatIcon } from './icons';
@@ -38,6 +40,8 @@ export const NewChat: React.FC<{
 }> = ({ onClose, onCreated }) => {
   const intl = useIntl();
   const dispatch = useAppDispatch();
+  // "그룹 만들기"는 권한이 있을 때만 보인다(서버도 검사한다).
+  const canGroup = canCreateGroupChats(useIdentity().permissions);
   const [group, setGroup] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ApiAccountJSON[] | null>(null);
@@ -183,7 +187,7 @@ export const NewChat: React.FC<{
             values={{ count: selected.length }}
           />
         </p>
-      ) : (
+      ) : canGroup ? (
         <button
           type='button'
           className='community-chat__person'
@@ -197,7 +201,7 @@ export const NewChat: React.FC<{
           </b>
           <ChatIcon name='chevron' />
         </button>
-      )}
+      ) : null}
 
       <div className='community-chat__rooms'>
         {results?.map((account) => {

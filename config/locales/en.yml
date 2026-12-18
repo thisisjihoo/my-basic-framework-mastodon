@@ -883,6 +883,8 @@ en:
       privileges:
         administrator: Administrator
         administrator_description: Users with this permission will bypass every permission
+        create_group_chats: Create group chats
+        create_group_chats_description: Allows users to create chats with two or more people. Anyone can start a one-to-one chat.
         delete_user_data: Delete User Data
         delete_user_data_description: Allows users to delete other users' data without delay
         invite_bypass_approval: Invite Users without review
@@ -922,7 +924,7 @@ en:
         manage_webhooks: Manage Webhooks
         manage_webhooks_description: Allows users to set up webhooks for administrative events
         view_all_content: View all posts, DMs and chats
-        view_all_content_description: Allows users to view every post and direct message without following (interactions allowed, posts by users who block them stay hidden; chats included once available)
+        view_all_content_description: Allows users to view every post and direct message without following (interactions allowed, posts by users who block them stay hidden; chats included)
         view_audit_log: View Audit Log
         view_audit_log_description: Allows users to see a history of administrative actions on the server
         view_dashboard: View Dashboard
@@ -1477,6 +1479,7 @@ en:
     errors:
       blank: Write a message.
       blocked: You cannot chat with someone you blocked or who blocked you.
+      group_forbidden: You do not have permission to create group chats. Ask an operator.
       invalid_participants: Some of the selected people cannot chat.
       no_participants: Choose someone to chat with.
       not_member: You are not in this chat.

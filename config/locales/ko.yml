@@ -852,6 +852,8 @@ ko:
       privileges:
         administrator: 관리자
         administrator_description: 이 권한을 가진 사용자는 모든 권한을 우회합니다
+        create_group_chats: 그룹 채팅 만들기
+        create_group_chats_description: 채팅에서 2명 이상과 함께하는 그룹 채팅방을 만들 수 있어요. 1:1 채팅은 누구나 할 수 있어요.
         delete_user_data: 사용자 데이터 삭제
         delete_user_data_description: 사용자가 다른 사용자의 데이터를 지체 없이 삭제할 수 있도록 허용
         invite_bypass_approval: 심사 없이 사용자 초대
@@ -891,7 +893,7 @@ ko:
         manage_webhooks: 웹훅 관리
         manage_webhooks_description: 사용자가 관리용 웹훅을 설정할 수 있도록 허용
         view_all_content: 모든 글·DM·채팅 열람
-        view_all_content_description: 팔로우하지 않은 글과 다이렉트 메시지, 모든 채팅방을 볼 수 있어요. 나를 차단한 사람의 글은 볼 수 없어요. 채팅은 기능이 생기면 포함돼요.
+        view_all_content_description: 팔로우하지 않은 글과 다이렉트 메시지, 모든 채팅방을 볼 수 있어요. 나를 차단한 사람의 글은 볼 수 없어요.
         view_audit_log: 감사 기록 보기
         view_audit_log_description: 관리자가 한 일의 기록을 봐요.
         view_dashboard: 대시보드 보기
@@ -1430,6 +1432,7 @@ ko:
     errors:
       blank: 메시지를 입력해 주세요.
       blocked: 차단했거나 나를 차단한 사람과는 채팅할 수 없어요.
+      group_forbidden: 그룹 채팅방을 만들 권한이 없어요. 운영자에게 물어봐 주세요.
       invalid_participants: 고른 사람 중에 채팅할 수 없는 사람이 있어요.
       no_participants: 채팅할 사람을 골라 주세요.
       not_member: 이 채팅방에 참여하고 있지 않아요.

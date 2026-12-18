@@ -4,7 +4,7 @@ require 'rails_helper'
 
 # 커뮤 서버: 채팅(공식 DM 위에 만든 방). 참여자인지 서버가 검사한다.
 RSpec.describe 'Chat rooms' do
-  let(:alice) { Fabricate(:user) }
+  let(:alice) { Fabricate(:user, role: Fabricate(:user_role, permissions: UserRole::FLAGS[:create_group_chats])) }
   let(:bob) { Fabricate(:user) }
   let(:carol) { Fabricate(:user) }
   let(:outsider) { Fabricate(:user) }
@@ -43,6 +43,26 @@ RSpec.describe 'Chat rooms' do
     it 'makes a group room for two or more people' do
       room = create_room(alice, bob, carol)
       expect(room.group).to be true
+    end
+
+    it 'lets only people with the permission create group chats', :aggregate_failures do
+      post '/api/v1/chat_rooms', headers: headers_for(bob), params: { account_ids: [alice.account_id, carol.account_id] }
+      expect(response).to have_http_status(422)
+      expect(ChatRoom.count).to eq 0
+
+      # 1:1은 누구나
+      expect(create_room(bob, carol).group).to be false
+      # 소유자는 항상
+      expect(create_room(operator, bob, carol).group).to be true
+
+      # 앱에서 여러 사람에게 새 DM을 보내는 것도 같다
+      expect { PostStatusService.new.call(bob.account, text: "@#{alice.account.username} @#{carol.account.username} 안녕", visibility: :direct) }.to raise_error(Mastodon::ValidationError)
+      expect(PostStatusService.new.call(alice.account, text: "@#{bob.account.username} @#{carol.account.username} 안녕", visibility: :direct)).to be_persisted
+    end
+
+    it 'lets members without the permission keep talking in an existing group chat' do
+      room = create_room(alice, bob, carol)
+      expect(send_message(bob, room, '저도 말할래요')).to have_http_status(200)
     end
 
     it 'refuses people who blocked me', :aggregate_failures do

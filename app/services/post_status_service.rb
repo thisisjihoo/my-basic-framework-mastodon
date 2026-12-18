@@ -129,6 +129,7 @@ class PostStatusService < BaseService
     safeguard_mentions!(@status)
     drop_mentions_outside_community_group!(@status)
     drop_mentions_outside_chat_room!(@status)
+    validate_group_chat!(@status)
     safeguard_private_mention_quote!(@status)
     attach_tagged_objects!(@status)
     attach_quote!(@status)
@@ -152,6 +153,18 @@ class PostStatusService < BaseService
     member_ids = @chat_room.active_memberships.pluck(:account_id).to_set
     outside = status.mentions.to_a.reject { |mention| member_ids.include?(mention.account_id) }
     status.mentions.delete(*outside) if outside.any?
+  end
+
+  # 커뮤 서버: 앱에서 여러 사람에게 새 DM을 보내면 그룹 채팅방이 되므로 "그룹 채팅 만들기" 권한이 있어야 한다.
+  # 이미 있는 방에 이어 쓰는 것은 권한이 필요 없다.
+  def validate_group_chat!(status)
+    return unless @visibility&.to_sym == :direct && @chat_room.nil?
+    return unless @in_reply_to.nil? || @in_reply_to.direct_visibility?
+
+    recipients = status.mentions.map(&:account).select(&:local?).reject { |account| account.id == @account.id }.uniq(&:id)
+    return if recipients.size < 2 || CommunityOperator.create_group_chats?(@account)
+
+    raise Mastodon::ValidationError, I18n.t('chat_rooms.errors.group_forbidden')
   end
 
   # 메시지를 방에 넣는다. 채팅 화면 밖에서 새로 보낸 DM이면 방을 새로 만든다.
