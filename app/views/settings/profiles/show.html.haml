@@ -48,6 +48,15 @@
             label: t('community_settings.profile.locked'),
             wrapper: :with_label
 
+  %h2= t('community_settings.profile.other')
+
+  = f.simple_fields_for :settings, current_user.settings do |ff|
+    = ff.input :chat_read_receipts,
+               as: :boolean,
+               hint: t('community_settings.profile.chat_read_receipts_hint'),
+               label: t('community_settings.profile.chat_read_receipts'),
+               wrapper: :with_label
+
   %h2= t('community_settings.profile.fields')
 
   %p.settings-hint= t('community_settings.profile.fields_hint', count: Account::Field::MAX_CHARACTERS_LOCAL)
