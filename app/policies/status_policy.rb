@@ -7,6 +7,8 @@ class StatusPolicy < ApplicationPolicy
     # 마음·답글 등 반응도 할 수 있다(2026-12-14 결정). 글쓴이의 차단은 소유자만 무시하고,
     # 권한을 받은 사람이 차단당했으면 공식 규칙으로 판단한다.
     return true if CommunityOperator.view_all?(current_account) && (CommunityOperator.operator?(current_account) || !author_blocking?)
+    # 커뮤 서버: 부스트는 원래 글을 볼 수 있는 사람에게만 보인다(팔로워 전용 글도 부스트할 수 있으므로).
+    return false if record.hidden_private_reblog?(current_account)
 
     if record.community_group_id?
       # 커뮤 서버: 그룹 글은 멘션 기록이 아니라 지금의 구성원인지로 판단한다.
@@ -24,8 +26,10 @@ class StatusPolicy < ApplicationPolicy
     show? && !blocking_author? && record.quote_policy_for_account(current_account) != :denied
   end
 
+  # 커뮤 서버: 모든 글이 팔로워 전용이라 팔로워 전용 글도 볼 수 있는 사람은 부스트할 수 있다(2026-12-18 결정).
+  # 채팅(DM)과 그룹 글은 공식처럼 부스트할 수 없다.
   def reblog?
-    !requires_mention? && (!private? || owned?) && show? && !blocking_author?
+    !requires_mention? && show? && !blocking_author?
   end
 
   def favourite?

@@ -9,7 +9,8 @@ class HomeFeed < Feed
   # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우와 상관없이 서버의 모든 로컬 글(모든 공개 범위)을 본다.
   # Redis 피드는 팔로우한 사람의 글만 받으므로 데이터베이스에서 직접 읽는다.
   def get(limit, max_id = nil, since_id = nil, min_id = nil)
-    return super unless reads_from_database?
+    # 커뮤 서버: 넣은 뒤에 원래 글쓴이를 언팔로우했으면 그 팔로워 전용 글의 부스트는 읽을 때 뺀다.
+    return super.reject { |status| status.hidden_private_reblog?(@account) } unless reads_from_database?
 
     from_database(limit.to_i, max_id, since_id, min_id)
   end

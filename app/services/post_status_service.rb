@@ -87,6 +87,8 @@ class PostStatusService < BaseService
     @visibility   = @options[:visibility] || @account.user&.setting_default_privacy
     @visibility   = :unlisted if @visibility&.to_sym == :public && @account.silenced?
     @visibility   = :private if @quoted_status&.private_visibility? && %i(public unlisted).include?(@visibility&.to_sym)
+    # 커뮤 서버: 모든 글은 팔로워 전용(2026-12-18 결정). 채팅(DM)과 그룹 글만 예외다. 앱에서 공개로 보내도 바꾼다.
+    @visibility   = :private if @visibility.nil? || %w(public unlisted).include?(@visibility.to_s)
     @visibility   = :limited if @community_group # 커뮤 서버: 그룹 글은 고른 공개 범위와 상관없이 그룹 전용
     @scheduled_at = @options[:scheduled_at]&.to_datetime
     @scheduled_at = nil if scheduled_in_the_past?

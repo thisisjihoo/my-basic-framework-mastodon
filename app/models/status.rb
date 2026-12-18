@@ -35,6 +35,7 @@
 class Status < ApplicationRecord
   include Cacheable
   include Status::CommunityGroupConcern
+  include Status::CommunityReblogConcern
   include Discard::Model
   include Paginable
   include RateLimitable

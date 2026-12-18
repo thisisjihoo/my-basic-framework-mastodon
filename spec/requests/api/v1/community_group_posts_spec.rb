@@ -200,7 +200,9 @@ RSpec.describe 'Community group posts', :inline_jobs do
     it 'write the group name as ordinary text', :aggregate_failures do
       status = write(member, '@그룹A 안녕')
 
-      expect(status).to have_attributes(visibility: 'public', community_group: nil)
+      # 커뮤 서버: 모든 글은 팔로워 전용이다(2026-12-18 결정). 팔로워는 보통 글처럼 본다.
+      outsider.account.follow!(member.account)
+      expect(status).to have_attributes(visibility: 'private', community_group: nil)
       expect(sees?(outsider, status)).to be true
       expect(notified_statuses(other_member)).to be_empty
     end
@@ -282,6 +284,9 @@ RSpec.describe 'Community group posts', :inline_jobs do
 
   describe 'quotes' do
     it 'do not show a group post to the person it quotes', :aggregate_failures do
+      # 커뮤 서버: 원글은 팔로워 전용이라 인용하거나 인용 목록을 보려면 원글을 볼 수 있어야 한다
+      holder.account.follow!(outsider.account)
+      member.account.follow!(outsider.account)
       quoted = write(outsider, '원글', quote_approval_policy: 'public')
       status = write(holder, '@그룹A 이것 보세요', quoted_status_id: quoted.id)
 
