@@ -98,6 +98,8 @@ export const ChatRoom: React.FC<{
   // 단체 방: 지금 방에 있는 사람 목록 펼치기
   const [membersOpen, setMembersOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const membersRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const lastRead = useRef<string | null>(null);
   const roomId = room.id;
@@ -242,6 +244,31 @@ export const ChatRoom: React.FC<{
 
   useEscape(handleEscape);
 
+  // 팝업 바깥을 누르면 닫는다(참여자 목록, 점 3개 메뉴).
+  useEffect(() => {
+    if (!membersOpen && !menuOpen) {
+      return;
+    }
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+
+      if (!membersRef.current?.contains(target)) {
+        setMembersOpen(false);
+      }
+
+      if (!menuRef.current?.contains(target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [membersOpen, menuOpen]);
+
   const handleDraft = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setDraft(e.target.value);
@@ -303,12 +330,13 @@ export const ChatRoom: React.FC<{
         <span className='community-chat__room-heading'>
           <b>{title}</b>
           <span>
-            {/* 단체 방은 이름을 바꿀 수 있어 누가 있는지 알기 어렵다. 눌러서 참여자 목록을 펼친다. */}
-            {room.group ? (
+            {/* 눌러서 지금 방에 있는 사람을 작은 팝업으로 본다(단체 방은 이름을 바꿀 수 있어 누가 있는지 알기 어렵다). */}
+            <span className='community-chat__members-wrap' ref={membersRef}>
               <button
                 type='button'
                 className='community-chat__members-toggle'
                 aria-expanded={membersOpen}
+                aria-haspopup='dialog'
                 onClick={toggleMembers}
               >
                 {intl.formatMessage(messages.members, {
@@ -316,11 +344,31 @@ export const ChatRoom: React.FC<{
                 })}
                 <ChatIcon name='chevron' />
               </button>
-            ) : (
-              intl.formatMessage(messages.members, {
-                count: room.accounts.length,
-              })
-            )}
+              {membersOpen && (
+                <span className='community-chat__members' role='dialog'>
+                  {room.accounts.map((account) => (
+                    <Link
+                      key={account.id}
+                      to={`/@${account.acct}`}
+                      className='community-chat__member'
+                    >
+                      <img src={account.avatar} alt='' />
+                      <span className='community-chat__member-body'>
+                        <b>
+                          {nameOf(account)}
+                          {account.id === me && (
+                            <span className='community-chat__me-tag'>
+                              {intl.formatMessage(messages.meTag)}
+                            </span>
+                          )}
+                        </b>
+                        <span>@{account.acct}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </span>
+              )}
+            </span>
             {!room.member && (
               <span className='community-chat__viewing'>
                 <FormattedMessage
@@ -332,7 +380,7 @@ export const ChatRoom: React.FC<{
           </span>
         </span>
         {room.member && (
-          <div className='community-chat__menu-wrap'>
+          <div className='community-chat__menu-wrap' ref={menuRef}>
             <button
               type='button'
               className='community-chat__icon-button'
@@ -360,37 +408,6 @@ export const ChatRoom: React.FC<{
           </div>
         )}
       </div>
-
-      {room.group && membersOpen && (
-        <div className='community-chat__members'>
-          {room.accounts.map((account) => (
-            <Link
-              key={account.id}
-              to={`/@${account.acct}`}
-              className='community-chat__person'
-            >
-              <img
-                className='community-chat__person-avatar'
-                src={account.avatar}
-                alt=''
-              />
-              <span className='community-chat__person-body'>
-                <b className='community-chat__person-name'>
-                  {nameOf(account)}
-                  {account.id === me && (
-                    <span className='community-chat__me-tag'>
-                      {intl.formatMessage(messages.meTag)}
-                    </span>
-                  )}
-                </b>
-                <span className='community-chat__person-handle'>
-                  @{account.acct}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
 
       <div
         className='community-chat__messages'
