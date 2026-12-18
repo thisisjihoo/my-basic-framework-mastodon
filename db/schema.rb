@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_070002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -366,6 +366,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_070002) do
     t.datetime "updated_at", null: false
     t.index ["canonical_email_hash"], name: "index_canonical_email_blocks_on_canonical_email_hash", unique: true
     t.index ["reference_account_id"], name: "index_canonical_email_blocks_on_reference_account_id"
+  end
+
+  create_table "chat_memberships", force: :cascade do |t|
+    t.bigint "chat_room_id", null: false
+    t.bigint "account_id", null: false
+    t.datetime "left_at"
+    t.bigint "last_read_status_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_chat_memberships_on_account_id"
+    t.index ["chat_room_id", "account_id"], name: "index_chat_memberships_on_chat_room_id_and_account_id", unique: true
+  end
+
+  create_table "chat_rooms", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "account_id"
+    t.boolean "group", default: false, null: false
+    t.datetime "last_message_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_chat_rooms_on_conversation_id", unique: true
   end
 
   create_table "collection_items", id: :bigint, default: -> { "timestamp_id('collection_items'::text)" }, force: :cascade do |t|
@@ -1538,6 +1559,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_070002) do
   add_foreign_key "bulk_import_rows", "bulk_imports", on_delete: :cascade
   add_foreign_key "bulk_imports", "accounts", on_delete: :cascade
   add_foreign_key "canonical_email_blocks", "accounts", column: "reference_account_id", on_delete: :cascade
+  add_foreign_key "chat_memberships", "accounts", on_delete: :cascade
+  add_foreign_key "chat_memberships", "chat_rooms", on_delete: :cascade
+  add_foreign_key "chat_rooms", "accounts", on_delete: :nullify
+  add_foreign_key "chat_rooms", "conversations", on_delete: :cascade
   add_foreign_key "collection_items", "accounts"
   add_foreign_key "collection_items", "collections", on_delete: :cascade
   add_foreign_key "collection_reports", "collections", on_delete: :cascade

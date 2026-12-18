@@ -1426,6 +1426,14 @@ ko:
     hint_html: "<strong>팁:</strong> 한 시간 동안 다시 암호를 묻지 않을 것입니다."
     invalid_password: 잘못된 암호
     prompt: 계속하려면 암호를 확인하세요
+  chat_rooms:
+    errors:
+      blank: 메시지를 입력해 주세요.
+      blocked: 차단했거나 나를 차단한 사람과는 채팅할 수 없어요.
+      invalid_participants: 고른 사람 중에 채팅할 수 없는 사람이 있어요.
+      no_participants: 채팅할 사람을 골라 주세요.
+      not_member: 이 채팅방에 참여하고 있지 않아요.
+      text_only: 채팅에는 글자만 보낼 수 있어요.
   color_scheme:
     auto: 자동
     dark: 어두움
@@ -1517,6 +1525,8 @@ ko:
     profile:
       avatar: 프로필 사진
       basic: 기본 정보
+      chat_read_receipts: 메시지 읽음 표시
+      chat_read_receipts_hint: 끄면 내 읽음 표시가 숨겨지고, 상대의 읽음 표시도 볼 수 없어요.
       delete_picture: 사진 지우기
       display_name: 이름
       field_name: 라벨
@@ -1530,14 +1540,17 @@ ko:
       locked_hint: 켜면 프로필에 자물쇠가 붙고, 팔로우 요청이 왼쪽 메뉴의 "팔로우 요청"으로 와요. 끄면 누구나 바로 팔로우할 수 있고, 기다리던 요청은 모두 승인돼요.
       note: 자기소개
       notice: 기본 공개 범위는 팔로워 전용이에요. 운영진은 모든 게시글과 채팅을 볼 수 있어요.
+      other: 기타
       picture_hint: 최대 %{size}
       pictures: 사진
       privacy: 계정 공개
       verified_hint: 초록색 "인증됨" 표시는 https 링크의 페이지에 내 프로필로 돌아오는 링크(rel="me")가 있을 때만 붙어요. 구글 문서처럼 코드를 넣을 수 없는 페이지에는 붙지 않아요.
     rail:
       bookmarks: 북마크
+      chats: 채팅
       compose: 새 게시물
       follow_requests: 팔로우 요청
+      groups: 그룹
       home: 홈
       label: 주 메뉴
       notifications: 알림

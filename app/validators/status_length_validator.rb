@@ -4,6 +4,7 @@ class StatusLengthValidator < ActiveModel::Validator
   MAX_CHARS = 1000
   URL_PLACEHOLDER_CHARS = 23
   URL_PLACEHOLDER = 'x' * 23
+  LEADING_MENTIONS_RE = /\A(?:\s*@[[:word:]]+(?:@[[:word:].-]+)?)+\s*/
 
   def validate(status)
     return unless status.local? && !status.reblog?
@@ -22,7 +23,11 @@ class StatusLengthValidator < ActiveModel::Validator
   end
 
   def combined_text(status)
-    [status.spoiler_text, countable_text(status.text)].join
+    text = status.text
+    # 커뮤 서버: 채팅 메시지(DM) 앞에 서버가 붙이는 받는 사람 @아이디는 글자 수에 넣지 않는다.
+    text = text.to_s.sub(LEADING_MENTIONS_RE, '') if status.direct_visibility?
+
+    [status.spoiler_text, countable_text(text)].join
   end
 
   def countable_text(str)

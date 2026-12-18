@@ -66,7 +66,10 @@ class ProcessMentionsService < BaseService
   end
 
   def assign_mentions!
-    drop_mentions_outside_community_group! if @status.persisted?
+    if @status.persisted?
+      drop_mentions_outside_community_group!
+      drop_mentions_outside_chat_room!
+    end
 
     # Make sure we never mention blocked accounts
     unless @current_mentions.empty?
@@ -103,6 +106,16 @@ class ProcessMentionsService < BaseService
 
     # scan_text!에서 글을 저장할 때 새 멘션도 저장되므로 기록까지 지운다.
     @current_mentions, outside = @current_mentions.partition { |mention| @status.community_group.reachable?(mention.account) }
+    outside.each(&:destroy)
+  end
+
+  # 커뮤 서버: 채팅 메시지를 고치면서 방에 없는 사람을 @로 불러도 볼 수 있게 되지 않는다.
+  def drop_mentions_outside_chat_room!
+    room = ChatRoom.for_status(@status)
+    return if room.nil?
+
+    member_ids = room.active_memberships.pluck(:account_id).to_set
+    @current_mentions, outside = @current_mentions.partition { |mention| member_ids.include?(mention.account_id) }
     outside.each(&:destroy)
   end
 
