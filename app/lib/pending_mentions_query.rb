@@ -12,6 +12,7 @@ class PendingMentionsQuery
   def call
     Status
       .where(id: mentioned_status_ids)
+      .where.not(visibility: :direct) # 채팅 메시지(DM)는 채팅 화면에서만 본다
       .without_hidden_group_posts(@account)
       .where.not(account_id: excluded_account_ids)
       .where(account_id: Account.without_suspended.select(:id))

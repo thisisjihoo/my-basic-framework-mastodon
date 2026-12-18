@@ -174,7 +174,8 @@ class Notification < ApplicationRecord
   end
 
   class << self
-    def browserable(types: [], exclude_types: [], from_account_id: nil, include_filtered: false)
+    # @param exclude_chat [Boolean] 커뮤 서버: 채팅 메시지(DM)의 멘션 알림을 뺀다(웹 화면용. 모바일 앱은 그대로 받는다)
+    def browserable(types: [], exclude_types: [], from_account_id: nil, include_filtered: false, exclude_chat: false)
       requested_types = if types.empty?
                           TYPES
                         else
@@ -187,7 +188,17 @@ class Notification < ApplicationRecord
         scope.merge!(where(filtered: false)) unless include_filtered || from_account_id.present?
         scope.merge!(where(from_account_id: from_account_id)) if from_account_id.present?
         scope.merge!(where(type: requested_types)) unless requested_types.size == TYPES.size
+        scope.merge!(without_chat_mentions) if exclude_chat
       end
+    end
+
+    def without_chat_mentions
+      where.not(<<~SQL.squish)
+        notifications.activity_type = 'Mention' AND EXISTS (
+          SELECT 1 FROM mentions JOIN statuses ON statuses.id = mentions.status_id
+          WHERE mentions.id = notifications.activity_id AND statuses.visibility = 3
+        )
+      SQL
     end
 
     def preload_cache_collection_target_statuses(notifications, &_block)

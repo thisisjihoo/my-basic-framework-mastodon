@@ -92,6 +92,12 @@ class Api::BaseController < ApplicationController
     doorkeeper_authorize!(*scopes) if doorkeeper_token
   end
 
+  # 커뮤 서버: 이 서버의 웹 화면이 보낸 요청인가(웹 화면은 superapp 토큰을 쓴다).
+  # 채팅 메시지의 알림은 웹에서는 빼고 모바일 앱에서는 그대로 보낸다.
+  def web_app_request?
+    doorkeeper_token&.application&.superapp? || false
+  end
+
   def disallow_unauthenticated_api_access?
     ENV['DISALLOW_UNAUTHENTICATED_API_ACCESS'] == 'true' || Rails.configuration.x.mastodon.limited_federation_mode
   end

@@ -107,7 +107,8 @@ class SearchQueryTransformer < Parslet::Transform
       ids  = current_account.blocking.ids + current_account.muting.ids
       ids += current_account.blocked_by.ids unless CommunityOperator.operator?(current_account)
 
-      [{ terms: { account_id: ids.uniq } }]
+      # 채팅 메시지(DM)는 글 검색에서 뺀다(2026-12-18 결정).
+      [{ terms: { account_id: ids.uniq } }, { term: { visibility: 'direct' } }]
     end
 
     def current_account
