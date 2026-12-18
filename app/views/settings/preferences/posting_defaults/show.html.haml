@@ -14,15 +14,7 @@
     .flash-message= t('posting_defaults.explanation')
 
     .fields-group
-      = ff.input :default_privacy,
-                 collection: Status.selectable_visibilities,
-                 selected: current_user.setting_default_privacy,
-                 hint: false,
-                 include_blank: false,
-                 label_method: ->(visibility) { visibility == 'private' ? I18n.t('statuses.visibilities.private') : safe_join([I18n.t("statuses.visibilities.#{visibility}"), I18n.t("statuses.visibilities.#{visibility}_long")], ' - ') },
-                 label: I18n.t('simple_form.labels.defaults.setting_default_privacy'),
-                 required: false,
-                 wrapper: :with_label
+      -# 커뮤 서버: 모든 글은 팔로워 전용이라 기본 공개 범위는 고를 수 없다(2026-12-18 결정).
 
     .fields-group
       = ff.input :default_quote_policy,

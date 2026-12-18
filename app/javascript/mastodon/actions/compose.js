@@ -269,7 +269,8 @@ export function submitCompose(successCallback) {
         // 화면에서 안내한 그룹. 서버 판단과 다르면(그사이 이름이 바뀌는 등) 올라가지 않는다.
         community_group_id: statusId === null ? selectComposeGroup(getState())?.id : undefined,
         quoted_status_id: getState().getIn(['compose', 'quoted_status_id']),
-        quote_approval_policy: visibility === 'private' || visibility === 'direct' ? 'nobody' : getState().getIn(['compose', 'quote_policy']),
+        // 이 서버: 팔로워 전용 글도 인용 허용 설정을 따른다(2026-12-18 결정). DM만 공식처럼 막는다.
+        quote_approval_policy: visibility === 'direct' ? 'nobody' : getState().getIn(['compose', 'quote_policy']),
       },
       headers: {
         'Idempotency-Key': getState().getIn(['compose', 'idempotencyKey']),
