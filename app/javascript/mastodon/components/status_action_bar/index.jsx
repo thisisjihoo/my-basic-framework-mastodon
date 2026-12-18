@@ -8,11 +8,11 @@ import ImmutablePropTypes from 'react-immutable-proptypes';
 import ImmutablePureComponent from 'react-immutable-pure-component';
 import { connect } from 'react-redux';
 
-import BookmarkIcon from '@/material-icons/400-24px/bookmark-fill.svg?react';
-import BookmarkBorderIcon from '@/material-icons/400-24px/bookmark.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
-import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
-import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
+import BookmarkIcon from '@/svg-icons/bookmark_fill.svg?react';
+import BookmarkBorderIcon from '@/svg-icons/bookmark.svg?react';
+// 답글은 원글·답글 상관없이 말풍선 하나로 보여 준다(시안).
+import ReplyIcon from '@/svg-icons/chat_bubble.svg?react';
 import StarIcon from '@/svg-icons/heart_fill.svg?react';
 import StarBorderIcon from '@/svg-icons/heart.svg?react';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
@@ -255,7 +255,7 @@ class StatusActionBar extends ImmutablePureComponent {
       replyTitle = intl.formatMessage(messages.reply);
     } else {
       replyIcon = 'reply-all';
-      replyIconComponent = ReplyAllIcon;
+      replyIconComponent = ReplyIcon;
       replyTitle = intl.formatMessage(messages.replyAll);
     }
 
@@ -265,16 +265,17 @@ class StatusActionBar extends ImmutablePureComponent {
 
     const shouldShowQuoteRemovalHint = isQuotingMe && contextType === 'notifications';
 
+    // 숫자가 0이면 숨긴다(시안). 아이콘 다섯 개는 가로로 고르게 놓는다.
     return (
       <div className='status__action-bar'>
         <div className='status__action-bar__button-wrapper'>
-          <IconButton className='status__action-bar__button' title={replyTitle} icon={isReply ? 'reply' : replyIcon} iconComponent={isReply ? ReplyIcon : replyIconComponent} onClick={this.handleReplyClick} counter={status.get('replies_count')} />
+          <IconButton className='status__action-bar__button' title={replyTitle} icon={isReply ? 'reply' : replyIcon} iconComponent={isReply ? ReplyIcon : replyIconComponent} onClick={this.handleReplyClick} counter={status.get('replies_count') || undefined} />
         </div>
         <div className='status__action-bar__button-wrapper'>
           <BoostButton statusId={status.get('id')} counters={withCounters} />
         </div>
         <div className='status__action-bar__button-wrapper'>
-          <IconButton className='status__action-bar__button star-icon' animate active={status.get('favourited')} title={favouriteTitle} icon='star' iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon} onClick={this.handleFavouriteClick} counter={withCounters ? status.get('favourites_count') : undefined} />
+          <IconButton className='status__action-bar__button star-icon' animate active={status.get('favourited')} title={favouriteTitle} icon='star' iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon} onClick={this.handleFavouriteClick} counter={withCounters && status.get('favourites_count') ? status.get('favourites_count') : undefined} />
         </div>
         <div className='status__action-bar__button-wrapper'>
           <IconButton className='status__action-bar__button bookmark-icon' disabled={!signedIn} active={status.get('bookmarked')} title={bookmarkTitle} icon='bookmark' iconComponent={status.get('bookmarked') ? BookmarkIcon : BookmarkBorderIcon} onClick={this.handleBookmarkClick} />
