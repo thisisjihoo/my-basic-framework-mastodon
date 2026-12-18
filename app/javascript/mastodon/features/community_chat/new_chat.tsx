@@ -20,7 +20,7 @@ const messages = defineMessages({
   newChat: { id: 'community.chat.new', defaultMessage: 'New chat' },
   newGroup: {
     id: 'community.chat.new_group',
-    defaultMessage: 'Create a group',
+    defaultMessage: 'Create a group chat',
   },
   back: { id: 'community.chat.back', defaultMessage: 'Back' },
   search: {
