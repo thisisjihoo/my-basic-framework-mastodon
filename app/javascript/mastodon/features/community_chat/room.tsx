@@ -29,7 +29,7 @@ import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { ChatIcon } from './icons';
 import { useEscape } from './use_escape';
-import { nameOf, roomTitle, sameRun, shortTime } from './utils';
+import { nameOf, roomOthers, roomTitle, sameRun, shortTime } from './utils';
 
 const PAGE = 40;
 
@@ -330,45 +330,52 @@ export const ChatRoom: React.FC<{
         <span className='community-chat__room-heading'>
           <b>{title}</b>
           <span>
-            {/* 눌러서 지금 방에 있는 사람을 작은 팝업으로 본다(단체 방은 이름을 바꿀 수 있어 누가 있는지 알기 어렵다). */}
-            <span className='community-chat__members-wrap' ref={membersRef}>
-              <button
-                type='button'
-                className='community-chat__members-toggle'
-                aria-expanded={membersOpen}
-                aria-haspopup='dialog'
-                onClick={toggleMembers}
-              >
-                {intl.formatMessage(messages.members, {
-                  count: room.accounts.length,
-                })}
-                <ChatIcon name='chevron' />
-              </button>
-              {membersOpen && (
-                <span className='community-chat__members' role='dialog'>
-                  {room.accounts.map((account) => (
-                    <Link
-                      key={account.id}
-                      to={`/@${account.acct}`}
-                      className='community-chat__member'
-                    >
-                      <img src={account.avatar} alt='' />
-                      <span className='community-chat__member-body'>
-                        <b>
-                          {nameOf(account)}
-                          {account.id === me && (
-                            <span className='community-chat__me-tag'>
-                              {intl.formatMessage(messages.meTag)}
-                            </span>
-                          )}
-                        </b>
-                        <span>@{account.acct}</span>
-                      </span>
-                    </Link>
-                  ))}
-                </span>
-              )}
-            </span>
+            {/* 단체 방: "참여자 N명"을 눌러 지금 방에 있는 사람을 작은 팝업으로 본다(이름을 바꿀 수 있어 누가 있는지 알기 어렵다).
+                1:1 방: 목록 없이 상대 @아이디만 보여 준다(운영 열람이면 두 사람 모두). */}
+            {!room.group &&
+              roomOthers(room, me)
+                .map((account) => `@${account.acct}`)
+                .join(', ')}
+            {room.group && (
+              <span className='community-chat__members-wrap' ref={membersRef}>
+                <button
+                  type='button'
+                  className='community-chat__members-toggle'
+                  aria-expanded={membersOpen}
+                  aria-haspopup='dialog'
+                  onClick={toggleMembers}
+                >
+                  {intl.formatMessage(messages.members, {
+                    count: room.accounts.length,
+                  })}
+                  <ChatIcon name='chevron' />
+                </button>
+                {membersOpen && (
+                  <span className='community-chat__members' role='dialog'>
+                    {room.accounts.map((account) => (
+                      <Link
+                        key={account.id}
+                        to={`/@${account.acct}`}
+                        className='community-chat__member'
+                      >
+                        <img src={account.avatar} alt='' />
+                        <span className='community-chat__member-body'>
+                          <b>
+                            {nameOf(account)}
+                            {account.id === me && (
+                              <span className='community-chat__me-tag'>
+                                {intl.formatMessage(messages.meTag)}
+                              </span>
+                            )}
+                          </b>
+                          <span>@{account.acct}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </span>
+                )}
+              </span>
+            )}
             {!room.member && (
               <span className='community-chat__viewing'>
                 <FormattedMessage
