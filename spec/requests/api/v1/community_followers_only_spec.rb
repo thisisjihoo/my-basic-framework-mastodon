@@ -125,5 +125,40 @@ RSpec.describe 'Followers-only posts and boosts' do
 
       expect(HomeFeed.new(dave.account).get(20).map(&:id)).to_not include(reblog.id)
     end
+
+    it 'keeps filling the home page past hidden boosts so scrolling does not stop', :aggregate_failures do
+      dave.update!(current_sign_in_at: Time.now.utc)
+      # Redis 점수는 실수라 같은 순간에 만든 글은 순서가 섞인다. 실제처럼 시간을 띄워 ID를 정한다.
+      id_at = ->(seconds_ago) { Mastodon::Snowflake.id_at(seconds_ago.seconds.ago) }
+      older = Fabricate(:status, id: id_at.call(10), account: bob.account, visibility: :private, text: '더 오래된 글')
+      FeedManager.instance.push_to_home(dave.account, older)
+      reblogs = [5, 4, 3].map do |seconds_ago|
+        original = Fabricate(:status, id: id_at.call(seconds_ago + 1), account: alice.account, visibility: :private)
+        reblog = Fabricate(:status, id: id_at.call(seconds_ago), account: bob.account, reblog: original, visibility: :private)
+        FeedManager.instance.push_to_home(dave.account, reblog)
+        reblog
+      end
+      dave.account.unfollow!(alice.account)
+
+      page = HomeFeed.new(dave.account).get(2)
+      expect(page.map(&:id)).to include(older.id)
+      expect(page.map(&:id)).to_not include(*reblogs.map(&:id))
+    end
+
+    context 'when a moderator with the view-all permission is blocked by the original author' do
+      let(:moderator) { Fabricate(:user, role: Fabricate(:user_role, permissions: UserRole::FLAGS[:view_all_content])) }
+
+      before { alice.account.block!(moderator.account) }
+
+      it 'hides the boost of that author\'s post on the status page and the profile', :aggregate_failures do
+        reblog = boost!
+
+        get "/api/v1/statuses/#{reblog.id}", headers: headers_for(moderator)
+        expect(response).to have_http_status(404)
+
+        get "/api/v1/accounts/#{bob.account.id}/statuses", headers: headers_for(moderator)
+        expect(response.parsed_body.pluck(:id)).to_not include(reblog.id.to_s)
+      end
+    end
   end
 end

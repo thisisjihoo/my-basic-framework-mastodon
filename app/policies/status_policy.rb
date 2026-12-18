@@ -6,9 +6,11 @@ class StatusPolicy < ApplicationPolicy
     # 커뮤 서버: 모든 글 열람 권한자(소유자 포함)는 팔로우 없이 모든 공개 범위의 글을 본다.
     # 마음·답글 등 반응도 할 수 있다(2026-12-14 결정). 글쓴이의 차단은 소유자만 무시하고,
     # 권한을 받은 사람이 차단당했으면 공식 규칙으로 판단한다.
-    return true if CommunityOperator.view_all?(current_account) && (CommunityOperator.operator?(current_account) || !author_blocking?)
     # 커뮤 서버: 부스트는 원래 글을 볼 수 있는 사람에게만 보인다(팔로워 전용 글도 부스트할 수 있으므로).
+    # 열람 권한 판단보다 먼저 한다. 원래 글은 이 정책으로 다시 판단하므로 열람 권한과
+    # "권한을 받은 사람은 원래 글쓴이에게 차단당하면 못 본다" 규칙이 그대로 적용된다.
     return false if record.hidden_private_reblog?(current_account)
+    return true if CommunityOperator.view_all?(current_account) && (CommunityOperator.operator?(current_account) || !author_blocking?)
 
     if record.community_group_id?
       # 커뮤 서버: 그룹 글은 멘션 기록이 아니라 지금의 구성원인지로 판단한다.

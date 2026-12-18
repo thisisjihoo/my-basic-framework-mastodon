@@ -10,10 +10,13 @@ module Status::CommunityReblogConcern
   included do
     # 목록(프로필 등)에서 원래 글을 볼 수 없는 팔로워 전용 글의 부스트를 뺀다.
     scope :without_hidden_private_reblogs, lambda { |account|
-      next all if CommunityOperator.view_all?(account)
+      next all if CommunityOperator.operator?(account)
 
       hidden_originals = Status.where(visibility: :private)
-      unless account.nil?
+      if CommunityOperator.view_all?(account)
+        # 권한을 받은 사람은 모든 글을 보지만, 원래 글쓴이에게 차단당했으면 못 본다(StatusPolicy와 같음).
+        hidden_originals = hidden_originals.where(account_id: Block.where(target_account_id: account.id).select(:account_id))
+      elsif !account.nil?
         hidden_originals = hidden_originals
           .where.not(account_id: account.id)
           .where.not(account_id: Follow.where(account_id: account.id).select(:target_account_id))
