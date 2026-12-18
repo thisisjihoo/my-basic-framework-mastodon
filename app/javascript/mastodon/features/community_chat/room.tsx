@@ -60,6 +60,7 @@ const messages = defineMessages({
     id: 'community.chat.unread_count',
     defaultMessage: '{count} unread',
   },
+  meTag: { id: 'community.chat.me_tag', defaultMessage: 'Me' },
   members: {
     id: 'community.chat.members',
     defaultMessage: '{count} participants',
@@ -93,6 +94,8 @@ export const ChatRoom: React.FC<{
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // 단체 방: 지금 방에 있는 사람 목록 펼치기
+  const [membersOpen, setMembersOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const lastRead = useRef<string | null>(null);
@@ -221,6 +224,10 @@ export const ChatRoom: React.FC<{
     setMenuOpen((open) => !open);
   }, []);
 
+  const toggleMembers = useCallback(() => {
+    setMembersOpen((open) => !open);
+  }, []);
+
   const handleDraft = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setDraft(e.target.value);
@@ -282,9 +289,24 @@ export const ChatRoom: React.FC<{
         <span className='community-chat__room-heading'>
           <b>{title}</b>
           <span>
-            {intl.formatMessage(messages.members, {
-              count: room.accounts.length,
-            })}
+            {/* 단체 방은 이름을 바꿀 수 있어 누가 있는지 알기 어렵다. 눌러서 참여자 목록을 펼친다. */}
+            {room.group ? (
+              <button
+                type='button'
+                className='community-chat__members-toggle'
+                aria-expanded={membersOpen}
+                onClick={toggleMembers}
+              >
+                {intl.formatMessage(messages.members, {
+                  count: room.accounts.length,
+                })}
+                <ChatIcon name='chevron' />
+              </button>
+            ) : (
+              intl.formatMessage(messages.members, {
+                count: room.accounts.length,
+              })
+            )}
             {!room.member && (
               <span className='community-chat__viewing'>
                 <FormattedMessage
@@ -324,6 +346,37 @@ export const ChatRoom: React.FC<{
           </div>
         )}
       </div>
+
+      {room.group && membersOpen && (
+        <div className='community-chat__members'>
+          {room.accounts.map((account) => (
+            <Link
+              key={account.id}
+              to={`/@${account.acct}`}
+              className='community-chat__person'
+            >
+              <img
+                className='community-chat__person-avatar'
+                src={account.avatar}
+                alt=''
+              />
+              <span className='community-chat__person-body'>
+                <b className='community-chat__person-name'>
+                  {nameOf(account)}
+                  {account.id === me && (
+                    <span className='community-chat__me-tag'>
+                      {intl.formatMessage(messages.meTag)}
+                    </span>
+                  )}
+                </b>
+                <span className='community-chat__person-handle'>
+                  @{account.acct}
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div
         className='community-chat__messages'

@@ -3124,6 +3124,56 @@ $community-group-text: color-mix(
     }
   }
 
+  // 단체 방 참여자 목록(참여자 N명을 눌러 펼침)
+  &__members-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    .community-chat__icon {
+      width: 14px;
+      height: 14px;
+      transform: rotate(90deg);
+    }
+
+    &[aria-expanded='true'] .community-chat__icon {
+      transform: rotate(-90deg);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--color-text-primary);
+    }
+  }
+
+  &__members {
+    flex: none;
+    max-height: 40%;
+    padding: 4px 0;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--color-border-primary);
+
+    .community-chat__person {
+      text-decoration: none;
+    }
+  }
+
+  &__me-tag {
+    margin-inline-start: 6px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
   &__viewing {
     padding: 0 8px;
     border-radius: 9px;

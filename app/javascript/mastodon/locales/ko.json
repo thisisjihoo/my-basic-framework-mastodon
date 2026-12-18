@@ -514,6 +514,7 @@
   "community.chat.leave_title": "이 채팅방을 나가시겠습니까?",
   "community.chat.load_older": "이전 메시지 보기",
   "community.chat.me_operator": "나 · 운영 계정",
+  "community.chat.me_tag": "나",
   "community.chat.members": "참여자 {count}명",
   "community.chat.menu": "대화 메뉴",
   "community.chat.new": "새 채팅",

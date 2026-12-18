@@ -498,6 +498,7 @@
   "community.chat.leave_title": "Leave this chat?",
   "community.chat.load_older": "Load earlier messages",
   "community.chat.me_operator": "Me · operator",
+  "community.chat.me_tag": "Me",
   "community.chat.members": "{count} participants",
   "community.chat.menu": "Chat menu",
   "community.chat.new": "New chat",
