@@ -7,6 +7,7 @@
 #  id              :bigint(8)        not null, primary key
 #  group           :boolean          default(FALSE), not null
 #  last_message_at :datetime
+#  name            :string
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
 #  account_id      :bigint(8)
@@ -26,6 +27,11 @@ class ChatRoom < ApplicationRecord
   has_many :active_memberships, -> { where(left_at: nil) }, class_name: 'ChatMembership', inverse_of: :chat_room, dependent: nil
   has_many :views, class_name: 'ChatRoomView', inverse_of: :chat_room, dependent: :destroy
 
+  # 단체 채팅방 이름 최대 글자 수
+  NAME_LIMIT = 30
+
+  validates :name, length: { maximum: NAME_LIMIT }, allow_nil: true
+
   LEADING_MENTION_RE = /\A\s*@([[:word:]]+(?:@[[:word:].-]+)?)\s*/
 
   class << self
@@ -37,9 +43,9 @@ class ChatRoom < ApplicationRecord
     end
 
     # 새 방을 만든다. 첫 메시지가 이 방의 대화에 들어가도록 대화를 먼저 만든다.
-    def start!(creator, accounts, group:)
+    def start!(creator, accounts, group:, name: nil)
       transaction do
-        room = create!(conversation: Conversation.create!, account: creator, group: group)
+        room = create!(conversation: Conversation.create!, account: creator, group: group, name: group ? name : nil)
         ([creator] + accounts).uniq.each { |account| room.memberships.create!(account: account) }
         room
       end

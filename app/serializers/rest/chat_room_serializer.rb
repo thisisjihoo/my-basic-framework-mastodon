@@ -2,7 +2,7 @@
 
 # 커뮤 서버: 채팅방. 참여자는 지금 남아 있는 사람만 보낸다.
 class REST::ChatRoomSerializer < ActiveModel::Serializer
-  attributes :id, :group, :member, :unread, :last_message, :last_message_at, :created_at
+  attributes :id, :name, :group, :member, :unread, :last_message, :last_message_at, :created_at
 
   has_many :accounts, serializer: REST::AccountSerializer
 

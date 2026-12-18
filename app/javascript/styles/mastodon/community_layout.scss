@@ -2783,6 +2783,12 @@ $community-group-text: color-mix(
     }
   }
 
+  // 단체 방 이름 글자 수
+  &__counter {
+    flex: none;
+    font-size: 13px;
+  }
+
   &__tabs {
     display: flex;
     flex: none;

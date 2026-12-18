@@ -13,9 +13,11 @@ export const apiGetChatRooms = (all = false) =>
 export const apiGetChatRoom = (id: string) =>
   apiRequestGet<ApiChatRoomJSON>(`v1/chat_rooms/${id}`);
 
-export const apiCreateChatRoom = (accountIds: string[]) =>
+// name은 단체 방 이름(비우면 참여자 이름으로 보인다)
+export const apiCreateChatRoom = (accountIds: string[], name?: string) =>
   apiRequestPost<ApiChatRoomJSON>('v1/chat_rooms', {
     account_ids: accountIds,
+    name,
   });
 
 export const apiGetChatMessages = (

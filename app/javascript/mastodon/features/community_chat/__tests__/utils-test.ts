@@ -30,6 +30,17 @@ describe('community chat utils', () => {
     expect(roomTitle(room([alice, bob]), '9')).toBe('앨리스, bob');
   });
 
+  it('정한 방 이름이 있으면 그 이름을 쓰고 검색도 된다', () => {
+    const named = { ...room([me, alice, bob]), name: '모험 파티' };
+
+    expect(roomTitle(named, '1')).toBe('모험 파티');
+    expect(matchesRoom(named, '1', '모험')).toBe(true);
+    // 참여자 이름으로도 여전히 찾는다
+    expect(matchesRoom(named, '1', 'bob')).toBe(true);
+    // 빈 이름이면 참여자 이름
+    expect(roomTitle({ ...named, name: '  ' }, '1')).toBe('앨리스, bob');
+  });
+
   it('대화 검색은 참여자 이름과 아이디로 찾는다', () => {
     const target = room([me, alice]);
 

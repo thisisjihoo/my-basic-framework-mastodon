@@ -1478,6 +1478,7 @@ en:
       blank: Write a message.
       blocked: You cannot chat with someone you blocked or who blocked you.
       invalid_participants: Some of the selected people cannot chat.
+      name_too_long: Chat names can be up to %{count} characters long.
       no_participants: Choose someone to chat with.
       not_member: You are not in this chat.
       text_only: Chats can only contain text.

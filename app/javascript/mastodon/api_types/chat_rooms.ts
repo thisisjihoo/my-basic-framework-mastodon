@@ -14,6 +14,8 @@ export interface ApiChatMessageJSON {
 // 서버의 REST::ChatRoomSerializer
 export interface ApiChatRoomJSON {
   id: string;
+  // 단체 방 이름. 정하지 않았으면 null(참여자 이름을 나열해 보여 준다)
+  name: string | null;
   group: boolean;
   // 내가 이 방의 참여자인가(운영 열람이면 false)
   member: boolean;

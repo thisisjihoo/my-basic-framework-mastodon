@@ -45,6 +45,28 @@ RSpec.describe 'Chat rooms' do
       expect(room.group).to be true
     end
 
+    it 'names a group room so every member sees that name, and ignores names for 1:1 rooms', :aggregate_failures do
+      post '/api/v1/chat_rooms', headers: headers_for(alice), params: { account_ids: [bob.account_id, carol.account_id], name: '  모험   파티 ' }
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body[:name]).to eq '모험 파티'
+      room = ChatRoom.find(response.parsed_body[:id])
+      send_message(alice, room, '안녕')
+
+      get "/api/v1/chat_rooms/#{room.id}", headers: headers_for(bob)
+      expect(response.parsed_body[:name]).to eq '모험 파티'
+
+      post '/api/v1/chat_rooms', headers: headers_for(alice), params: { account_ids: [bob.account_id], name: '둘만' }
+      expect(response.parsed_body[:name]).to be_nil
+    end
+
+    it 'leaves the name empty when none is given, and refuses names over 30 characters', :aggregate_failures do
+      post '/api/v1/chat_rooms', headers: headers_for(alice), params: { account_ids: [bob.account_id, carol.account_id], name: '   ' }
+      expect(response.parsed_body[:name]).to be_nil
+
+      post '/api/v1/chat_rooms', headers: headers_for(alice), params: { account_ids: [bob.account_id, carol.account_id], name: '가' * 31 }
+      expect(response).to have_http_status(422)
+    end
+
     it 'refuses people who blocked me', :aggregate_failures do
       bob.account.block!(alice.account)
       post '/api/v1/chat_rooms', headers: headers_for(alice), params: { account_ids: [bob.account_id] }

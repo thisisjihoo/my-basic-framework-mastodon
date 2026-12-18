@@ -7,14 +7,19 @@ export const nameOf = (
   account: Pick<ApiAccountJSON, 'display_name' | 'username'>,
 ) => account.display_name.trim() || account.username;
 
-// 방 이름 = 나를 뺀 참여자 이름(운영 열람이면 참여자 모두). 아무도 안 남았으면 빈 문자열.
+// 방 이름 = 정한 이름, 없으면 나를 뺀 참여자 이름(운영 열람이면 참여자 모두). 아무도 안 남았으면 빈 문자열.
 export const roomOthers = (room: ApiChatRoomJSON, myId: string | undefined) =>
   room.accounts.filter((account) => account.id !== myId);
 
-export const roomTitle = (room: ApiChatRoomJSON, myId: string | undefined) =>
-  roomOthers(room, myId).map(nameOf).join(', ');
+export const roomTitle = (room: ApiChatRoomJSON, myId: string | undefined) => {
+  const named = room.name?.trim() ?? '';
 
-// 대화 검색: 참여자 이름이나 아이디에 친 글자가 들어 있는 방
+  return named.length > 0
+    ? named
+    : roomOthers(room, myId).map(nameOf).join(', ');
+};
+
+// 대화 검색: 방 이름이나 참여자 이름·아이디에 친 글자가 들어 있는 방
 export const matchesRoom = (
   room: ApiChatRoomJSON,
   myId: string | undefined,
@@ -23,6 +28,10 @@ export const matchesRoom = (
   const q = query.trim().toLowerCase();
 
   if (!q) {
+    return true;
+  }
+
+  if (room.name?.toLowerCase().includes(q)) {
     return true;
   }
 

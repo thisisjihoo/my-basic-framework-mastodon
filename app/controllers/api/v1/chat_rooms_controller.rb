@@ -21,7 +21,7 @@ class Api::V1::ChatRoomsController < Api::BaseController
   end
 
   def create
-    room = ChatRoomCreationService.new.call(current_account, params[:account_ids])
+    room = ChatRoomCreationService.new.call(current_account, params[:account_ids], name: params[:name])
     render json: room, serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids
   end
 

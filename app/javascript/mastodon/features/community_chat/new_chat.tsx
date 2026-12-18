@@ -27,11 +27,18 @@ const messages = defineMessages({
     id: 'community.chat.search_people',
     defaultMessage: 'Search characters',
   },
+  roomName: {
+    id: 'community.chat.room_name',
+    defaultMessage: 'Chat name (optional)',
+  },
 });
+
+// 서버의 ChatRoom::NAME_LIMIT와 같다
+const NAME_LIMIT = 30;
 
 // 새 채팅(시안 ChatNewWide·ChatNewNarrow·ChatRoomNew).
 // 한 명을 누르면 바로 그 사람과의 방으로 가고(없으면 빈 방을 만든다),
-// "그룹 만들기"에서는 2명 이상 고른 뒤 "다음".
+// "단체 채팅 만들기"에서는 2명 이상 고른 뒤 "다음" → 방 이름(선택)을 정하고 "만들기".
 export const NewChat: React.FC<{
   onClose: () => void;
   onCreated: (room: ApiChatRoomJSON) => void;
@@ -43,6 +50,9 @@ export const NewChat: React.FC<{
   const [results, setResults] = useState<ApiAccountJSON[] | null>(null);
   const [selected, setSelected] = useState<ApiAccountJSON[]>([]);
   const [busy, setBusy] = useState(false);
+  // 단체 방: 사람을 다 고른 뒤 방 이름을 정하는 단계
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -69,9 +79,9 @@ export const NewChat: React.FC<{
   }, [dispatch, query]);
 
   const create = useCallback(
-    (accountIds: string[]) => {
+    (accountIds: string[], roomName?: string) => {
       setBusy(true);
-      apiCreateChatRoom(accountIds)
+      apiCreateChatRoom(accountIds, roomName)
         .then((room) => {
           onCreated(room);
           return room;
@@ -87,13 +97,15 @@ export const NewChat: React.FC<{
   );
 
   const handleBack = useCallback(() => {
-    if (group) {
+    if (naming) {
+      setNaming(false);
+    } else if (group) {
       setGroup(false);
       setSelected([]);
     } else {
       onClose();
     }
-  }, [group, onClose]);
+  }, [naming, group, onClose]);
 
   const handleQuery = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
@@ -129,11 +141,99 @@ export const NewChat: React.FC<{
 
   const handleNext = useCallback(() => {
     if (selected.length >= 2) {
-      create(selected.map(({ id }) => id));
+      setNaming(true);
     }
-  }, [create, selected]);
+  }, [selected]);
+
+  const handleName = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setName(e.target.value);
+  }, []);
+
+  const handleCreateGroup = useCallback(() => {
+    if (selected.length >= 2) {
+      create(
+        selected.map(({ id }) => id),
+        name.trim(),
+      );
+    }
+  }, [create, selected, name]);
 
   const canNext = selected.length >= 2 && !busy;
+  const memberNames = selected.map(nameOf).join(', ');
+
+  if (naming) {
+    return (
+      <>
+        <div className='community-chat__header community-chat__header--bordered'>
+          <button
+            type='button'
+            className='community-chat__icon-button'
+            aria-label={intl.formatMessage(messages.back)}
+            title={intl.formatMessage(messages.back)}
+            onClick={handleBack}
+          >
+            <ChatIcon name='back' />
+          </button>
+          <h1 className='community-chat__title'>
+            {intl.formatMessage(messages.newGroup)}
+          </h1>
+          <button
+            type='button'
+            className='community-chat__next'
+            disabled={!canNext}
+            onClick={handleCreateGroup}
+          >
+            <FormattedMessage
+              id='community.chat.create'
+              defaultMessage='Create'
+            />
+          </button>
+        </div>
+
+        <div className='community-chat__search'>
+          <label>
+            <input
+              type='text'
+              aria-label={intl.formatMessage(messages.roomName)}
+              placeholder={intl.formatMessage(messages.roomName)}
+              maxLength={NAME_LIMIT}
+              value={name}
+              onChange={handleName}
+            />
+            <span className='community-chat__counter'>
+              {name.length}/{NAME_LIMIT}
+            </span>
+          </label>
+        </div>
+
+        <p className='community-chat__hint community-chat__hint--pad'>
+          <FormattedMessage
+            id='community.chat.room_name_hint'
+            defaultMessage='Everyone in the chat sees this name. If left empty, it shows the participants: {names}'
+            values={{ names: memberNames }}
+          />
+        </p>
+
+        <div className='community-chat__rooms'>
+          {selected.map((account) => (
+            <div key={account.id} className='community-chat__person'>
+              <img
+                className='community-chat__person-avatar'
+                src={account.avatar}
+                alt=''
+              />
+              <span className='community-chat__person-body'>
+                <b className='community-chat__person-name'>{nameOf(account)}</b>
+                <span className='community-chat__person-handle'>
+                  @{account.acct}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
