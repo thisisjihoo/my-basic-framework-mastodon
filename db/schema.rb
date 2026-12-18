@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -377,6 +377,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_chat_memberships_on_account_id"
     t.index ["chat_room_id", "account_id"], name: "index_chat_memberships_on_chat_room_id_and_account_id", unique: true
+  end
+
+  create_table "chat_room_views", force: :cascade do |t|
+    t.bigint "chat_room_id", null: false
+    t.bigint "account_id", null: false
+    t.bigint "last_seen_status_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_chat_room_views_on_account_id"
+    t.index ["chat_room_id", "account_id"], name: "index_chat_room_views_on_chat_room_id_and_account_id", unique: true
   end
 
   create_table "chat_rooms", force: :cascade do |t|
@@ -1561,6 +1571,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_010000) do
   add_foreign_key "canonical_email_blocks", "accounts", column: "reference_account_id", on_delete: :cascade
   add_foreign_key "chat_memberships", "accounts", on_delete: :cascade
   add_foreign_key "chat_memberships", "chat_rooms", on_delete: :cascade
+  add_foreign_key "chat_room_views", "accounts", on_delete: :cascade
+  add_foreign_key "chat_room_views", "chat_rooms", on_delete: :cascade
   add_foreign_key "chat_rooms", "accounts", on_delete: :nullify
   add_foreign_key "chat_rooms", "conversations", on_delete: :cascade
   add_foreign_key "collection_items", "accounts"

@@ -24,6 +24,7 @@ class ChatRoom < ApplicationRecord
 
   has_many :memberships, class_name: 'ChatMembership', inverse_of: :chat_room, dependent: :destroy
   has_many :active_memberships, -> { where(left_at: nil) }, class_name: 'ChatMembership', inverse_of: :chat_room, dependent: nil
+  has_many :views, class_name: 'ChatRoomView', inverse_of: :chat_room, dependent: :destroy
 
   LEADING_MENTION_RE = /\A\s*@([[:word:]]+(?:@[[:word:].-]+)?)\s*/
 
@@ -53,15 +54,44 @@ class ChatRoom < ApplicationRecord
       end
     end
 
-    # 내가 참여 중이고 다른 사람이 보낸 안 읽은 메시지가 있는 방
-    def unread_for(account)
-      unread = Status.unscoped
+    # 채팅 배지에 셀 방: 다른 사람이 보낸 안 읽은 메시지가 있는 방.
+    # - 내가 참여 중인 방은 내 읽음(chat_memberships) 기준
+    # - 운영 계정·열람 권한자는 참여하지 않은 방도 센다(2026-12-18 결정). 열람 기록(chat_room_views) 기준이라
+    #   참여자의 읽음에는 영향이 없다.
+    # @return [Array<Integer>] 방 ID
+    def unread_ids_for(account)
+      member_ids = ChatMembership.where(account_id: account.id, left_at: nil)
+        .joins(:chat_room)
+        .where(newer_than(account, 'chat_memberships.last_read_status_id').arel.exists)
+        .pluck(:chat_room_id)
+
+      return member_ids unless CommunityOperator.view_all?(account)
+
+      active_ids = ChatMembership.where(account_id: account.id, left_at: nil).select(:chat_room_id)
+      viewed_ids = where.not(id: active_ids)
+        .joins(my_views_join(account))
+        .where(newer_than(account, 'chat_room_views.last_seen_status_id').arel.exists)
+        .pluck(:id)
+
+      member_ids + viewed_ids
+    end
+
+    private
+
+    # chat_rooms LEFT JOIN chat_room_views(이 계정의 열람 기록만)
+    def my_views_join(account)
+      views = ChatRoomView.arel_table
+      condition = views[:chat_room_id].eq(arel_table[:id]).and(views[:account_id].eq(account.id))
+
+      arel_table.join(views, Arel::Nodes::OuterJoin).on(condition).join_sources
+    end
+
+    def newer_than(account, column)
+      Status.unscoped
         .where(visibility: :direct, deleted_at: nil)
         .where.not(account_id: account.id)
         .where('statuses.conversation_id = chat_rooms.conversation_id')
-        .where('statuses.id > COALESCE(chat_memberships.last_read_status_id, 0)')
-
-      ChatMembership.where(account_id: account.id, left_at: nil).joins(:chat_room).where(unread.arel.exists)
+        .where("statuses.id > COALESCE(#{column}, 0)")
     end
   end
 

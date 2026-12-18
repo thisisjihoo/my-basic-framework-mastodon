@@ -19,10 +19,19 @@ class REST::ChatRoomSerializer < ActiveModel::Serializer
     viewer_membership.present?
   end
 
+  # 참여자는 내 읽음 기준, 참여하지 않은 운영 계정·열람 권한자는 열람 기록 기준
   def unread
-    return false if viewer_membership.nil? || last_status.nil?
+    return false if last_status.nil? || last_status.account_id == current_user.account_id
 
-    last_status.account_id != current_user.account_id && (viewer_membership.last_read_status_id || 0) < last_status.id
+    seen_id = if viewer_membership
+                viewer_membership.last_read_status_id
+              elsif CommunityOperator.view_all?(current_user.account)
+                object.views.find { |view| view.account_id == current_user.account_id }&.last_seen_status_id
+              else
+                return false
+              end
+
+    (seen_id || 0) < last_status.id
   end
 
   def last_message

@@ -192,6 +192,7 @@ RSpec.describe 'Chat rooms' do
         expect(messages_of(user, room)).to have_http_status(200)
         post "/api/v1/chat_rooms/#{room.id}/read", headers: headers_for(user)
         expect(room.memberships.find_by(account_id: user.account_id)).to be_nil
+        expect(room.active_memberships.find_by(account_id: bob.account_id).last_read_status_id).to be_nil
       end
 
       expect(send_message(operator, room, '운영 공지')).to have_http_status(200)
@@ -200,6 +201,29 @@ RSpec.describe 'Chat rooms' do
       expect(status.conversation_id).to eq room.conversation_id
       expect(status.mentions.pluck(:account_id)).to contain_exactly(alice.account_id, bob.account_id)
       expect(room.memberships.find_by(account_id: operator.account_id)).to be_nil
+    end
+
+    it 'counts rooms the operator is not in for the operator badge, without touching participants read counts', :aggregate_failures do
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(operator)
+      expect(response.parsed_body[:count]).to eq 1
+
+      get '/api/v1/chat_rooms', headers: headers_for(operator), params: { all: true }
+      expect(response.parsed_body.first[:unread]).to be true
+
+      # 열어 보면 운영 배지만 줄고, 참여자(bob)의 안 읽은 수는 그대로
+      post "/api/v1/chat_rooms/#{room.id}/read", headers: headers_for(operator)
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(operator)
+      expect(response.parsed_body[:count]).to eq 0
+      expect(messages_of(alice, room).parsed_body.first[:unread_count]).to eq 1
+
+      # 새 메시지가 오면 다시 센다
+      send_message(bob, room, '또 왔어요')
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(operator)
+      expect(response.parsed_body[:count]).to eq 1
+
+      # 권한 없는 사람은 참여하지 않은 방을 세지 않는다
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(outsider)
+      expect(response.parsed_body[:count]).to eq 0
     end
 
     it 'does not show all rooms to people without the permission' do

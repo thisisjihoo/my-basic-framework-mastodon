@@ -12,7 +12,7 @@ class Api::V1::ChatRoomsController < Api::BaseController
 
   def index
     rooms = all_rooms? ? ChatRoom.all : my_rooms
-    rooms = rooms.includes(active_memberships: { account: [:account_stat, :user] }).order(Arel.sql('COALESCE(chat_rooms.last_message_at, chat_rooms.created_at) DESC')).limit(LIMIT)
+    rooms = rooms.includes(:views, active_memberships: { account: [:account_stat, :user] }).order(Arel.sql('COALESCE(chat_rooms.last_message_at, chat_rooms.created_at) DESC')).limit(LIMIT)
     render json: rooms, each_serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids
   end
 
@@ -25,14 +25,22 @@ class Api::V1::ChatRoomsController < Api::BaseController
     render json: room, serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids
   end
 
-  # 마지막 메시지까지 읽음. 참여자가 아니면(운영 열람) 아무것도 남기지 않는다.
+  # 마지막 메시지까지 읽음.
+  # 참여자가 아니면(운영 열람) 참여자의 읽음은 남기지 않고, 내 배지용 열람 기록만 남긴다.
   def read
     membership = @room.active_memberships.find_by(account_id: current_account.id)
     last_id    = @room.messages.maximum(:id)
 
-    if membership && last_id && (membership.last_read_status_id || 0) < last_id
-      membership.update!(last_read_status_id: last_id)
-      @room.broadcast!
+    if last_id.nil?
+      # 메시지가 없으면 남길 것이 없다
+    elsif membership
+      if (membership.last_read_status_id || 0) < last_id
+        membership.update!(last_read_status_id: last_id)
+        @room.broadcast!
+      end
+    else
+      view = ChatRoomView.find_or_create_by!(chat_room: @room, account: current_account)
+      view.update!(last_seen_status_id: last_id) if (view.last_seen_status_id || 0) < last_id
     end
 
     render_empty
@@ -54,9 +62,9 @@ class Api::V1::ChatRoomsController < Api::BaseController
     render_empty
   end
 
-  # 왼쪽 메뉴 채팅 배지: 안 읽은 메시지가 있는 방 수(참여한 방만)
+  # 왼쪽 메뉴 채팅 배지: 안 읽은 메시지가 있는 방 수(운영 계정·열람 권한자는 참여하지 않은 방도 센다)
   def unread_count
-    render json: { count: ChatRoom.unread_for(current_account).count }
+    render json: { count: ChatRoom.unread_ids_for(current_account).size }
   end
 
   private

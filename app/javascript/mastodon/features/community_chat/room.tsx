@@ -126,11 +126,12 @@ export const ChatRoom: React.FC<{
     };
   }, [dispatch, roomId, changed]);
 
-  // 참여자가 보고 있으면 읽음. 운영 열람(참여자가 아님)은 남기지 않는다(서버도 남기지 않는다).
+  // 보고 있으면 읽음. 운영 열람(참여자가 아님)은 서버가 참여자의 읽음으로 치지 않고
+  // 내 채팅 배지용 열람 기록만 남긴다.
   const latestId = list?.at(-1)?.id;
 
   useEffect(() => {
-    if (!room.member || !latestId) {
+    if (!latestId) {
       return;
     }
 
@@ -155,7 +156,7 @@ export const ChatRoom: React.FC<{
     return () => {
       document.removeEventListener('visibilitychange', markRead);
     };
-  }, [dispatch, room.member, roomId, latestId]);
+  }, [dispatch, roomId, latestId]);
 
   useLayoutEffect(() => {
     const node = scrollRef.current;

@@ -1,6 +1,6 @@
 -# 왼쪽 아이콘 메뉴. 웹 앱의 features/community/rail.tsx와 같은 모양이다.
 - requests_count = community_follow_requests_count
-- unread_chats = ChatRoom.unread_for(current_account).count
+- unread_chats = ChatRoom.unread_ids_for(current_account).size
 
 %nav.community-rail{ 'aria-label': t('community_settings.rail.label') }
   .community-rail__logo{ 'aria-hidden': true }
