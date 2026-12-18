@@ -48,3 +48,16 @@ export const shortTime = (intl: IntlShape, value: string) => {
 
   return intl.formatDate(date, { month: 'short', day: 'numeric' });
 };
+
+// 카톡처럼 같은 사람이 같은 분에 이어 보낸 메시지는 한 묶음으로 본다.
+// 묶음의 첫 메시지에만 이름을, 마지막 메시지에만 시각을 붙인다.
+const minuteOf = (value: string) => Math.floor(Date.parse(value) / 60000);
+
+export const sameRun = (
+  a: { account: { id: string }; created_at: string } | undefined,
+  b: { account: { id: string }; created_at: string } | undefined,
+) =>
+  !!a &&
+  !!b &&
+  a.account.id === b.account.id &&
+  minuteOf(a.created_at) === minuteOf(b.created_at);

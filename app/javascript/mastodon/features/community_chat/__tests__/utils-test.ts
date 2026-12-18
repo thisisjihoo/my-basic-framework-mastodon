@@ -1,7 +1,7 @@
 import type { ApiAccountJSON } from 'mastodon/api_types/accounts';
 import type { ApiChatRoomJSON } from 'mastodon/api_types/chat_rooms';
 
-import { matchesRoom, nameOf, roomTitle } from '../utils';
+import { matchesRoom, nameOf, roomTitle, sameRun } from '../utils';
 
 const account = (id: string, username: string, displayName = '') =>
   ({
@@ -39,5 +39,35 @@ describe('community chat utils', () => {
     expect(matchesRoom(target, '1', 'bob')).toBe(false);
     // 내 이름으로는 찾지 않는다
     expect(matchesRoom(target, '1', '나')).toBe(false);
+  });
+
+  it('groups messages from the same person within the same minute', () => {
+    const msg = (id: string, at: string) => ({
+      account: { id },
+      created_at: at,
+    });
+
+    expect(
+      sameRun(
+        msg('1', '2026-12-18T10:00:05Z'),
+        msg('1', '2026-12-18T10:00:50Z'),
+      ),
+    ).toBe(true);
+    // 다른 사람
+    expect(
+      sameRun(
+        msg('1', '2026-12-18T10:00:05Z'),
+        msg('2', '2026-12-18T10:00:06Z'),
+      ),
+    ).toBe(false);
+    // 분이 바뀜
+    expect(
+      sameRun(
+        msg('1', '2026-12-18T10:00:59Z'),
+        msg('1', '2026-12-18T10:01:00Z'),
+      ),
+    ).toBe(false);
+    // 앞이나 뒤가 없음
+    expect(sameRun(undefined, msg('1', '2026-12-18T10:00:00Z'))).toBe(false);
   });
 });

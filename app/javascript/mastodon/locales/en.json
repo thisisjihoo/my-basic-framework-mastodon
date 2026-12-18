@@ -496,7 +496,6 @@
   "community.chat.leave_message": "After leaving, you can no longer see this chat.",
   "community.chat.leave_title": "Leave this chat?",
   "community.chat.load_older": "Load earlier messages",
-  "community.chat.me": "Me",
   "community.chat.me_operator": "Me · operator",
   "community.chat.members": "{count} participants",
   "community.chat.menu": "Chat menu",

@@ -27,7 +27,7 @@ import { fetchChatUnreadCount } from 'mastodon/reducers/slices/chats';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { ChatIcon } from './icons';
-import { nameOf, roomTitle, shortTime } from './utils';
+import { nameOf, roomTitle, sameRun, shortTime } from './utils';
 
 const PAGE = 40;
 
@@ -51,7 +51,6 @@ const messages = defineMessages({
     defaultMessage: 'Type a message',
   },
   send: { id: 'community.chat.send', defaultMessage: 'Send' },
-  me: { id: 'community.chat.me', defaultMessage: 'Me' },
   meOperator: {
     id: 'community.chat.me_operator',
     defaultMessage: 'Me · operator',
@@ -353,16 +352,19 @@ export const ChatRoom: React.FC<{
           </p>
         )}
 
-        {list?.map((message) => {
+        {list?.map((message, index) => {
           const mine = message.account.id === me;
-          let meta: string;
+          const continued = sameRun(list[index - 1], message);
+          const showTime = !sameRun(message, list[index + 1]);
+          let meta: string | null = null;
 
-          if (mine) {
-            meta = intl.formatMessage(
-              room.member ? messages.me : messages.meOperator,
-            );
-          } else {
+          // 카톡처럼 내 메시지에는 이름을 달지 않는다(참여하지 않은 방에 보내는 운영 계정만 표시).
+          if (continued) {
+            meta = null;
+          } else if (!mine) {
             meta = nameOf(message.account);
+          } else if (!room.member) {
+            meta = intl.formatMessage(messages.meOperator);
           }
 
           return (
@@ -370,9 +372,10 @@ export const ChatRoom: React.FC<{
               key={message.id}
               className={classNames('community-chat__message', {
                 'community-chat__message--mine': mine,
+                'community-chat__message--continued': continued,
               })}
             >
-              <span className='community-chat__meta'>{meta}</span>
+              {meta && <span className='community-chat__meta'>{meta}</span>}
               <span className='community-chat__line'>
                 <span className='community-chat__bubble'>{message.text}</span>
                 <span className='community-chat__side'>
@@ -386,9 +389,11 @@ export const ChatRoom: React.FC<{
                       {message.unread_count}
                     </span>
                   )}
-                  <time dateTime={message.created_at}>
-                    {shortTime(intl, message.created_at)}
-                  </time>
+                  {showTime && (
+                    <time dateTime={message.created_at}>
+                      {shortTime(intl, message.created_at)}
+                    </time>
+                  )}
                 </span>
               </span>
             </div>

@@ -3188,6 +3188,11 @@ $community-group-text: color-mix(
     &--mine {
       align-items: flex-end;
     }
+
+    // 같은 사람이 이어 보낸 메시지는 간격을 좁힌다
+    &--continued {
+      margin-top: -10px;
+    }
   }
 
   &__meta {
