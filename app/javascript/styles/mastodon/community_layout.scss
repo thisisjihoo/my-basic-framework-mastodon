@@ -1141,19 +1141,33 @@ $community-profile-head-height: 57px;
   }
 
   &__fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   &__field {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 8px;
     min-width: 0;
     padding: 3px 0;
     font-size: 14px;
     line-height: 1.5;
+
+    .community-profile__field-icon {
+      flex: none;
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      color: var(--color-text-secondary);
+
+      // 공식 아이콘 스타일이 path를 채우므로 선 아이콘으로 되돌린다
+      path,
+      circle {
+        fill: none;
+      }
+    }
 
     dt {
       flex: none;

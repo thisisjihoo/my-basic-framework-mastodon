@@ -11,6 +11,8 @@ import { cleanExtraEmojis } from '@/mastodon/features/emoji/normalize';
 import { useAccount } from '@/mastodon/hooks/useAccount';
 import type { OnElementHandler } from '@/mastodon/utils/html';
 import CheckIcon from '@/material-icons/400-24px/check.svg?react';
+import LinkIcon from '@/svg-icons/link.svg?react';
+import TagIcon from '@/svg-icons/tag.svg?react';
 
 const messages = defineMessages({
   verified: {
@@ -27,7 +29,8 @@ const dateFormatOptions: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
 };
 
-// 프로필 추가 항목(시안 Profile): 2열, 긴 값은 줄을 바꿔 모두 보여 준다.
+// 프로필 추가 항목: 한 줄에 하나씩, 앞에 아이콘(내용이 링크면 링크, 글이면 태그)을 달고
+// 라벨과 내용 사이를 연한 세로선으로 나눈다(2026-12-18 사용자 요청, 처음 시안은 2열). 긴 값은 줄을 바꿔 모두 보여 준다.
 export const ProfileFields: React.FC<{ accountId: string }> = ({
   accountId,
 }) => {
@@ -52,6 +55,11 @@ export const ProfileFields: React.FC<{ accountId: string }> = ({
       <dl className='community-profile__fields'>
         {account.fields.map((field, index) => (
           <div key={index} className='community-profile__field'>
+            <Icon
+              id={isLink(field.value_emojified) ? 'link' : 'tag'}
+              icon={isLink(field.value_emojified) ? LinkIcon : TagIcon}
+              className='community-profile__field-icon'
+            />
             <dt>
               <FieldHTML
                 html={field.name_emojified}
@@ -82,6 +90,9 @@ export const ProfileFields: React.FC<{ accountId: string }> = ({
     </CustomEmojiProvider>
   );
 };
+
+// 내용에 링크가 들어 있으면 링크 항목으로 본다(서버가 주소를 <a>로 바꿔 보낸다).
+const isLink = (html: string) => /<a\s/i.test(html);
 
 const FieldHTML: React.FC<{
   html: string;
