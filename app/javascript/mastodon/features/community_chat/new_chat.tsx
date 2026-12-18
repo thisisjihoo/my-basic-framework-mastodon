@@ -14,6 +14,7 @@ import type { ApiChatRoomJSON } from 'mastodon/api_types/chat_rooms';
 import { useAppDispatch } from 'mastodon/store';
 
 import { ChatIcon } from './icons';
+import { useEscape } from './use_escape';
 import { nameOf } from './utils';
 
 const messages = defineMessages({
@@ -106,6 +107,9 @@ export const NewChat: React.FC<{
       onClose();
     }
   }, [naming, group, onClose]);
+
+  // Esc = 뒤로(이름 단계 → 사람 고르기 → 새 채팅 닫기). 뒤에 열린 대화방보다 먼저 받는다.
+  useEscape(handleBack, true);
 
   const handleQuery = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);

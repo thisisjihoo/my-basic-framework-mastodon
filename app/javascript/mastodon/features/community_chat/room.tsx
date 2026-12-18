@@ -28,6 +28,7 @@ import { fetchChatUnreadCount } from 'mastodon/reducers/slices/chats';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { ChatIcon } from './icons';
+import { useEscape } from './use_escape';
 import { nameOf, roomTitle, sameRun, shortTime } from './utils';
 
 const PAGE = 40;
@@ -227,6 +228,19 @@ export const ChatRoom: React.FC<{
   const toggleMembers = useCallback(() => {
     setMembersOpen((open) => !open);
   }, []);
+
+  // Esc: 열린 메뉴·참여자 목록을 먼저 닫고, 없으면 목록으로 돌아간다.
+  const handleEscape = useCallback(() => {
+    if (menuOpen) {
+      setMenuOpen(false);
+    } else if (membersOpen) {
+      setMembersOpen(false);
+    } else {
+      onBack();
+    }
+  }, [menuOpen, membersOpen, onBack]);
+
+  useEscape(handleEscape);
 
   const handleDraft = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
