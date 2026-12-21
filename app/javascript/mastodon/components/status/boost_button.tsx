@@ -160,6 +160,8 @@ const BoostOrQuoteMenu: FC<ReblogButtonProps> = ({ statusId, counters }) => {
   }, [dispatch, intl, statusId, statusState, wasBoosted]);
 
   const boostIcon = items[0].icon;
+  // 커뮤 서버: 부스트 아이콘이 하나뿐이라, 부스트는 못 하고 인용만 되는 글은 색을 흐리게 해서 구분한다.
+  const isBoostOnlyDisabled = !!items[0].disabled && !isMenuDisabled;
 
   const handleDropdownOpen = useCallback(
     (event: MouseEvent | KeyboardEvent) => {
@@ -198,7 +200,9 @@ const BoostOrQuoteMenu: FC<ReblogButtonProps> = ({ statusId, counters }) => {
           isMenuDisabled ? messages.all_disabled : messages.reblog_or_quote,
         )}
         icon='retweet'
-        className='status__action-bar__button'
+        className={classNames('status__action-bar__button', {
+          'status__action-bar__button--muted': isBoostOnlyDisabled,
+        })}
         iconComponent={boostIcon}
         counter={
           counters && status && status.reblogs_count + status.quotes_count > 0

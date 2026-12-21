@@ -771,9 +771,6 @@ body {
   min-height: 28px;
   padding-bottom: 2px;
 
-  // 오른쪽 위 점 3개 메뉴 자리
-  padding-inline-end: 44px;
-
   .status__display-name {
     flex: 0 1 auto;
     min-width: 0;
@@ -873,6 +870,11 @@ body {
   .status__action-bar__button {
     min-height: 36px;
   }
+}
+
+// 부스트는 못 하고 인용만 되는 글: 부스트 아이콘을 흐리게 한다(피드·상세 공통).
+.status__action-bar__button--muted .icon {
+  opacity: 0.5;
 }
 
 // 하트는 돌지 않고 살짝 커졌다 돌아온다(공식 별은 회전).
