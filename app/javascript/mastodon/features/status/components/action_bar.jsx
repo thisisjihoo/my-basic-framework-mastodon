@@ -6,11 +6,11 @@ import { defineMessages } from 'react-intl';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import { connect } from 'react-redux';
 
-import BookmarkIcon from '@/material-icons/400-24px/bookmark-fill.svg?react';
-import BookmarkBorderIcon from '@/material-icons/400-24px/bookmark.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
-import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
-import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
+import BookmarkIcon from '@/svg-icons/bookmark_fill.svg?react';
+import BookmarkBorderIcon from '@/svg-icons/bookmark.svg?react';
+// 답글은 원글·답글 상관없이 말풍선 하나로 보여 준다(시안).
+import ReplyIcon from '@/svg-icons/chat_bubble.svg?react';
 import StarIcon from '@/svg-icons/heart_fill.svg?react';
 import StarBorderIcon from '@/svg-icons/heart.svg?react';
 import { injectIntl } from '@/mastodon/components/intl';
@@ -211,7 +211,7 @@ class ActionBar extends PureComponent {
       replyIconComponent = ReplyIcon;
     } else {
       replyIcon = 'reply-all';
-      replyIconComponent = ReplyAllIcon;
+      replyIconComponent = ReplyIcon;
     }
 
     const bookmarkTitle = intl.formatMessage(status.get('bookmarked') ? messages.removeBookmark : messages.bookmark);
