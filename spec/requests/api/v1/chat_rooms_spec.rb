@@ -87,6 +87,19 @@ RSpec.describe 'Chat rooms' do
       get '/api/v1/chat_rooms', headers: headers_for(bob)
       expect(response.parsed_body).to be_empty
     end
+
+    # 메뉴의 "님과 채팅"을 눌러 보기만 한 빈 방이 운영 전체 목록을 채우지 않게(#70)
+    it 'leaves empty rooms of others out of the operator list until someone talks', :aggregate_failures do
+      room = create_room(alice, bob)
+      own  = create_room(operator, carol)
+
+      get '/api/v1/chat_rooms', headers: headers_for(operator), params: { all: true }
+      expect(response.parsed_body.pluck(:id)).to eq [own.id.to_s]
+
+      send_message(alice, room, '안녕')
+      get '/api/v1/chat_rooms', headers: headers_for(operator), params: { all: true }
+      expect(response.parsed_body.pluck(:id)).to contain_exactly(room.id.to_s, own.id.to_s)
+    end
   end
 
   describe 'messages' do

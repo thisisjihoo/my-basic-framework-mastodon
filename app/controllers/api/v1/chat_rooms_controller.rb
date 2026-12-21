@@ -11,7 +11,7 @@ class Api::V1::ChatRoomsController < Api::BaseController
   LIMIT = 200
 
   def index
-    rooms = all_rooms? ? ChatRoom.all : my_rooms
+    rooms = all_rooms? ? listed_rooms : my_rooms
     rooms = rooms.includes(:views, memberships: :account, active_memberships: { account: [:account_stat, :user] }).order(Arel.sql('COALESCE(chat_rooms.last_message_at, chat_rooms.created_at) DESC')).limit(LIMIT).to_a
     render json: rooms, each_serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids, last_statuses: last_statuses_for(rooms)
   end
@@ -78,6 +78,12 @@ class Api::V1::ChatRoomsController < Api::BaseController
 
   def all_rooms?
     truthy_param?(:all) && CommunityOperator.view_all?(current_account)
+  end
+
+  # 운영 "전체" 탭. 메시지가 없는 빈 방은 만든 사람이 운영 계정 자신일 때만 보인다.
+  # (메뉴의 "님과 채팅"을 눌러 보기만 한 방이 목록을 채우지 않게)
+  def listed_rooms
+    ChatRoom.where('chat_rooms.last_message_at IS NOT NULL OR chat_rooms.account_id = ?', current_account.id)
   end
 
   # 내가 참여 중인 방. 메시지가 없는 방은 만든 사람에게만 보인다.

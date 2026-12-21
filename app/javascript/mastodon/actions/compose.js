@@ -197,9 +197,14 @@ export function directCompose(account) {
       return;
     }
 
+    // 응답이 늦게 와도, 그사이 다른 화면으로 옮겼으면 끌고 가지 않는다.
+    const startedAt = browserHistory.location.key;
+
     apiCreateChatRoom([accountId])
       .then((room) => {
-        browserHistory.push(`/chats/${room.id}`);
+        if (browserHistory.location.key === startedAt) {
+          browserHistory.push(`/chats/${room.id}`);
+        }
         return room;
       })
       .catch((error) => {
