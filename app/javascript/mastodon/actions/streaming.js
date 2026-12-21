@@ -12,7 +12,7 @@ import {
 import { updateConversations } from './conversations';
 import { processNewNotificationForGroups, refreshStaleNotificationGroups, pollRecentNotifications as pollRecentGroupNotifications } from './notification_groups';
 import { updateNotifications } from './notifications';
-import { chatRoomChanged, fetchChatUnreadCount } from '../reducers/slices/chats';
+import { chatResync, chatRoomChanged, fetchChatUnreadCount } from '../reducers/slices/chats';
 import { updateStatus } from './statuses';
 import {
   updateTimeline,
@@ -66,12 +66,20 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
     // @ts-expect-error
     let pollingId;
 
+    // 커뮤 서버: 채팅 알림은 사용자 스트림으로만 온다. 끊긴 동안 놓친 것을 다시 불러온다.
+    const resyncChats = () => {
+      if (channelName === 'user') {
+        dispatch(chatResync());
+        dispatch(fetchChatUnreadCount());
+      }
+    };
+
     /**
      * @param {FallbackFunction} fallback
      */
-
     const useFallback = async fallback => {
       await fallback(dispatch, getState);
+      resyncChats();
       // eslint-disable-next-line react-hooks/rules-of-hooks -- this is not a react hook
       pollingId = setTimeout(() => useFallback(fallback), 20000 + randomUpTo(20000));
     };
@@ -89,6 +97,8 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         if (options.fillGaps) {
           dispatch(options.fillGaps());
         }
+
+        resyncChats();
       },
 
       onDisconnect() {

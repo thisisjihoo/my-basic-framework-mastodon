@@ -13,9 +13,16 @@ interface ChatsState {
   seq: number;
   // 방마다 마지막으로 바뀐 때의 seq
   changed: Record<string, number>;
+  // 모든 방을 다시 불러와야 했던 마지막 때의 seq
+  resync: number;
 }
 
-const initialState: ChatsState = { unreadCount: 0, seq: 0, changed: {} };
+const initialState: ChatsState = {
+  unreadCount: 0,
+  seq: 0,
+  changed: {},
+  resync: 0,
+};
 
 export const fetchChatUnreadCount = createDataLoadingThunk(
   'chats/fetchUnreadCount',
@@ -31,6 +38,11 @@ const chatsSlice = createSlice({
       state.seq += 1;
       state.changed[action.payload.roomId] = state.seq;
     },
+    // 실시간 연결이 다시 붙었거나 대체 새로 고침 때: 놓친 알림이 있을 수 있으니 모든 방을 다시 불러온다.
+    chatResync(state) {
+      state.seq += 1;
+      state.resync = state.seq;
+    },
   },
   extraReducers(builder) {
     builder.addCase(fetchChatUnreadCount.fulfilled, (state, action) => {
@@ -39,5 +51,5 @@ const chatsSlice = createSlice({
   },
 });
 
-export const { chatRoomChanged } = chatsSlice.actions;
+export const { chatRoomChanged, chatResync } = chatsSlice.actions;
 export const chats = chatsSlice.reducer;

@@ -12,8 +12,8 @@ class Api::V1::ChatRoomsController < Api::BaseController
 
   def index
     rooms = all_rooms? ? ChatRoom.all : my_rooms
-    rooms = rooms.includes(:views, active_memberships: { account: [:account_stat, :user] }).order(Arel.sql('COALESCE(chat_rooms.last_message_at, chat_rooms.created_at) DESC')).limit(LIMIT)
-    render json: rooms, each_serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids
+    rooms = rooms.includes(:views, memberships: :account, active_memberships: { account: [:account_stat, :user] }).order(Arel.sql('COALESCE(chat_rooms.last_message_at, chat_rooms.created_at) DESC')).limit(LIMIT).to_a
+    render json: rooms, each_serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids, last_statuses: last_statuses_for(rooms)
   end
 
   def show
@@ -25,11 +25,13 @@ class Api::V1::ChatRoomsController < Api::BaseController
     render json: room, serializer: REST::ChatRoomSerializer, hidden_account_ids: hidden_account_ids
   end
 
-  # 마지막 메시지까지 읽음.
+  # 화면이 보여 준 마지막 메시지(last_read_id)까지 읽음. 없으면 방의 마지막 메시지까지.
+  # 화면이 불러온 뒤에 온 메시지를 읽은 것으로 치지 않으려고 둘 중 작은 쪽을 쓴다.
   # 참여자가 아니면(운영 열람) 참여자의 읽음은 남기지 않고, 내 배지용 열람 기록만 남긴다.
   def read
     membership = @room.active_memberships.find_by(account_id: current_account.id)
     last_id    = @room.messages.maximum(:id)
+    last_id    = [last_id, params[:last_read_id].to_i].min if last_id && params[:last_read_id].present?
 
     if last_id.nil?
       # 메시지가 없으면 남길 것이 없다
@@ -85,6 +87,17 @@ class Api::V1::ChatRoomsController < Api::BaseController
   end
 
   def hidden_account_ids
-    ChatRoomsHelper.hidden_account_ids(current_account)
+    @hidden_account_ids ||= ChatRoomsHelper.hidden_account_ids(current_account)
+  end
+
+  # 방마다 마지막 메시지를 한 번에 불러온다(방마다 따로 묻지 않도록).
+  # @return [Hash{Integer => Status}] 대화 ID => 마지막 메시지
+  def last_statuses_for(rooms)
+    Status.where(conversation_id: rooms.map(&:conversation_id), visibility: :direct)
+      .where.not(account_id: hidden_account_ids)
+      .reorder(Arel.sql('statuses.conversation_id, statuses.id DESC'))
+      .select('DISTINCT ON (statuses.conversation_id) statuses.*')
+      .includes(mentions: :account)
+      .index_by(&:conversation_id)
   end
 end

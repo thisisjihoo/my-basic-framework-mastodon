@@ -137,6 +137,27 @@ RSpec.describe 'Chat rooms' do
       expect(response.parsed_body[:count]).to eq 0
     end
 
+    it 'does not count messages from people hidden by a block for the badge' do
+      send_message(carol, room, '차단 전에 보냄')
+      post "/api/v1/chat_rooms/#{room.id}/read", headers: headers_for(bob)
+      bob.account.block!(carol.account)
+      send_message(carol, room, '차단 뒤에 보냄')
+
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(bob)
+      expect(response.parsed_body[:count]).to eq 0
+    end
+
+    it 'marks messages read only up to the one the screen showed', :aggregate_failures do
+      shown = send_message(alice, room, '화면에 보인 메시지').parsed_body[:id]
+      send_message(alice, room, '화면이 불러온 뒤에 온 메시지')
+
+      post "/api/v1/chat_rooms/#{room.id}/read", headers: headers_for(bob), params: { last_read_id: shown }
+      expect(room.membership_for(bob.account).last_read_status_id).to eq shown.to_i
+
+      get '/api/v1/chat_rooms/unread_count', headers: headers_for(bob)
+      expect(response.parsed_body[:count]).to eq 1
+    end
+
     it 'rejects attachments, polls and quotes for DMs' do
       media = Fabricate(:media_attachment, account: alice.account)
       expect { PostStatusService.new.call(alice.account, text: '사진', visibility: :direct, media_ids: [media.id]) }.to raise_error(Mastodon::ValidationError)
@@ -264,6 +285,32 @@ RSpec.describe 'Chat rooms' do
 
       reply = PostStatusService.new.call(bob.account, text: "@#{alice.account.username} 답장", visibility: :direct, thread: status)
       expect(ChatRoom.for_status(reply)).to eq room
+    end
+
+    it 'make a new room for a DM reply to a post without a room, without exposing other DMs in that thread', :aggregate_failures do
+      public_post = PostStatusService.new.call(alice.account, text: '공개 글', visibility: :public)
+      others_dm = Status.create!(account: carol.account, text: "@#{outsider.account.username} 남의 DM", visibility: :direct, thread: public_post)
+      others_dm.mentions.create!(account: outsider.account)
+
+      reply = PostStatusService.new.call(bob.account, text: "@#{alice.account.username} 앱에서 DM 답장", visibility: :direct, thread: public_post)
+      room = ChatRoom.for_status(reply)
+
+      expect(room).to be_present
+      expect(reply.conversation_id).to_not eq public_post.conversation_id
+      expect(room.messages).to contain_exactly(reply)
+      expect(ChatRoom.for_status(others_dm)).to be_nil
+
+      get "/api/v1/statuses/#{others_dm.id}", headers: headers_for(alice)
+      expect(response).to have_http_status(404)
+      get "/api/v1/statuses/#{others_dm.id}", headers: headers_for(outsider)
+      expect(response).to have_http_status(200)
+    end
+
+    it 'stay out of the home feed when it is rebuilt' do
+      status = PostStatusService.new.call(alice.account, text: "@#{bob.account.username} 앱에서 보냄", visibility: :direct)
+      FeedManager.instance.populate_home(alice.account)
+
+      expect(HomeFeed.new(alice.account).get(20).map(&:id)).to_not include(status.id)
     end
 
     it 'do not turn @group into a group post' do

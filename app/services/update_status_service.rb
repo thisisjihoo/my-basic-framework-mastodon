@@ -38,6 +38,7 @@ class UpdateStatusService < BaseService
     reset_preview_card!
     update_metadata!
     broadcast_updates!
+    ChatRoom.for_status(@status)&.broadcast! # 커뮤 서버: 채팅 메시지를 고치면 열려 있는 대화방이 다시 불러온다
 
     @status
   rescue NoChangesSubmittedError

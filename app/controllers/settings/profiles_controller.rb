@@ -8,9 +8,7 @@ class Settings::ProfilesController < Settings::BaseController
   end
 
   def update
-    save_chat_settings!
-
-    if UpdateAccountService.new.call(@account, account_params)
+    if UpdateAccountService.new.call(@account, account_params) && save_chat_settings
       ActivityPub::UpdateDistributionWorker.perform_in(ActivityPub::UpdateDistributionWorker::DEBOUNCE_DELAY, @account.id)
       redirect_to settings_profile_path, notice: I18n.t('generic.changes_saved_msg')
     else
@@ -26,12 +24,13 @@ class Settings::ProfilesController < Settings::BaseController
   end
 
   # 커뮤 서버: 채팅 "메시지 읽음 표시"(사용자 설정)도 이 화면에서 저장한다.
-  def save_chat_settings!
+  # 프로필이 저장된 뒤에만 저장하고, 실패하면 오류와 함께 화면을 다시 보여 준다.
+  def save_chat_settings
     value = params.permit(account: { settings: [:chat_read_receipts] }).dig(:account, :settings, :chat_read_receipts)
-    return if value.nil?
+    return true if value.nil?
 
     current_user.settings.update(chat_read_receipts: value)
-    current_user.save!
+    current_user.save
   end
 
   def set_account

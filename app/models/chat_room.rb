@@ -92,10 +92,11 @@ class ChatRoom < ApplicationRecord
       arel_table.join(views, Arel::Nodes::OuterJoin).on(condition).join_sources
     end
 
+    # 다른 사람이 보낸, 아직 안 읽은 메시지. 차단 관계로 가려진 사람의 메시지는 목록·대화방처럼 세지 않는다.
     def newer_than(account, column)
       Status.unscoped
         .where(visibility: :direct, deleted_at: nil)
-        .where.not(account_id: account.id)
+        .where.not(account_id: [account.id] + ChatRoomsHelper.hidden_account_ids(account))
         .where('statuses.conversation_id = chat_rooms.conversation_id')
         .where("statuses.id > COALESCE(#{column}, 0)")
     end

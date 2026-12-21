@@ -29,8 +29,9 @@ export const apiGetChatMessages = (
 export const apiSendChatMessage = (id: string, text: string) =>
   apiRequestPost<ApiChatMessageJSON>(`v1/chat_rooms/${id}/messages`, { text });
 
-export const apiReadChatRoom = (id: string) =>
-  apiRequestPost(`v1/chat_rooms/${id}/read`);
+// lastReadId: 화면이 보여 준 마지막 메시지. 그 뒤에 온 메시지는 읽음으로 치지 않는다.
+export const apiReadChatRoom = (id: string, lastReadId: string) =>
+  apiRequestPost(`v1/chat_rooms/${id}/read`, { last_read_id: lastReadId });
 
 export const apiLeaveChatRoom = (id: string) =>
   apiRequestPost(`v1/chat_rooms/${id}/leave`);

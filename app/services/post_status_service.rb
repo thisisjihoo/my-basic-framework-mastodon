@@ -121,6 +121,11 @@ class PostStatusService < BaseService
 
     @chat_room = @options[:chat_room] || ChatRoom.for_status(@in_reply_to)
     raise Mastodon::ValidationError, I18n.t('chat_rooms.errors.not_member') if @chat_room && !@chat_room.writable_by?(@account)
+
+    # 방이 없는 글(공개 글, 방이 생기기 전의 DM 등)에 DM으로 답하면, 그 스레드를 방으로 삼지 않고
+    # 이 메시지만의 새 대화를 만든다. 기존 대화를 방으로 삼으면 그 대화의 다른 DM이 방 참여자에게
+    # 보이고, 그 DM을 쓴 사람은 자기 메시지를 못 보게 된다.
+    @new_chat_conversation = Conversation.create! if @chat_room.nil? && @in_reply_to.present?
   end
 
   def process_status!
@@ -154,15 +159,15 @@ class PostStatusService < BaseService
     status.mentions.delete(*outside) if outside.any?
   end
 
-  # 메시지를 방에 넣는다. 채팅 화면 밖에서 새로 보낸 DM이면 방을 새로 만든다.
-  # 공개 글 스레드에 단 DM은 그 스레드를 방으로 만들지 않는다.
+  # 메시지를 방에 넣는다. 채팅 화면 밖(모바일 앱 등)에서 보낸 DM이면 방을 새로 만든다.
+  # 이때 메시지는 늘 새 대화에 들어 있다(새 DM이거나 resolve_chat_room!에서 만든 대화).
   def attach_chat_room!
     return unless @status.direct_visibility?
 
     if @chat_room
       @chat_room.update!(last_message_at: @status.created_at)
       @chat_room.active_memberships.where(account_id: @account.id).update_all(last_read_status_id: @status.id)
-    elsif @in_reply_to.nil? || @in_reply_to.direct_visibility?
+    else
       @chat_room = ChatRoom.adopt!(@status)
     end
   end
@@ -344,7 +349,7 @@ class PostStatusService < BaseService
       spoiler_text: @options[:spoiler_text] || '',
       visibility: @visibility,
       community_group: @community_group,
-      conversation_id: @chat_room&.conversation_id,
+      conversation_id: @chat_room&.conversation_id || @new_chat_conversation&.id,
       language: valid_locale_cascade(@options[:language], @account.user&.preferred_posting_language, I18n.default_locale),
       application: @options[:application],
       rate_limit: @options[:with_rate_limit],

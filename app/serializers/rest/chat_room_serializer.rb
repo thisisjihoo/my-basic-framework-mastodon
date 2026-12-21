@@ -56,7 +56,12 @@ class REST::ChatRoomSerializer < ActiveModel::Serializer
   def last_status
     return @last_status if defined?(@last_status)
 
-    @last_status = object.messages.where.not(account_id: hidden_account_ids).reorder(id: :desc).first
+    # 목록은 컨트롤러가 미리 불러 둔 것을 쓴다
+    @last_status = if instance_options.key?(:last_statuses)
+                     instance_options[:last_statuses][object.conversation_id]
+                   else
+                     object.messages.where.not(account_id: hidden_account_ids).reorder(id: :desc).first
+                   end
   end
 
   def hidden_account_ids

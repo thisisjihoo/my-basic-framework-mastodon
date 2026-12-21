@@ -23,6 +23,7 @@ import type {
   ApiChatMessageJSON,
   ApiChatRoomJSON,
 } from 'mastodon/api_types/chat_rooms';
+import { compareId } from 'mastodon/compare_id';
 import { me } from 'mastodon/initial_state';
 import { fetchChatUnreadCount } from 'mastodon/reducers/slices/chats';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
@@ -69,16 +70,51 @@ const messages = defineMessages({
   empty: { id: 'community.chat.empty_room', defaultMessage: '(no one left)' },
 });
 
+const byOldest = (messages: ApiChatMessageJSON[]) =>
+  [...messages].sort((a, b) => compareId(a.id, b.id));
+
 // 새로 받은 메시지를 합친다(같은 id는 새 것으로 바꿔서 안 읽은 수를 갱신한다).
 const merge = (list: ApiChatMessageJSON[], incoming: ApiChatMessageJSON[]) => {
   const byId = new Map(list.map((message) => [message.id, message]));
   incoming.forEach((message) => byId.set(message.id, message));
 
-  return [...byId.values()].sort((a, b) =>
-    a.id.length === b.id.length
-      ? a.id.localeCompare(b.id)
-      : a.id.length - b.id.length,
-  );
+  return byOldest([...byId.values()]);
+};
+
+// 최근 메시지 한 쪽(page)을 다시 받았을 때 화면 목록을 고친다.
+// - page가 덮는 범위는 page로 바꾼다(그사이 지워진 메시지는 빠지고, 고친 메시지는 바뀐다).
+// - page가 꽉 찼는데 지금 목록과 이어지지 않으면(끊긴 동안 PAGE개보다 많이 옴) 사이가 비지 않게
+//   page만 남기고, 그 앞은 "이전 메시지 더 보기"로 다시 불러오게 한다.
+// @returns [새 목록, 더 불러올 것이 있는가(모르면 undefined)]
+const refresh = (
+  list: ApiChatMessageJSON[] | null,
+  page: ApiChatMessageJSON[],
+): [ApiChatMessageJSON[], boolean | undefined] => {
+  const fresh = byOldest(page);
+  const full = page.length === PAGE;
+
+  if (list === null) {
+    return [fresh, full];
+  }
+
+  const oldestFresh = fresh[0];
+
+  if (!oldestFresh) {
+    return [[], false];
+  }
+
+  const newestKnown = list.at(-1);
+
+  if (full && newestKnown && compareId(oldestFresh.id, newestKnown.id) > 0) {
+    return [fresh, true];
+  }
+
+  // page가 꽉 차지 않았으면 방의 메시지 전부이므로, 그보다 오래된 것도 남기지 않는다.
+  const older = full
+    ? list.filter((message) => compareId(message.id, oldestFresh.id) < 0)
+    : [];
+
+  return [[...older, ...fresh], undefined];
 };
 
 // 대화방. 방이 바뀌면 부모가 key로 새로 만든다.
@@ -90,6 +126,7 @@ export const ChatRoom: React.FC<{
   const intl = useIntl();
   const dispatch = useAppDispatch();
   const changed = useAppSelector((state) => state.chats.changed[room.id]);
+  const resync = useAppSelector((state) => state.chats.resync);
   const [list, setList] = useState<ApiChatMessageJSON[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState('');
@@ -114,10 +151,11 @@ export const ChatRoom: React.FC<{
           return page;
         }
         setList((current) => {
-          if (current === null) {
-            setHasMore(page.length === PAGE);
+          const [next, more] = refresh(current, page);
+          if (more !== undefined) {
+            setHasMore(more);
           }
-          return merge(current ?? [], page);
+          return next;
         });
         return page;
       })
@@ -130,7 +168,7 @@ export const ChatRoom: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [dispatch, roomId, changed]);
+  }, [dispatch, roomId, changed, resync]);
 
   // 보고 있으면 읽음. 운영 열람(참여자가 아님)은 서버가 참여자의 읽음으로 치지 않고
   // 내 채팅 배지용 열람 기록만 남긴다.
@@ -149,7 +187,7 @@ export const ChatRoom: React.FC<{
         return;
       }
       lastRead.current = latestId;
-      void apiReadChatRoom(roomId)
+      void apiReadChatRoom(roomId, latestId)
         .then(() => dispatch(fetchChatUnreadCount()))
         .catch(() => {
           lastRead.current = null;
