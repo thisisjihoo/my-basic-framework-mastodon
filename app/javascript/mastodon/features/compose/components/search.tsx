@@ -268,7 +268,14 @@ export const Search: React.FC<{
           if (search.type === 'account') {
             history.push(`/@${search.q}`);
           } else if (search.type === 'hashtag') {
-            history.push(`/tags/${search.q}`);
+            // 커뮤 서버: 해시태그 화면이 없어서(#71) 예전에 저장된 해시태그 검색은 글 검색으로 연다.
+            history.push({
+              pathname: '/search',
+              search: new URLSearchParams({
+                q: `#${search.q}`,
+                type: 'statuses',
+              }).toString(),
+            });
           } else {
             const queryParams = new URLSearchParams({ q: search.q });
             if (search.type) queryParams.set('type', search.type);

@@ -5,8 +5,6 @@ class TagsController < ApplicationController
   include WebAppControllerConcern
   include CommunityHashtagsDisabled
 
-  disable_hashtags!
-
   PAGE_SIZE     = 20
   PAGE_SIZE_MAX = 200
 
@@ -14,6 +12,7 @@ class TagsController < ApplicationController
 
   before_action :require_account_signature!, if: -> { request.format == :json && authorized_fetch_mode? }
   before_action :authenticate_user!, if: :limited_federation_mode?
+  disable_hashtags!
   before_action :set_local
   before_action :set_tag
   before_action :set_statuses, if: -> { request.format == :rss }

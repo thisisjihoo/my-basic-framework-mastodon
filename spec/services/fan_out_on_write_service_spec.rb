@@ -60,6 +60,8 @@ RSpec.describe FanOutOnWriteService do
       expect(redis)
         .to_not have_received(:publish).with('timeline:hashtag:hoge', anything)
       expect(redis)
+        .to_not have_received(:publish).with('timeline:hashtag:hoge:local', anything)
+      expect(redis)
         .to have_received(:publish).with('timeline:public', match_json_values(expected_payload))
       expect(redis)
         .to have_received(:publish).with('timeline:public:local', match_json_values(expected_payload))

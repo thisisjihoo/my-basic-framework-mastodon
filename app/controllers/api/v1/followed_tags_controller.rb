@@ -3,12 +3,11 @@
 class Api::V1::FollowedTagsController < Api::BaseController
   include CommunityHashtagsDisabled
 
-  disable_hashtags! empty_list: [:index]
-
   TAGS_LIMIT = 100
 
   before_action -> { doorkeeper_authorize! :follow, :read, :'read:follows' }
   before_action :require_user!
+  disable_hashtags! empty_list: [:index]
   before_action :set_results
 
   after_action :insert_pagination_headers

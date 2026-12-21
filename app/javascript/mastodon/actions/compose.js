@@ -617,6 +617,8 @@ export function fetchComposeSuggestions(token) {
     case '#':
     case '＃':
       // 커뮤 서버: 해시태그 기능을 쓰지 않아서 해시태그는 추천하지 않는다(#71).
+      // 앞서 떠 있던 계정 추천이 남아 `#단어`를 `@계정`으로 바꾸지 않게 비운다.
+      dispatch(clearComposeSuggestions());
       break;
     default:
       fetchComposeSuggestionsAccounts(dispatch, getState, token);

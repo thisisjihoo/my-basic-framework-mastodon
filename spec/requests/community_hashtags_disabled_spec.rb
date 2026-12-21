@@ -27,6 +27,42 @@ RSpec.describe 'Hashtags disabled' do
     end
   end
 
+  describe 'older posts and profiles' do
+    it 'does not send tags left on posts written before hashtags were removed', :aggregate_failures do
+      status = Fabricate(:status, account: user.account, text: '오늘 #travel', visibility: :private)
+      status.update!(tags: [tag])
+
+      get "/api/v1/statuses/#{status.id}", headers: headers
+
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body[:content]).to eq '<p>오늘 #travel</p>'
+      expect(response.parsed_body[:tags]).to eq []
+    end
+
+    it 'keeps a fullwidth ＃ as it was written' do
+      post '/api/v1/statuses', headers: headers, params: { status: '＃여행 가고 싶다' }
+
+      expect(response.parsed_body[:content]).to eq '<p>＃여행 가고 싶다</p>'
+    end
+
+    it 'does not reject posts with a hashtag an admin had disallowed', :aggregate_failures do
+      Fabricate(:tag, name: 'banned', usable: false)
+
+      post '/api/v1/statuses', headers: headers, params: { status: '그냥 #banned 글자' }
+
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body[:content]).to eq '<p>그냥 #banned 글자</p>'
+    end
+
+    it 'does not make tags from profile bios', :aggregate_failures do
+      patch '/api/v1/accounts/update_credentials', headers: headers, params: { note: '#여행 좋아함' }
+
+      expect(response).to have_http_status(200)
+      expect(user.account.reload.tags).to be_empty
+      expect(Tag.find_by(name: '여행')).to be_nil
+    end
+  end
+
   describe 'hashtag timeline' do
     it 'is always empty, even for tagged posts the viewer can see', :aggregate_failures do
       user.account.follow!(friend.account)
@@ -41,6 +77,12 @@ RSpec.describe 'Hashtags disabled' do
   end
 
   describe 'tag API' do
+    it 'still checks the token scope first' do
+      post '/api/v1/tags/travel/follow', headers: headers_for(user, scopes: 'read')
+
+      expect(response).to have_http_status(403)
+    end
+
     it 'does not show, follow or feature tags', :aggregate_failures do
       tag
 
@@ -110,6 +152,16 @@ RSpec.describe 'Hashtags disabled' do
       get '/settings/featured_tags'
 
       expect(response).to redirect_to(new_user_session_path)
+    end
+
+    context 'with limited federation mode' do
+      before { allow(Rails.configuration.x.mastodon).to receive(:limited_federation_mode).and_return(true) }
+
+      it 'asks guests to sign in on a hashtag page' do
+        get '/tags/travel'
+
+        expect(response).to redirect_to(new_user_session_path)
+      end
     end
 
     context 'when signed in' do

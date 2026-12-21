@@ -3,12 +3,11 @@
 class Api::V1::FeaturedTagsController < Api::BaseController
   include CommunityHashtagsDisabled
 
-  disable_hashtags! empty_list: [:index]
-
   before_action -> { doorkeeper_authorize! :read, :'read:accounts' }, only: :index
   before_action -> { doorkeeper_authorize! :write, :'write:accounts' }, except: :index
 
   before_action :require_user!
+  disable_hashtags! empty_list: [:index]
   before_action :set_featured_tags, only: :index
   before_action :set_featured_tag, except: [:index, :create]
 

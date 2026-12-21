@@ -125,7 +125,7 @@ class Status < ApplicationRecord
   validates :uri, uniqueness: true, presence: true, unless: :local?
   validates :text, presence: true, unless: -> { with_media? || reblog? || with_quote? }
   validates_with StatusLengthValidator
-  validates_with DisallowedHashtagsValidator
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서(#71) `#단어`는 글자일 뿐이라 금지 해시태그 검사를 하지 않는다.
   validates :reblog, uniqueness: { scope: :account }, if: :reblog?
 
   accepts_nested_attributes_for :poll

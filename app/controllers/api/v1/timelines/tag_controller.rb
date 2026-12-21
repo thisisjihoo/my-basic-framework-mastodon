@@ -3,9 +3,8 @@
 class Api::V1::Timelines::TagController < Api::V1::Timelines::TopicController
   include CommunityHashtagsDisabled
 
-  disable_hashtags! empty_list: [:show]
-
   before_action -> { authorize_if_got_token! :read, :'read:statuses' }
+  disable_hashtags! empty_list: [:show]
   before_action :load_tag
 
   PERMITTED_PARAMS = %i(local limit only_media).freeze

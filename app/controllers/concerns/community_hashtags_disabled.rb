@@ -7,8 +7,8 @@ module CommunityHashtagsDisabled
   extend ActiveSupport::Concern
 
   class_methods do
-    # 상위 컨트롤러의 로그인·연합 끔 검사 뒤, 이 컨트롤러의 다른 before_action(태그 만들기 등)보다 먼저 돈다.
-    # 그래서 클래스 맨 위에서 부른다.
+    # 로그인·권한(토큰 범위)·연합 끔 검사 뒤, 태그를 찾거나 만드는 before_action보다 먼저 돌도록
+    # 각 컨트롤러에서 그 사이에 부른다.
     def disable_hashtags!(empty_list: [])
       before_action { hashtags_disabled!(empty_list.include?(action_name.to_sym)) }
     end

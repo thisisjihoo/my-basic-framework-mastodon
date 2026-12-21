@@ -4,7 +4,6 @@ class Api::V1::Accounts::FeaturedTagsController < Api::V1::Accounts::BaseControl
   include CommunityHashtagsDisabled
 
   disable_hashtags! empty_list: [:index]
-
   before_action :set_account
   before_action :set_featured_tags
 
