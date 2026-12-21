@@ -286,7 +286,8 @@ class FeedManager
     timeline_key = key(:home, account.id)
     over_limit = false
 
-    account.statuses.limit(limit).each do |status|
+    # 커뮤 서버: 채팅 메시지(DM)는 홈에 넣지 않는다(새로 쓸 때와 같은 규칙).
+    account.statuses.where.not(visibility: :direct).limit(limit).each do |status|
       add_to_feed(:home, account.id, status, aggregate_reblogs: aggregate)
     end
 

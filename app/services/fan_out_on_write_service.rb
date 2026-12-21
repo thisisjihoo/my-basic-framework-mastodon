@@ -26,8 +26,11 @@ class FanOutOnWriteService < BaseService
   private
 
   def fan_out_to_local_recipients!
-    deliver_to_self!
-    deliver_to_operators! if @account.local?
+    # 커뮤 서버: DM은 채팅 메시지라서 홈 타임라인에 넣지 않는다(채팅 화면에서만 본다).
+    unless @status.direct_visibility?
+      deliver_to_self!
+      deliver_to_operators! if @account.local?
+    end
 
     unless @options[:skip_notifications]
       notify_quoted_account!
@@ -42,7 +45,6 @@ class FanOutOnWriteService < BaseService
     when :limited
       deliver_to_mentioned_followers!
     else
-      deliver_to_mentioned_followers!
       deliver_to_conversation!
     end
   end
