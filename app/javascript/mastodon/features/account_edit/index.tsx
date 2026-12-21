@@ -3,8 +3,6 @@ import type { FC } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
-import { useHistory } from 'react-router-dom';
-
 import type { ModalType } from '@/mastodon/actions/modal';
 import { openModal } from '@/mastodon/actions/modal';
 import { AccountBio } from '@/mastodon/components/account_bio';
@@ -174,11 +172,6 @@ export const AccountEdit: FC = () => {
     handleOpenModal('ACCOUNT_EDIT_PROFILE_DISPLAY');
   }, [handleOpenModal]);
 
-  const history = useHistory();
-  const handleFeaturedTagsEdit = useCallback(() => {
-    history.push('/profile/featured_tags');
-  }, [history]);
-
   const handleBotToggle = useCallback(() => {
     void dispatch(patchProfile({ bot: !profile?.bot }));
   }, [dispatch, profile?.bot]);
@@ -197,7 +190,6 @@ export const AccountEdit: FC = () => {
   const hasName = !!profile.displayName;
   const hasBio = !!profile.bio;
   const hasFields = profile.fields.length > 0;
-  const hasTags = profile.featuredTags.length > 0;
 
   return (
     <AccountEditColumn
@@ -325,20 +317,7 @@ export const AccountEdit: FC = () => {
           )}
         </AccountEditSection>
 
-        <AccountEditSection
-          title={messages.featuredHashtagsTitle}
-          description={messages.featuredHashtagsPlaceholder}
-          showDescription={!hasTags}
-          buttons={
-            <EditButton
-              onClick={handleFeaturedTagsEdit}
-              icon={hasTags}
-              label={intl.formatMessage(messages.featuredHashtagsEditLabel)}
-            />
-          }
-        >
-          {profile.featuredTags.map((tag) => `#${tag.name}`).join(', ')}
-        </AccountEditSection>
+        {/* 커뮤 서버: 해시태그 기능을 쓰지 않아서 추천 해시태그 칸을 뺐다(#71). */}
 
         <AccountEditSection
           title={messages.profileTabTitle}

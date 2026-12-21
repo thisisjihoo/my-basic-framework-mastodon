@@ -24,8 +24,6 @@ import { insertStatusIntoAccountTimelines } from './timelines_typed';
 /** @type {AbortController | undefined} */
 let fetchComposeSuggestionsAccountsController;
 /** @type {AbortController | undefined} */
-let fetchComposeSuggestionsTagsController;
-/** @type {AbortController | undefined} */
 let searchComposeSuggestionsEmojiController;
 
 export const COMPOSE_CHANGE          = 'COMPOSE_CHANGE';
@@ -610,36 +608,6 @@ const fetchComposeSuggestionsEmojis = (dispatch, token) => {
   });
 }
 
-const fetchComposeSuggestionsTags = throttle((dispatch, token) => {
-  if (fetchComposeSuggestionsTagsController) {
-    fetchComposeSuggestionsTagsController.abort();
-  }
-
-  dispatch(updateSuggestionTags(token));
-
-  fetchComposeSuggestionsTagsController = new AbortController();
-
-  api().get('/api/v2/search', {
-    signal: fetchComposeSuggestionsTagsController.signal,
-
-    params: {
-      type: 'hashtags',
-      q: token.slice(1),
-      resolve: false,
-      limit: 4,
-      exclude_unreviewed: true,
-    },
-  }).then(({ data }) => {
-    dispatch(readyComposeSuggestionsTags(token, data.hashtags));
-  }).catch(error => {
-    if (!axios.isCancel(error)) {
-      dispatch(showAlertForError(error));
-    }
-  }).finally(() => {
-    fetchComposeSuggestionsTagsController = undefined;
-  });
-}, 200, { leading: true, trailing: true });
-
 export function fetchComposeSuggestions(token) {
   return (dispatch, getState) => {
     switch (token[0]) {
@@ -648,7 +616,7 @@ export function fetchComposeSuggestions(token) {
       break;
     case '#':
     case '＃':
-      fetchComposeSuggestionsTags(dispatch, token);
+      // 커뮤 서버: 해시태그 기능을 쓰지 않아서 해시태그는 추천하지 않는다(#71).
       break;
     default:
       fetchComposeSuggestionsAccounts(dispatch, getState, token);
