@@ -1162,12 +1162,6 @@ $community-profile-head-height: 57px;
       height: 16px;
       margin-top: 2px;
       color: var(--color-text-secondary);
-
-      // 공식 아이콘 스타일이 path를 채우므로 선 아이콘으로 되돌린다
-      path,
-      circle {
-        fill: none;
-      }
     }
 
     dt {
@@ -1184,6 +1178,12 @@ $community-profile-head-height: 57px;
       padding-inline-start: 8px;
       border-inline-start: 1px solid var(--color-border-primary);
       overflow-wrap: anywhere;
+
+      // 라벨 없이 내용만 적은 항목은 세로선을 그리지 않는다.
+      &.community-profile__field-value--alone {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+      }
     }
 
     a {

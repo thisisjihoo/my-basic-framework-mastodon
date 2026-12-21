@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
+import classNames from 'classnames';
+
 import { CustomEmojiProvider } from '@/mastodon/components/emoji/context';
 import { EmojiHTML } from '@/mastodon/components/emoji/html';
 import { Icon } from '@/mastodon/components/icon';
@@ -53,46 +55,70 @@ export const ProfileFields: React.FC<{ accountId: string }> = ({
   return (
     <CustomEmojiProvider emojis={emojis}>
       <dl className='community-profile__fields'>
-        {account.fields.map((field, index) => (
-          <div key={index} className='community-profile__field'>
-            <Icon
-              id={isLink(field.value_emojified) ? 'link' : 'tag'}
-              icon={isLink(field.value_emojified) ? LinkIcon : TagIcon}
-              className='community-profile__field-icon'
-            />
-            <dt>
-              <FieldHTML
-                html={field.name_emojified}
-                hasCustomEmoji={hasCustomEmoji(field.name)}
-                onElement={onElement}
+        {account.fields.map((field, index) => {
+          const link = isLink(field.value_emojified);
+          // 라벨이나 내용 중 하나만 적은 항목은 빈 칸과 세로선을 그리지 않는다.
+          const hasName = field.name.trim() !== '';
+          const hasValue =
+            (field.value_plain ?? '').trim() !== '' || !!field.verified_at;
+
+          return (
+            <div key={index} className='community-profile__field'>
+              <Icon
+                id={link ? 'link' : 'tag'}
+                icon={link ? LinkIcon : TagIcon}
+                className='community-profile__field-icon'
+                noFill
               />
-            </dt>
-            <dd>
-              <FieldHTML
-                html={field.value_emojified}
-                hasCustomEmoji={hasCustomEmoji(field.value_plain)}
-                onElement={onElement}
-              />
-              {field.verified_at && (
-                <Icon
-                  id='verified'
-                  icon={CheckIcon}
-                  className='community-profile__verified'
-                  aria-label={intl.formatMessage(messages.verified, {
-                    date: intl.formatDate(field.verified_at, dateFormatOptions),
-                  })}
-                />
+              {hasName && (
+                <dt>
+                  <FieldHTML
+                    html={field.name_emojified}
+                    hasCustomEmoji={hasCustomEmoji(field.name)}
+                    onElement={onElement}
+                  />
+                </dt>
               )}
-            </dd>
-          </div>
-        ))}
+              {hasValue && (
+                <dd
+                  className={classNames({
+                    'community-profile__field-value--alone': !hasName,
+                  })}
+                >
+                  <FieldHTML
+                    html={field.value_emojified}
+                    hasCustomEmoji={hasCustomEmoji(field.value_plain)}
+                    onElement={onElement}
+                  />
+                  {field.verified_at && (
+                    <Icon
+                      id='verified'
+                      icon={CheckIcon}
+                      className='community-profile__verified'
+                      aria-label={intl.formatMessage(messages.verified, {
+                        date: intl.formatDate(
+                          field.verified_at,
+                          dateFormatOptions,
+                        ),
+                      })}
+                    />
+                  )}
+                </dd>
+              )}
+            </div>
+          );
+        })}
       </dl>
     </CustomEmojiProvider>
   );
 };
 
 // 내용에 링크가 들어 있으면 링크 항목으로 본다(서버가 주소를 <a>로 바꿔 보낸다).
-const isLink = (html: string) => /<a\s/i.test(html);
+// 해시태그(#태그)와 멘션(@아이디)도 <a class="... mention ...">로 오므로 링크로 치지 않는다.
+const isLink = (html: string) =>
+  (html.match(/<a\s[^>]*>/gi) ?? []).some(
+    (tag) => !/class="[^"]*\bmention\b/i.test(tag),
+  );
 
 const FieldHTML: React.FC<{
   html: string;
