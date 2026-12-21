@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Api::V1::Timelines::TagController < Api::V1::Timelines::TopicController
+  include CommunityHashtagsDisabled
+
+  disable_hashtags! empty_list: [:show]
+
   before_action -> { authorize_if_got_token! :read, :'read:statuses' }
   before_action :load_tag
 

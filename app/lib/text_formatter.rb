@@ -152,13 +152,9 @@ class TextFormatter
     TextFormatter.shortened_link(entity[:url], rel_me: with_rel_me?)
   end
 
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서 `#단어`를 링크로 만들지 않고 글자 그대로 둔다(#71).
   def link_to_hashtag(entity)
-    hashtag = entity[:hashtag]
-    url     = tag_url(hashtag)
-
-    <<~HTML.squish
-      <a href="#{h(url)}" class="mention hashtag" rel="tag">#<span>#{h(hashtag)}</span></a>
-    HTML
+    h("##{entity[:hashtag]}")
   end
 
   def link_to_mention(entity)

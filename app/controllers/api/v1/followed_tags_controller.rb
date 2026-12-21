@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Api::V1::FollowedTagsController < Api::BaseController
+  include CommunityHashtagsDisabled
+
+  disable_hashtags! empty_list: [:index]
+
   TAGS_LIMIT = 100
 
   before_action -> { doorkeeper_authorize! :follow, :read, :'read:follows' }

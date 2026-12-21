@@ -71,15 +71,15 @@ RSpec.describe SearchService do
         end
       end
 
+      # 커뮤 서버: 해시태그 기능을 쓰지 않아서 해시태그는 찾지 않는다(#71)
       context 'when it matches a tag' do
-        it 'includes the tag in the results' do
+        it 'does not include the tag in the results' do
           query = '#tag'
-          tag = Tag.new
-          allow(Tag).to receive(:search_for).with('tag', 10, 0, { exclude_unreviewed: nil }).and_return([tag])
+          allow(Tag).to receive(:search_for).and_return([Tag.new])
 
           results = subject.call(query, nil, 10)
-          expect(Tag).to have_received(:search_for).with('tag', 10, 0, exclude_unreviewed: nil)
-          expect(results).to eq empty_results.merge(hashtags: [tag])
+          expect(Tag).to_not have_received(:search_for)
+          expect(results[:hashtags]).to eq []
         end
       end
     end

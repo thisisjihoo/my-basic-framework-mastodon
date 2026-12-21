@@ -205,14 +205,17 @@ RSpec.describe UpdateStatusService do
     end
   end
 
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서 고친 글에도 태그를 붙이지 않고, 예전 태그는 떼어 낸다(#71)
   context 'when hashtags in text change' do
     let!(:account) { Fabricate(:account) }
     let!(:status) { PostStatusService.new.call(account, text: 'Hello #foo') }
 
-    it 'changes tags' do
+    before { status.update!(tags: [Fabricate(:tag, name: 'foo')]) }
+
+    it 'removes tags instead of adding new ones' do
       subject.call(status, status.account_id, text: 'Hello #bar')
 
-      expect(status.tags.pluck(:name)).to eq %w(bar)
+      expect(status.reload.tags.pluck(:name)).to eq []
     end
   end
 

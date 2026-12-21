@@ -139,11 +139,8 @@ class SearchQueryTransformer < Parslet::Transform
     end
 
     def to_query
-      if @term.start_with?('#')
-        { match: { tags: { query: @term, operator: 'and' } } }
-      else
-        { multi_match: { type: 'most_fields', query: @term, fields: ['text', 'text.stemmed'], operator: 'and' } }
-      end
+      # 커뮤 서버: 해시태그 기능을 쓰지 않아서(#71) `#단어`도 본문에서 찾는다.
+      { multi_match: { type: 'most_fields', query: @term, fields: ['text', 'text.stemmed'], operator: 'and' } }
     end
   end
 

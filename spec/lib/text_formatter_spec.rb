@@ -303,19 +303,20 @@ RSpec.describe TextFormatter do
       end
     end
 
+    # 커뮤 서버: 해시태그 기능을 쓰지 않아서 링크를 만들지 않는다(#71)
     context 'when given text containing a hashtag' do
       let(:text)  { '#hashtag' }
 
-      it 'creates a hashtag link' do
-        expect(subject).to include '/tags/hashtag" class="mention hashtag" rel="tag">#<span>hashtag</span></a>'
+      it 'keeps the hashtag as plain text' do
+        expect(subject).to eq '<p>#hashtag</p>'
       end
     end
 
     context 'when given text containing a hashtag with Unicode chars' do
-      let(:text)  { '#hashtagタグ' }
+      let(:text)  { '#hashtagタグ <b>' }
 
-      it 'creates a hashtag link' do
-        expect(subject).to include '/tags/hashtag%E3%82%BF%E3%82%B0" class="mention hashtag" rel="tag">#<span>hashtagタグ</span></a>'
+      it 'keeps the hashtag as escaped plain text' do
+        expect(subject).to eq '<p>#hashtagタグ &lt;b&gt;</p>'
       end
     end
 

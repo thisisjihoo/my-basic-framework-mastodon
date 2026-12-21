@@ -91,8 +91,9 @@ class SearchService < BaseService
     account_search?
   end
 
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서 해시태그는 찾지 않는다(#71).
   def hashtag_searchable?
-    hashtag_search?
+    false
   end
 
   def account_search?

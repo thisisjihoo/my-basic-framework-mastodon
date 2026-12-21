@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Api::V1::FeaturedTagsController < Api::BaseController
+  include CommunityHashtagsDisabled
+
+  disable_hashtags! empty_list: [:index]
+
   before_action -> { doorkeeper_authorize! :read, :'read:accounts' }, only: :index
   before_action -> { doorkeeper_authorize! :write, :'write:accounts' }, except: :index
 

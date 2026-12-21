@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Api::V1::FeaturedTags::SuggestionsController < Api::BaseController
+  include CommunityHashtagsDisabled
+
+  disable_hashtags! empty_list: [:index]
+
   before_action -> { doorkeeper_authorize! :read, :'read:accounts' }, only: :index
   before_action :require_user!
   before_action :set_recently_used_tags, only: :index

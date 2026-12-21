@@ -137,10 +137,10 @@ RSpec.describe TranslateStatusService do
     describe 'status content contains tags' do
       let(:status) { Fabricate(:status, text: 'Hello #hola') }
 
+      # 커뮤 서버: 해시태그는 링크 없이 글자로 남는다(#71)
       it 'returns formatted content' do
         source_texts = service.send(:source_texts)
-        expect(source_texts[:content]).to include '<p>Hello <a'
-        expect(source_texts[:content]).to include '/tags/hola'
+        expect(source_texts[:content]).to eq '<p>Hello #hola</p>'
       end
     end
 
