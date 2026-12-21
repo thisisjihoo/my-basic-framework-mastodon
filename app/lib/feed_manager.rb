@@ -49,6 +49,8 @@ class FeedManager
   def filter(timeline_type, status, receiver)
     # 커뮤 서버: 작업이 밀린 사이에 그룹에서 빠진 사람에게는 넣지 않는다.
     return :filter if status.proper&.hidden_group_post?(receiver.is_a?(List) ? receiver.account : receiver)
+    # 커뮤 서버: 원래 글을 볼 수 없는 사람에게는 팔로워 전용 글의 부스트를 넣지 않는다.
+    return :filter if status.hidden_private_reblog?(receiver.is_a?(List) ? receiver.account : receiver)
 
     case timeline_type
     when :home

@@ -56,24 +56,24 @@ const Problem: React.FC<{ problem: ComposeGroupProblem; name?: string }> = ({
   }
 };
 
-// 입력칸 위의 공개 범위 자리. 그룹 글이면 고른 공개 범위가 쓰이지 않으므로 그룹 이름을 보여 준다.
-export const ComposeAudience: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+// 입력칸 위: 그룹 글이면 그룹 이름을 보여 준다. 다른 글은 모두 팔로워 전용이라 아무것도 보이지 않는다(2026-12-18 결정).
+export const ComposeAudience: React.FC = () => {
   const group = useAppSelector(selectComposeGroup);
 
   if (!group || group.problem) {
-    return children;
+    return null;
   }
 
   return (
-    <GroupBadge>
-      <FormattedMessage
-        id='community.groups.only'
-        defaultMessage='{name} only'
-        values={{ name: group.name }}
-      />
-    </GroupBadge>
+    <div className='compose-form__dropdowns'>
+      <GroupBadge>
+        <FormattedMessage
+          id='community.groups.only'
+          defaultMessage='{name} only'
+          values={{ name: group.name }}
+        />
+      </GroupBadge>
+    </div>
   );
 };
 

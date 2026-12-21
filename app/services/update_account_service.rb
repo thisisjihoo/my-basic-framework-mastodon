@@ -36,8 +36,9 @@ class UpdateAccountService < BaseService
     VerifyAccountLinksWorker.perform_async(account.id)
   end
 
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서(#71) 소개글의 `#단어`로 태그를 만들지 않는다.
   def process_hashtags(account)
-    account.tags_as_strings = Extractor.extract_hashtags(account.note)
+    account.tags_as_strings = []
   end
 
   def process_attribution_domains(account)

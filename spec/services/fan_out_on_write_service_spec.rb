@@ -56,10 +56,11 @@ RSpec.describe FanOutOnWriteService do
 
       expected_payload = { event: 'update', payload: include(id: status.id.to_s, created_at: status.created_at.iso8601(3), content: /<p>Hello/) }
 
+      # 커뮤 서버: 해시태그 기능을 쓰지 않아서 글에 태그가 붙지 않고, 해시태그 채널로도 보내지 않는다(#71)
       expect(redis)
-        .to have_received(:publish).with('timeline:hashtag:hoge', match_json_values(expected_payload))
+        .to_not have_received(:publish).with('timeline:hashtag:hoge', anything)
       expect(redis)
-        .to have_received(:publish).with('timeline:hashtag:hoge:local', match_json_values(expected_payload))
+        .to_not have_received(:publish).with('timeline:hashtag:hoge:local', anything)
       expect(redis)
         .to have_received(:publish).with('timeline:public', match_json_values(expected_payload))
       expect(redis)

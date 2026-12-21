@@ -20,11 +20,8 @@ class ReblogService < BaseService
 
     return reblog unless reblog.nil?
 
-    visibility = if reblogged_status.hidden?
-                   reblogged_status.visibility
-                 else
-                   options[:visibility] || account.user&.setting_default_privacy
-                 end
+    # 커뮤 서버: 부스트도 팔로워 전용으로 고정한다(2026-12-18 결정). 고른 공개 범위는 쓰지 않는다.
+    visibility = reblogged_status.hidden? ? reblogged_status.visibility : :private
 
     reblog = account.statuses.create!(reblog: reblogged_status, text: '', visibility: visibility, rate_limit: options[:with_rate_limit])
 

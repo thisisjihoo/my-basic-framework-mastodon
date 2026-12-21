@@ -104,8 +104,9 @@ RSpec.describe 'Interaction policies' do
       end
     end
 
-    context 'when trying to change the interaction policy of a private post' do
-      let(:status) { Fabricate(:status, account: user.account, visibility: :private) }
+    # 커뮤 서버: 팔로워 전용 글은 인용 허용을 바꿀 수 있다(2026-12-18 결정). 같은 규칙이 남은 DM으로 확인한다.
+    context 'when trying to change the interaction policy of a direct post' do
+      let(:status) { Fabricate(:status, account: user.account, visibility: :direct) }
       let(:params) { { quote_approval_policy: 'public' } }
 
       it 'keeps the interaction policy, returns the status, and does not schedule distribution jobs' do
@@ -119,7 +120,7 @@ RSpec.describe 'Interaction policies' do
           'quote_approval' => match(
             'automatic' => [],
             'manual' => [],
-            'current_user' => 'automatic'
+            'current_user' => 'denied'
           )
         )
 

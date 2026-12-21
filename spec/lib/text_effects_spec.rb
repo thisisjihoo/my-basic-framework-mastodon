@@ -66,12 +66,20 @@ RSpec.describe TextEffects do
       expect(html).to_not include('<em>')
     end
 
+    # 해시태그는 링크가 아니라 글자 그대로 남는다(#71)
     it '효과 안에 링크·해시태그가 있어도 된다' do
       html = render_effects('**보기 #태그 https://example.com**')
 
-      expect(html).to start_with('<p><strong>보기 <a href=')
-      expect(html).to include('class="mention hashtag"')
+      expect(html).to start_with('<p><strong>보기 #태그 <a href=')
+      expect(html).to_not include('hashtag')
       expect(html).to end_with('</a></strong></p>')
+    end
+
+    it '해시태그 안의 기호도 효과로 바꾸지 않는다' do
+      html = render_effects('#a__b__c 보기')
+
+      expect(html).to include('#a__b__c')
+      expect(html).to_not include('<u>')
     end
 
     it '멘션도 효과 안에 넣을 수 있다' do

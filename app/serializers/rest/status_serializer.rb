@@ -41,6 +41,12 @@ class REST::StatusSerializer < ActiveModel::Serializer
   has_one :preloadable_poll, key: :poll, serializer: REST::PollSerializer
   has_one :quote_approval
 
+  # 커뮤 서버: 해시태그 기능을 쓰지 않아서(#71) 예전 글에 남은 태그도 보내지 않는다.
+  # 보내면 웹은 글 아래에 태그 줄을 그리고, 그 링크는 없어진 해시태그 화면으로 간다.
+  def tags
+    []
+  end
+
   def quote
     object.quote if object.quote&.acceptable?
   end

@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 class ProcessHashtagsService < BaseService
-  def call(status, raw_tags = [])
+  def call(status, _raw_tags = [])
     @status        = status
     @account       = status.account
-    @raw_tags      = status.local? ? Extractor.extract_hashtags(status.text) : raw_tags
+    # 커뮤 서버: 해시태그 기능을 쓰지 않아서 글에 태그를 붙이지 않는다(#71). 글을 고치면 예전 태그도 떨어진다.
+    @raw_tags      = []
     @previous_tags = status.tags.to_a
     @current_tags  = []
 
