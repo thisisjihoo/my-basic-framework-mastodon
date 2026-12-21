@@ -1140,32 +1140,50 @@ $community-profile-head-height: 57px;
     }
   }
 
+  // 프로필 항목: 글자는 조금 작게, 항목 사이는 넉넉하게(2026-12-18 사용자 요청)
   &__fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   &__field {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    align-items: flex-start;
+    gap: 10px;
     min-width: 0;
-    padding: 3px 0;
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.6;
+
+    .community-profile__field-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      color: var(--color-text-secondary);
+    }
 
     dt {
       flex: none;
       max-width: 45%;
       color: var(--color-text-secondary);
-      font-weight: 700;
+      font-weight: 400;
       overflow-wrap: anywhere;
     }
 
+    // 라벨과 내용 사이 연한 회색 세로선
     dd {
       min-width: 0;
+      padding-inline-start: 8px;
+      border-inline-start: 1px solid var(--color-border-primary);
       overflow-wrap: anywhere;
+
+      // 라벨 없이 내용만 적은 항목은 세로선을 그리지 않는다.
+      &.community-profile__field-value--alone {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+      }
     }
 
     a {
@@ -1189,14 +1207,14 @@ $community-profile-head-height: 57px;
   &__joined {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 6px;
+    gap: 10px;
+    margin-top: 12px;
     color: var(--color-text-secondary);
-    font-size: 14px;
+    font-size: 13px;
 
     .icon {
-      width: 17px;
-      height: 17px;
+      width: 16px;
+      height: 16px;
     }
   }
 
