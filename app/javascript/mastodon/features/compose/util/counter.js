@@ -9,10 +9,16 @@ export function countableText(inputText) {
 }
 
 // 커뮤 서버: 답글 맨 앞의 받는 사람 @아이디(답글 상자가 미리 넣어 주는 것)는 글자 수에 넣지 않는다.
-// 같은 아이디는 한 번만 뺀다. 서버는 원글 쓴 사람과 원글에서 멘션된 사람만 빼서 더 엄격하다.
-const leadingReplyMentionRegex = /^@([a-z0-9_]+)(?:\s+|$)/i;
+// 서버(StatusLengthValidator)와 같은 기준: 받는 사람(원글 쓴 사람과 원글에 보이는 멘션)만, 한 사람당 한 번만 뺀다.
+const leadingReplyMentionRegex = /^@([a-z0-9_]+)(?:[ \t\r\n\f\v]+|$)/i;
 
-export function withoutReplyMentions(inputText) {
+/**
+ * @param {string} inputText
+ * @param {string[]} recipients 받는 사람 아이디(소문자)
+ * @returns {string}
+ */
+export function withoutReplyMentions(inputText, recipients) {
+  const allowed = new Set(recipients);
   const seen = new Set();
   let rest = inputText;
 
@@ -21,7 +27,7 @@ export function withoutReplyMentions(inputText) {
     if (!match) break;
 
     const username = match[1].toLowerCase();
-    if (seen.has(username)) break;
+    if (!allowed.has(username) || seen.has(username)) break;
 
     seen.add(username);
     rest = rest.slice(match[0].length);

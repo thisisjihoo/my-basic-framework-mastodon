@@ -70,6 +70,18 @@ RSpec.describe StatusLengthValidator do
       expect(subject).to_not allow_value("b @author #{'a' * (described_class::MAX_CHARS - 9)}").for(:text).with_message(too_long_message)
     end
 
+    it 'counts mentions removed from the parent (silent mentions)' do
+      Fabricate(:mention, status: parent, account: stranger, silent: true)
+      expect(subject).to_not allow_value("@stranger #{body_limit}").for(:text).with_message(too_long_message)
+    end
+
+    it 'only frees the author on a group post, so members cannot be found out' do
+      group = Fabricate(:community_group)
+      parent.update!(community_group: group, visibility: :limited)
+      expect(subject).to_not allow_value("@mentioned #{body_limit}").for(:text).with_message(too_long_message)
+      expect(subject).to allow_value("@author #{body_limit}").for(:text)
+    end
+
     it 'counts the reply mentions when the status is not a reply' do
       subject.thread = nil
       expect(subject).to_not allow_value("@author #{body_limit}").for(:text).with_message(too_long_message)

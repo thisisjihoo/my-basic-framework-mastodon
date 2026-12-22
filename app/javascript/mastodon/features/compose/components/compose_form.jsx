@@ -77,6 +77,7 @@ class ComposeForm extends ImmutablePureComponent {
     anyMedia: PropTypes.bool,
     missingAltText: PropTypes.bool,
     isInReply: PropTypes.bool,
+    replyRecipients: PropTypes.string,
     isScheduling: PropTypes.bool,
     singleColumn: PropTypes.bool,
     lang: PropTypes.string,
@@ -148,8 +149,8 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   getFulltextForCharacterCounting = () => {
-    const { isInReply, privacy, text } = this.props;
-    const body = isInReply && privacy !== 'direct' ? withoutReplyMentions(text) : text;
+    const { replyRecipients, privacy, text } = this.props;
+    const body = replyRecipients && privacy !== 'direct' ? withoutReplyMentions(text, replyRecipients.split(',')) : text;
 
     return [this.props.spoiler? this.props.spoilerText: '', countableText(body)].join('');
   };

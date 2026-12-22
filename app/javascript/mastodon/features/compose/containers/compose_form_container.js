@@ -35,6 +35,23 @@ const processPasteOrDrop = (transfer, e, dispatch) => {
   }
 };
 
+// 커뮤 서버: 답글 받는 사람 아이디(소문자, 쉼표로 이음). 글자 수에서 뺄 아이디다.
+// 원글을 아직 불러오지 않았으면 빈 문자열이라 빼지 않는다(서버가 최종 판단).
+const replyRecipients = state => {
+  const parent = state.getIn(['statuses', state.getIn(['compose', 'in_reply_to'])]);
+  if (!parent) return '';
+
+  const accountId = parent.get('account');
+  const names = [];
+
+  if (accountId !== me) names.push(state.getIn(['accounts', accountId, 'acct']));
+  (parent.get('mentions') ?? []).forEach(mention => {
+    if (mention.get('id') !== me) names.push(mention.get('acct'));
+  });
+
+  return names.filter(name => name && !name.includes('@')).map(name => name.toLowerCase()).join(',');
+};
+
 const mapStateToProps = state => ({
   text: state.getIn(['compose', 'text']),
   suggestions: state.getIn(['compose', 'suggestions']),
@@ -57,6 +74,7 @@ const mapStateToProps = state => ({
     && !state.getIn(['settings', 'dismissed_banners', PRIVATE_QUOTE_MODAL_ID]),
   isScheduling: state.getIn(['compose', 'schedule']) !== null,
   isInReply: state.getIn(['compose', 'in_reply_to']) !== null,
+  replyRecipients: replyRecipients(state),
   lang: state.getIn(['compose', 'language']),
   maxChars: state.getIn(['server', 'server', 'item', 'configuration', 'statuses', 'max_characters'], 1000),
 });
