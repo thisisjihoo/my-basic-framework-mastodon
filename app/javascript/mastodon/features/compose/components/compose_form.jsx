@@ -20,7 +20,7 @@ import EmojiPickerDropdown from '../containers/emoji_picker_dropdown_container';
 import PollButtonContainer from '../containers/poll_button_container';
 import SpoilerButtonContainer from '../containers/spoiler_button_container';
 import UploadButtonContainer from '../containers/upload_button_container';
-import { countableText } from '../util/counter';
+import { countableText, withoutReplyMentions } from '../util/counter';
 
 import { ComposeHeader } from 'mastodon/features/community/compose/compose_header';
 import { ComposeAudience, ComposeGroupNotice } from 'mastodon/features/community/groups/compose_group';
@@ -77,6 +77,7 @@ class ComposeForm extends ImmutablePureComponent {
     anyMedia: PropTypes.bool,
     missingAltText: PropTypes.bool,
     isInReply: PropTypes.bool,
+    replyRecipients: PropTypes.string,
     isScheduling: PropTypes.bool,
     singleColumn: PropTypes.bool,
     lang: PropTypes.string,
@@ -148,7 +149,10 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   getFulltextForCharacterCounting = () => {
-    return [this.props.spoiler? this.props.spoilerText: '', countableText(this.props.text)].join('');
+    const { replyRecipients, privacy, text } = this.props;
+    const body = replyRecipients && privacy !== 'direct' ? withoutReplyMentions(text, replyRecipients.split(',')) : text;
+
+    return [this.props.spoiler? this.props.spoilerText: '', countableText(body)].join('');
   };
 
   canSubmit = () => {
