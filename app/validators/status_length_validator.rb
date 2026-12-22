@@ -14,7 +14,7 @@ class StatusLengthValidator < ActiveModel::Validator
   private
 
   def too_long?(status)
-    countable_length(combined_text(status)) > MAX_CHARS
+    countable_length(combined_text(status)) - reply_mentions_length(status) > MAX_CHARS
   end
 
   def countable_length(str)
@@ -55,5 +55,38 @@ class StatusLengthValidator < ActiveModel::Validator
 
     result << str[last_index..]
     result
+  end
+
+  # 커뮤 서버: 답글 맨 앞의 받는 사람 @아이디(답글 상자가 미리 넣어 주는 것)는 글자 수에 넣지 않는다.
+  # 원글 쓴 사람과 원글에서 멘션된 이 서버 사람만, 한 사람당 한 번만 뺀다(아무 아이디나 늘어놓아 1000자를 넘기지 못하게).
+  # 채팅 메시지(DM)는 따로 처리하므로 여기서는 빼지 않는다.
+  REPLY_MENTION_RE = /\G@([a-z0-9_]+)(?:\s+|\z)/i
+  private_constant :REPLY_MENTION_RE
+
+  def reply_mentions_length(status)
+    return 0 if !status.reply? || status.direct_visibility? || status.thread.nil?
+
+    recipients = reply_recipient_usernames(status)
+    return 0 if recipients.empty?
+
+    text = status.text.to_s
+    position = 0
+    seen = Set.new
+
+    while (match = REPLY_MENTION_RE.match(text, position))
+      username = match[1].downcase
+      break unless recipients.include?(username) && seen.add?(username)
+
+      position = match.end(0)
+    end
+
+    countable_length(text[0...position])
+  end
+
+  def reply_recipient_usernames(status)
+    parent = status.thread
+    account_ids = [parent.account_id, *parent.mentions.pluck(:account_id)]
+
+    Account.local.where(id: account_ids).where.not(id: status.account_id).pluck(:username).to_set(&:downcase)
   end
 end
