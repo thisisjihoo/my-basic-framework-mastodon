@@ -143,11 +143,12 @@ RSpec.describe PostStatusService do
     )
   end
 
+  # 커뮤 서버: 모든 글은 팔로워 전용이다(2026-12-18 결정). 공식은 unlisted로 낮춘다.
   it 'creates a status with limited visibility for silenced users' do
     status = subject.call(Fabricate(:account, silenced: true), text: 'test', visibility: :public)
 
     expect(status).to be_persisted
-    expect(status.visibility).to eq 'unlisted'
+    expect(status.visibility).to eq 'private'
   end
 
   it 'creates a status for the given application' do

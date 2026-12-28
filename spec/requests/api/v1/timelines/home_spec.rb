@@ -18,7 +18,8 @@ RSpec.describe 'Home', :inline_jobs do
     it_behaves_like 'forbidden for wrong scope', 'write write:statuses'
 
     context 'when the timeline is available' do
-      let(:home_statuses) { bob.statuses + ana.statuses }
+      # 커뮤 서버: 팔로우하지 않은 tim의 팔로워 전용 글을 bob이 부스트한 것은 원래 글을 볼 수 없어 홈에 안 나온다.
+      let(:home_statuses) { bob.statuses.reject(&:reblog?) + ana.statuses }
       let!(:bob)          { Fabricate(:account) }
       let!(:tim)          { Fabricate(:account) }
       let!(:ana)          { Fabricate(:account) }
@@ -29,6 +30,8 @@ RSpec.describe 'Home', :inline_jobs do
         quoted = PostStatusService.new.call(bob, visibility: 'public', text: 'New toot from bob.')
         PostStatusService.new.call(tim, visibility: 'public', text: 'New toot from tim.')
         reblogged = PostStatusService.new.call(tim, visibility: 'public', text: 'New toot from tim, which will end up boosted.')
+        # 커뮤 서버: 모든 글이 팔로워 전용이라 tim의 글을 부스트하려면 bob이 tim을 팔로우해야 한다.
+        bob.follow!(tim)
         ReblogService.new.call(bob, reblogged)
         # TODO: use PostStatusService argument when available rather than manually creating quote
         quoting = PostStatusService.new.call(bob, visibility: 'public', text: 'Self-quote from bob.')

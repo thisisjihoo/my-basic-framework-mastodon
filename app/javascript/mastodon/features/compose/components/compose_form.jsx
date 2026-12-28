@@ -34,7 +34,6 @@ import { CharacterCounter } from './character_counter';
 import { PollForm } from "./poll_form";
 import { UploadForm } from './upload_form';
 import { ComposeQuotedStatus } from './quoted_post';
-import { VisibilityButton } from './visibility_button';
 
 const allowedAroundShortCode = '><\u0085\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\u2028\u2029\u0009\u000a\u000b\u000c\u000d';
 
@@ -297,17 +296,13 @@ class ComposeForm extends ImmutablePureComponent {
         })}
         onSubmit={this.handleSubmit}
       >
-        {/* 이 서버: 언어 선택과 경고 문구는 쓰지 않는다. 공개 범위는 입력칸 위에서 고른다("언급된 사람만"은 채팅이 대신해서 뺌). */}
+        {/* 이 서버: 언어 선택과 경고 문구는 쓰지 않는다. 모든 글은 팔로워 전용이라 공개 범위를 고르지 않는다(2026-12-18 결정). 그룹 글이면 그룹 이름만 보여 준다. */}
         {!this.props.isEditing && <ReplyIndicator />}
         <EditIndicator />
         {!withoutNavigation && !this.props.isInReply && !this.props.isEditing && <ComposeHeader />}
 
         <div className='compose-form__highlightable' ref={this.setRef}>
-          <div className='compose-form__dropdowns'>
-            <ComposeAudience>
-              <VisibilityButton disabled={this.props.isEditing} />
-            </ComposeAudience>
-          </div>
+          <ComposeAudience />
 
           {this.props.spoiler && (
             <div className='spoiler-input'>

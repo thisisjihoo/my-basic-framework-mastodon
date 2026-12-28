@@ -57,7 +57,6 @@ module TestEndpoints
   REQUIRE_LOGIN = %w(
     /settings/preferences/appearance
     /settings/profile
-    /settings/featured_tags
     /settings/export
     /relationships
     /filters

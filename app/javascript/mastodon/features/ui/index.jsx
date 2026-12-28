@@ -52,7 +52,6 @@ import {
   Reblogs,
   Favourites,
   DirectTimeline,
-  HashtagTimeline,
   Notifications,
   NotificationRequests,
   NotificationRequest,
@@ -63,7 +62,6 @@ import {
   ScheduledStatuses,
   CommunityChat,
   CommunityGroups,
-  FollowedTags,
   LinkTimeline,
   ListTimeline,
   Lists,
@@ -86,7 +84,6 @@ import {
   TermsOfService,
   AccountFeatured,
   AccountEdit,
-  AccountEditFeaturedTags,
   Quotes,
 } from './util/async-components';
 import { ColumnsContextProvider } from './util/columns_context';
@@ -214,7 +211,6 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/public/local' exact component={Firehose} componentParams={{ feedType: 'community' }} content={children} />
             <WrappedRoute path='/public/remote' exact component={Firehose} componentParams={{ feedType: 'public:remote' }} content={children} />
             <WrappedRoute path={['/conversations', '/timelines/direct']} component={DirectTimeline} content={children} />
-            <WrappedRoute path='/tags/:id' component={HashtagTimeline} content={children} />
             <WrappedRoute path='/links/:url' component={LinkTimeline} content={children} />
             <WrappedRoute path='/lists/new' component={ListEdit} content={children} />
             <WrappedRoute path='/lists/:id/edit' component={ListEdit} content={children} />
@@ -240,7 +236,6 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path={['/publish', '/statuses/new']} component={Compose} content={children} />
 
             <WrappedRoute path='/profile/edit' component={AccountEdit} content={children} />
-            <WrappedRoute path='/profile/featured_tags' component={AccountEditFeaturedTags} content={children} />
 
             <WrappedRoute path={['/@:acct', '/accounts/:id']} exact component={AccountTimeline} content={children} />
             <WrappedRoute path={['/@:acct/featured', '/accounts/:id/featured']} component={AccountFeatured} content={children} />
@@ -258,7 +253,6 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/@:acct/:statusId/quotes' component={Quotes} content={children} />
 
             {/* Legacy routes, cannot be easily factored with other routes because they share a param name */}
-            <WrappedRoute path='/timelines/tag/:id' component={HashtagTimeline} content={children} />
             <WrappedRoute path='/timelines/list/:id' component={ListTimeline} content={children} />
             <WrappedRoute path='/statuses/:statusId' exact component={Status} content={children} />
             <WrappedRoute path='/statuses/:statusId/reblogs' component={Reblogs} content={children} />
@@ -267,7 +261,6 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/follow_requests' component={FollowRequests} content={children} />
             <WrappedRoute path='/blocks' component={Blocks} content={children} />
             <WrappedRoute path='/domain_blocks' component={DomainBlocks} content={children} />
-            <WrappedRoute path='/followed_tags' component={FollowedTags} content={children} />
             <WrappedRoute path='/mutes' component={Mutes} content={children} />
             <WrappedRoute path='/lists' component={Lists} content={children} />
 

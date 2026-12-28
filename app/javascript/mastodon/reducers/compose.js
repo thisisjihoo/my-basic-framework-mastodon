@@ -61,11 +61,10 @@ import { me } from '../initial_state';
 import { unescapeHTML } from '../utils/html';
 import { uuid } from '../uuid';
 
-// 이 서버: "언급된 사람만"(DM)은 채팅이 대신하므로 새 글의 기본값이 될 수 없다.
-// (공유 링크의 ?visibility=direct 가 기본값으로 들어오는 경우를 막는다.)
-export function communityDefaultPrivacy(state) {
-  const value = state.get('default_privacy');
-  return value === 'direct' ? 'private' : value;
+// 이 서버: 모든 글은 팔로워 전용이다(2026-12-18 결정). 환경설정의 기본 공개 범위나 공유 링크의 ?visibility는 쓰지 않는다.
+// 서버도 같은 규칙으로 바꿔 올린다(PostStatusService).
+export function communityDefaultPrivacy() {
+  return 'private';
 }
 
 const initialState = ImmutableMap({
@@ -137,7 +136,7 @@ function clearAll(state) {
     map.set('in_reply_to', null);
     map.set('community_group', null);
     map.set('schedule', null);
-    map.set('privacy', communityDefaultPrivacy(state));
+    map.set('privacy', communityDefaultPrivacy());
     map.set('sensitive', state.get('default_sensitive'));
     map.set('language', state.get('default_language'));
     map.update('media_attachments', list => list.clear());
@@ -445,7 +444,7 @@ export const composeReducer = (state = initialState, action) => {
       map.set('community_group', action.status.get('community_group') ?? null);
       map.set('schedule', null);
       map.set('text', statusToTextMentions(state, action.status));
-      map.set('privacy', privacyPreference(action.status.get('visibility'), communityDefaultPrivacy(state)));
+      map.set('privacy', privacyPreference(action.status.get('visibility'), communityDefaultPrivacy()));
       map.set('focusDate', new Date());
       map.set('caretPosition', null);
       map.set('preselectDate', new Date());

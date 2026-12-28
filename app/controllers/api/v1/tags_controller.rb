@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 class Api::V1::TagsController < Api::BaseController
+  include CommunityHashtagsDisabled
+
   before_action -> { doorkeeper_authorize! :follow, :write, :'write:follows' }, only: [:follow, :unfollow]
   before_action -> { doorkeeper_authorize! :write, :'write:accounts' }, only: [:feature, :unfeature]
   before_action :require_user!, except: :show
+  disable_hashtags!
   before_action :set_or_create_tag
 
   override_rate_limit_headers :follow, family: :follows

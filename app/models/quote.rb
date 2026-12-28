@@ -101,8 +101,9 @@ class Quote < ApplicationRecord
     self.quoted_account = quoted_status&.account
   end
 
+  # 커뮤 서버: 모든 글이 팔로워 전용이라 팔로워 전용 글도 인용할 수 있다(2026-12-18 결정). 채팅(DM)과 그룹 글은 안 된다.
   def validate_visibility
-    return if account_id == quoted_account_id || quoted_status.nil? || quoted_status.distributable?
+    return if account_id == quoted_account_id || quoted_status.nil? || quoted_status.distributable? || quoted_status.private_visibility?
 
     errors.add(:quoted_status_id, :visibility_mismatch)
   end

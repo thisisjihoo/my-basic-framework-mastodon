@@ -7,7 +7,7 @@ import { STORE_HYDRATE } from '../actions/store';
 
 import { composeReducer } from './compose';
 
-// 이 서버: 새 글은 설정의 기본 공개 범위로 시작하되, "언급된 사람만"(DM)은 기본값이 될 수 없다.
+// 이 서버: 모든 글은 팔로워 전용이다(2026-12-18 결정). 설정의 기본 공개 범위는 쓰지 않는다.
 const hydrated = (defaultPrivacy: string) =>
   composeReducer(undefined, {
     type: STORE_HYDRATE,
@@ -31,9 +31,9 @@ const replyTo = (defaultPrivacy: string, visibility: string) =>
 
 describe('compose privacy (community)', () => {
   it.each(['public', 'unlisted', 'private'])(
-    '새 글은 설정의 기본 공개 범위(%s)로 시작한다',
+    '설정의 기본 공개 범위(%s)와 상관없이 새 글은 팔로워 전용으로 시작한다',
     (value) => {
-      expect(hydrated(value).get('privacy')).toBe(value);
+      expect(hydrated(value).get('privacy')).toBe('private');
     },
   );
 
@@ -46,8 +46,8 @@ describe('compose privacy (community)', () => {
     expect(replyTo('public', 'direct').get('privacy')).toBe('direct');
   });
 
-  it('원글이 더 넓으면 답글은 기본 공개 범위를 따른다', () => {
-    expect(replyTo('unlisted', 'public').get('privacy')).toBe('unlisted');
+  it('공개 글에 단 답글도 팔로워 전용으로 시작한다', () => {
+    expect(replyTo('unlisted', 'public').get('privacy')).toBe('private');
   });
 
   it('기본값이 DM이어도 공개 글에 단 답글은 팔로워 전용으로 시작한다', () => {

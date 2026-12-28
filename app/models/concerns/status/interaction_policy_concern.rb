@@ -6,7 +6,9 @@ module Status::InteractionPolicyConcern
   included do
     composed_of :quote_interaction_policy, class_name: 'InteractionPolicy', mapping: { quote_approval_policy: :bitmap }
 
-    before_validation :downgrade_quote_policy, if: -> { local? && !distributable? }
+    # 커뮤 서버: 모든 글이 팔로워 전용이라 팔로워 전용 글도 인용 허용 설정을 따른다(2026-12-18 결정).
+    # 채팅(DM)과 그룹 글만 공식처럼 인용할 수 없다. 인용 속 원래 글은 볼 수 있는 사람에게만 보인다(StatusFilter).
+    before_validation :downgrade_quote_policy, if: -> { local? && (direct_visibility? || limited_visibility?) }
   end
 
   def quote_policy_as_keys(kind)

@@ -8,7 +8,6 @@ import CollectionsIcon from '@/material-icons/400-24px/category.svg?react';
 import FindInPageIcon from '@/material-icons/400-24px/find_in_page.svg?react';
 import PeopleIcon from '@/material-icons/400-24px/group.svg?react';
 import SearchIcon from '@/material-icons/400-24px/search.svg?react';
-import TagIcon from '@/material-icons/400-24px/tag.svg?react';
 import { submitSearch, expandSearch } from 'mastodon/actions/search';
 import type { ApiSearchType } from 'mastodon/api_types/search';
 import { Account } from 'mastodon/components/account';
@@ -62,7 +61,8 @@ const renderStatuses = (statusIds: string[]) =>
 type SearchType = 'all' | ApiSearchType;
 
 const typeFromParam = (param?: string): SearchType => {
-  if (param && ['all', 'accounts', 'statuses', 'hashtags'].includes(param)) {
+  // 커뮤 서버: 해시태그 기능을 쓰지 않아서 해시태그 탭을 뺐다(#71).
+  if (param && ['all', 'accounts', 'statuses'].includes(param)) {
     return param as SearchType;
   } else {
     return 'all';
@@ -105,10 +105,6 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
 
   const handleSelectAccounts = useCallback(() => {
     setType('accounts');
-  }, [setType]);
-
-  const handleSelectHashtags = useCallback(() => {
-    setType('hashtags');
   }, [setType]);
 
   const handleSelectStatuses = useCallback(() => {
@@ -183,26 +179,6 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
                         positionInList={index + 1}
                       />
                     ))}
-                </SearchSection>
-              )}
-
-              {results.hashtags.length > 0 && (
-                <SearchSection
-                  key='hashtags'
-                  title={
-                    <>
-                      <Icon id='hashtag' icon={TagIcon} />
-                      <FormattedMessage
-                        id='search_results.hashtags'
-                        defaultMessage='Hashtags'
-                      />
-                    </>
-                  }
-                  onClickMore={handleSelectHashtags}
-                >
-                  {results.hashtags.slice(0, INITIAL_DISPLAY).map((hashtag) => (
-                    <Hashtag key={hashtag.name} hashtag={hashtag} />
-                  ))}
                 </SearchSection>
               )}
 
@@ -284,16 +260,6 @@ export const SearchResults: React.FC<{ multiColumn: boolean }> = ({
                 <FormattedMessage
                   id='search_results.accounts'
                   defaultMessage='Profiles'
-                />
-              </button>
-              <button
-                onClick={handleSelectHashtags}
-                className={mappedType === 'hashtags' ? 'active' : undefined}
-                type='button'
-              >
-                <FormattedMessage
-                  id='search_results.hashtags'
-                  defaultMessage='Hashtags'
                 />
               </button>
               <button

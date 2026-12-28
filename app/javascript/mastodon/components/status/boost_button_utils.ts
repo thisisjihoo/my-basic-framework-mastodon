@@ -102,13 +102,15 @@ export function quoteItemState({
   isQuoteManuallyAccepted,
   isQuoteFollowersOnly,
   isPublic,
+  isPrivateReblog,
 }: StatusConditions): MenuItemState {
   const iconText: MenuItemState = {
     title: messages.quote,
     iconComponent: FormatQuote,
   };
 
-  if (!isPublic && !isMine) {
+  // 이 서버: 팔로워 전용 글도 인용할 수 있다(2026-12-18 결정). 채팅(DM)과 그룹 글만 막는다.
+  if (!isPublic && !isMine && !isPrivateReblog) {
     iconText.disabled = true;
     iconText.iconComponent = FormatQuoteOff;
     iconText.meta = messages.quote_private;
