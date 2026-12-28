@@ -1031,6 +1031,159 @@ body {
   }
 }
 
+// 좁은 화면 게시물 상세의 "답글 게시하기" 상자(누르면 답글 패널이 열림).
+.community-reply-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-primary);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: text;
+
+  &__placeholder {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 18px;
+    color: var(--color-text-secondary);
+  }
+
+  // 모양만 버튼(상자 전체가 버튼 하나). 비어 있는 글쓰기처럼 흐리게 둔다.
+  &__button {
+    flex: none;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: $community-accent;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $community-accent;
+    outline-offset: -2px;
+  }
+}
+
+// ─────────────────────────────────────────────
+// 좁은 화면(1100px 미만) 게시물 상세: 참고 그림(사용자 제공) 모양. 넓은 화면은 위 규칙 그대로.
+@media screen and (width <= 1099px) {
+  // 위쪽 줄 "← 게시물": 제목을 굵고 크게.
+  // 위쪽 줄은 본문 열 밖(.tabs-bar__wrapper)에 그려지므로 가운데 열 전체에서 찾는다.
+  .community-shell__main:has(.community-thread)
+    .column-header__title--with-back-button {
+    .column-header__text {
+      font-size: 20px;
+      font-weight: 700;
+    }
+  }
+
+  .community-thread {
+    // 큰 글: 점 3개 메뉴를 글 오른쪽 위로 옮긴다(공개 범위 표시는 이름 옆으로 감).
+    .detailed-status__wrapper {
+      position: relative;
+    }
+
+    .detailed-status__action-bar-dropdown {
+      position: absolute;
+      top: 17px;
+      inset-inline-end: 8px;
+    }
+
+    // 이름 줄: [사진] 이름 🔒 / 아래 줄 @아이디
+    .detailed-status .detailed-status__display-name {
+      display: grid;
+      grid-template-columns:
+        auto minmax(0, max-content) minmax(0, max-content)
+        1fr;
+      grid-template-rows: auto auto;
+      align-items: center;
+      gap: 0;
+      padding-inline-end: 40px; // 오른쪽 위 점 3개 자리
+
+      .detailed-status__display-avatar {
+        grid-row: 1 / 3;
+        grid-column: 1;
+        margin-inline-end: 12px;
+      }
+
+      .display-name {
+        display: contents;
+      }
+
+      bdi {
+        grid-row: 1;
+        grid-column: 2;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .display-name__account {
+        grid-row: 2;
+        grid-column: 2 / 5;
+        min-width: 0;
+      }
+    }
+
+    .detailed-status .community-detail__visibility {
+      grid-row: 1;
+      grid-column: 3;
+      min-width: 0;
+      margin-inline-start: 5px;
+    }
+
+    .detailed-status .status__content {
+      font-size: 19px;
+    }
+
+    // 시각 줄 아래 선, 그 아래 아이콘 네 개를 가로로 고르게(숫자는 아이콘 옆).
+    .detailed-status__meta__line:last-child {
+      border-bottom: 1px solid var(--color-border-primary);
+    }
+
+    .detailed-status__action-bar {
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--color-border-primary);
+
+      .detailed-status__button {
+        flex: 0 0 auto;
+      }
+
+      .icon-button__counter {
+        font-size: 15px;
+      }
+    }
+
+    // 아래 답글 카드: 점 3개 메뉴는 카드 오른쪽 위, 북마크는 아이콘 줄 오른쪽 끝.
+    .status:not(.status--is-quote) {
+      > .community-post__header {
+        padding-inline-end: 32px;
+      }
+
+      > .status__action-bar {
+        .status__action-bar__button-wrapper:nth-last-child(2) {
+          flex: 0 0 auto;
+        }
+
+        .community-post__menu {
+          position: absolute;
+          top: 8px;
+          inset-inline-end: 8px;
+        }
+      }
+    }
+  }
+}
+
 // ─────────────────────────────────────────────
 // 프로필(시안 Profile)
 $community-profile-head-height: 57px;

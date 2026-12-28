@@ -48,6 +48,7 @@ class ActionBar extends PureComponent {
     status: ImmutablePropTypes.map.isRequired,
     relationship: ImmutablePropTypes.record,
     statusQuoteState: PropTypes.object,
+    withCounters: PropTypes.bool,
     quotedAccountId: ImmutablePropTypes.string,
     onReply: PropTypes.func.isRequired,
     onReblog: PropTypes.func.isRequired,
@@ -157,7 +158,8 @@ class ActionBar extends PureComponent {
   };
 
   render () {
-    const { status, relationship, statusQuoteState, quotedAccountId, intl } = this.props;
+    // 이 서버: 좁은 화면은 숫자 줄 대신 아이콘 옆에 숫자를 붙인다(withCounters, 0이면 숨김).
+    const { status, relationship, statusQuoteState, quotedAccountId, intl, withCounters } = this.props;
     const { signedIn, permissions } = this.props.identity;
 
     const account            = status.get('account');
@@ -219,11 +221,11 @@ class ActionBar extends PureComponent {
 
     return (
       <div className='detailed-status__action-bar'>
-        <div className='detailed-status__button'><IconButton title={intl.formatMessage(messages.reply)} icon={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? 'reply' : replyIcon} iconComponent={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? ReplyIcon : replyIconComponent}  onClick={this.handleReplyClick} /></div>
+        <div className='detailed-status__button'><IconButton title={intl.formatMessage(messages.reply)} icon={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? 'reply' : replyIcon} iconComponent={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? ReplyIcon : replyIconComponent}  onClick={this.handleReplyClick} counter={withCounters && status.get('replies_count') ? status.get('replies_count') : undefined} /></div>
         <div className='detailed-status__button'>
-          <BoostButton statusId={status.get('id')} />
+          <BoostButton statusId={status.get('id')} counters={withCounters} />
         </div>
-        <div className='detailed-status__button'><IconButton className='star-icon' animate active={status.get('favourited')} title={favouriteTitle} icon='star' iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon} onClick={this.handleFavouriteClick} /></div>
+        <div className='detailed-status__button'><IconButton className='star-icon' animate active={status.get('favourited')} title={favouriteTitle} icon='star' iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon} onClick={this.handleFavouriteClick} counter={withCounters && status.get('favourites_count') ? status.get('favourites_count') : undefined} /></div>
         <div className='detailed-status__button'><IconButton className='bookmark-icon' disabled={!signedIn} active={status.get('bookmarked')} title={bookmarkTitle} icon='bookmark' iconComponent={status.get('bookmarked') ? BookmarkIcon : BookmarkBorderIcon} onClick={this.handleBookmarkClick} /></div>
 
         <div className='detailed-status__action-bar-dropdown'>

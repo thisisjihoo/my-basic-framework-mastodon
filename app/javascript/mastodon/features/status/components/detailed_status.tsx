@@ -35,6 +35,7 @@ import { StatusAudience } from 'mastodon/features/community/groups/group_badge';
 import { PermissionNote } from 'mastodon/features/community/status/permission_note';
 import { withoutRecipients } from 'mastodon/features/community/status/reply_mention';
 import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
+import { useBreakpoint } from 'mastodon/features/ui/hooks/useBreakpoint';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
 import { useIdentity } from 'mastodon/identity_context';
@@ -89,6 +90,9 @@ export const DetailedStatus: React.FC<{
   const nodeRef = useRef<HTMLDivElement>(null);
 
   const { signedIn, permissions } = useIdentity();
+  // 이 서버: 좁은 화면(1100px 미만)은 시각 줄을 "오후 2:55 · 2026년 12월 28일"로 쓰고,
+  // 답글·부스트·마음 숫자는 아이콘 옆(ActionBar withCounters)에 붙이므로 숫자 줄을 뺀다.
+  const narrow = useBreakpoint('panel');
 
   const handleOpenVideo = useCallback(
     (options: VideoModalOptions) => {
@@ -526,14 +530,31 @@ export const DetailedStatus: React.FC<{
               target='_blank'
               rel='noopener noreferrer'
             >
-              <FormattedDateWrapper
-                value={new Date(status.get('created_at') as string)}
-                year='numeric'
-                month='short'
-                day='2-digit'
-                hour='2-digit'
-                minute='2-digit'
-              />
+              {narrow ? (
+                <>
+                  <FormattedDateWrapper
+                    value={new Date(status.get('created_at') as string)}
+                    hour='numeric'
+                    minute='2-digit'
+                  />
+                  <span aria-hidden> · </span>
+                  <FormattedDateWrapper
+                    value={new Date(status.get('created_at') as string)}
+                    year='numeric'
+                    month='long'
+                    day='numeric'
+                  />
+                </>
+              ) : (
+                <FormattedDateWrapper
+                  value={new Date(status.get('created_at') as string)}
+                  year='numeric'
+                  month='short'
+                  day='2-digit'
+                  hour='2-digit'
+                  minute='2-digit'
+                />
+              )}
             </a>
 
             {applicationLink}
@@ -549,24 +570,26 @@ export const DetailedStatus: React.FC<{
             </div>
           )}
 
-          <div className='detailed-status__meta__line'>
-            {/* 이 서버: 시안처럼 답글 수를 맨 앞에 둔다 */}
-            <span className='detailed-status__link'>
-              <FormattedMessage
-                id='community.status.replies_count'
-                defaultMessage='{count, plural, one {{counter} reply} other {{counter} replies}}'
-                values={{
-                  count: status.get('replies_count'),
-                  counter: (
-                    <AnimatedNumber value={status.get('replies_count')} />
-                  ),
-                }}
-              />
-            </span>
-            {reblogLink}
-            {quotesLink}
-            {favouriteLink}
-          </div>
+          {!narrow && (
+            <div className='detailed-status__meta__line'>
+              {/* 이 서버: 시안처럼 답글 수를 맨 앞에 둔다 */}
+              <span className='detailed-status__link'>
+                <FormattedMessage
+                  id='community.status.replies_count'
+                  defaultMessage='{count, plural, one {{counter} reply} other {{counter} replies}}'
+                  values={{
+                    count: status.get('replies_count'),
+                    counter: (
+                      <AnimatedNumber value={status.get('replies_count')} />
+                    ),
+                  }}
+                />
+              </span>
+              {reblogLink}
+              {quotesLink}
+              {favouriteLink}
+            </div>
+          )}
         </div>
       </div>
     </div>
