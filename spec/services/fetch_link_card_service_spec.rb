@@ -50,6 +50,15 @@ RSpec.describe FetchLinkCardService do
       end
     end
 
+    context 'with URL inside a color effect (커뮤 서버)' do
+      let(:status) { Fabricate(:status, text: '[color=#f00]http://example.com/html[/color]') }
+
+      it 'leaves the color marker out of the URL' do
+        expect(status.preview_card).to_not be_nil
+        expect(status.preview_card.url).to eq 'http://example.com/html'
+      end
+    end
+
     context 'with URL of a page with no title' do
       let(:status) { Fabricate(:status, text: 'http://example.com/html') }
       let(:html) { '<!doctype html><title></title>' }
