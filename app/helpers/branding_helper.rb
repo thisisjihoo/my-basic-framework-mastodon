@@ -14,6 +14,11 @@ module BrandingHelper
     nil
   end
 
+  # 커뮤 서버: 우리 로고(public/branding/branding.css의 --brand-logo). 정하지 않았으면 보이지 않는다.
+  def brand_logo_tag
+    tag.span(class: 'brand-logo', 'aria-hidden': true)
+  end
+
   def logo_as_symbol(version = :icon)
     case version
     when :icon
