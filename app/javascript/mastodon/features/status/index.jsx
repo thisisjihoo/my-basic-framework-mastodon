@@ -617,6 +617,7 @@ class Status extends ImmutablePureComponent {
                   pictureInPicture={pictureInPicture}
                   ancestors={this.props.ancestorsIds.length}
                   multiColumn={multiColumn}
+                  narrow={matchesBreakpoint}
                 />
 
                 <ActionBar

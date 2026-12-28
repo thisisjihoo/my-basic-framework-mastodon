@@ -35,7 +35,6 @@ import { StatusAudience } from 'mastodon/features/community/groups/group_badge';
 import { PermissionNote } from 'mastodon/features/community/status/permission_note';
 import { withoutRecipients } from 'mastodon/features/community/status/reply_mention';
 import { ReplyToLine } from 'mastodon/features/community/status/reply_to_line';
-import { useBreakpoint } from 'mastodon/features/ui/hooks/useBreakpoint';
 import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
 import { useIdentity } from 'mastodon/identity_context';
@@ -67,6 +66,10 @@ export const DetailedStatus: React.FC<{
   onToggleMediaVisibility?: () => void;
   ancestors?: number;
   multiColumn?: boolean;
+  // 이 서버: 게시물 상세 화면이 좁을 때(1100px 미만)만 켠다. 시각 줄을 "오후 2:55 · 2026년 12월 28일"로 쓰고,
+  // 답글·부스트·마음 숫자는 아이콘 옆(ActionBar withCounters)에 붙이므로 숫자 줄을 뺀다.
+  // 퍼가기(embed) 화면은 아이콘 줄이 없어서 이 값을 넘기지 않는다(숫자 줄 유지).
+  narrow?: boolean;
 }> = ({
   status,
   onOpenMedia,
@@ -83,6 +86,7 @@ export const DetailedStatus: React.FC<{
   onToggleHidden,
   ancestors = 0,
   multiColumn = false,
+  narrow = false,
 }) => {
   const properStatus = status?.get('reblog') ?? status;
   const [height, setHeight] = useState(0);
@@ -90,9 +94,6 @@ export const DetailedStatus: React.FC<{
   const nodeRef = useRef<HTMLDivElement>(null);
 
   const { signedIn, permissions } = useIdentity();
-  // 이 서버: 좁은 화면(1100px 미만)은 시각 줄을 "오후 2:55 · 2026년 12월 28일"로 쓰고,
-  // 답글·부스트·마음 숫자는 아이콘 옆(ActionBar withCounters)에 붙이므로 숫자 줄을 뺀다.
-  const narrow = useBreakpoint('panel');
 
   const handleOpenVideo = useCallback(
     (options: VideoModalOptions) => {

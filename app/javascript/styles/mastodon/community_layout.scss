@@ -1155,11 +1155,22 @@ body {
       border-bottom: 1px solid var(--color-border-primary);
 
       .detailed-status__button {
+        display: flex;
         flex: 0 0 auto;
+        align-items: center;
       }
 
-      .icon-button__counter {
+      // 숫자는 버튼과 따로 있어서 누르면 목록(마음 누른 사람 등)이 열린다.
+      .detailed-status__counter {
+        min-width: 1ch;
+        padding-inline: 2px 6px;
+        color: var(--color-text-secondary);
         font-size: 15px;
+        text-decoration: none;
+      }
+
+      a.detailed-status__counter:hover {
+        text-decoration: underline;
       }
     }
 
