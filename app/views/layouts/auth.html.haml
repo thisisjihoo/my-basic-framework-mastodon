@@ -3,13 +3,7 @@
 
 - content_for :content do
   .container-alt
-    %header.logo-container
-      - if within_authorization_flow?
-        = logo_as_symbol(:wordmark)
-      - else
-        = link_to root_path do
-          = logo_as_symbol(:wordmark)
-
+    -# 커뮤 서버: 위쪽 마스토돈 로고는 보여 주지 않는다(로고 자리는 비워 둠).
     %main.form-container
       = render 'flashes'
 

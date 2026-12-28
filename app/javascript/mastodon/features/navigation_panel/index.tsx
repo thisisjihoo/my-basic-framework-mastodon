@@ -35,7 +35,6 @@ import { fetchFollowRequests } from 'mastodon/actions/accounts';
 import { openNavigation, closeNavigation } from 'mastodon/actions/navigation';
 import { Account } from 'mastodon/components/account';
 import { IconWithBadge } from 'mastodon/components/icon_with_badge';
-import { WordmarkLogo } from 'mastodon/components/logo';
 import { Search } from 'mastodon/features/compose/components/search';
 import { ColumnLink } from 'mastodon/features/ui/components/column_link';
 import { getNavigationSkipLinkId } from 'mastodon/features/ui/components/skip_links';
@@ -252,9 +251,8 @@ export const NavigationPanel: React.FC<{ multiColumn?: boolean }> = ({
           to='/'
           className='column-link column-link--logo'
           id={getNavigationSkipLinkId()}
-        >
-          <WordmarkLogo />
-        </Link>
+          aria-label={intl.formatMessage(messages.home)}
+        />
       </div>
 
       {showSearch && <Search singleColumn />}
