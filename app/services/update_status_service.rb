@@ -24,6 +24,7 @@ class UpdateStatusService < BaseService
     @poll_changed              = false
 
     validate_community_group!
+    validate_chat_message!
 
     Status.transaction do
       create_previous_edit!
@@ -37,6 +38,7 @@ class UpdateStatusService < BaseService
     reset_preview_card!
     update_metadata!
     broadcast_updates!
+    ChatRoom.for_status(@status)&.broadcast! # 커뮤 서버: 채팅 메시지를 고치면 열려 있는 대화방이 다시 불러온다
 
     @status
   rescue NoChangesSubmittedError
@@ -55,6 +57,14 @@ class UpdateStatusService < BaseService
     return if tagged_group.nil? || tagged_group.id == @status.community_group_id
 
     raise Mastodon::ValidationError, I18n.t('community_groups.errors.tagged_in_edit')
+  end
+
+  # 커뮤 서버: 채팅 메시지(DM)는 고칠 때도 글자만 남길 수 있다.
+  def validate_chat_message!
+    return unless @status.direct_visibility?
+    return if @options[:media_ids].blank? && @options[:poll].blank?
+
+    raise Mastodon::ValidationError, I18n.t('chat_rooms.errors.text_only')
   end
 
   def update_media_attachments!

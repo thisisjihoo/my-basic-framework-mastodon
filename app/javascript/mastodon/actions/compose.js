@@ -4,6 +4,7 @@ import axios from 'axios';
 import { throttle } from 'lodash';
 
 import api from 'mastodon/api';
+import { apiCreateChatRoom } from 'mastodon/api/chat_rooms';
 import { browserHistory } from 'mastodon/components/router';
 import { countableText } from 'mastodon/features/compose/util/counter';
 import { selectComposeGroup } from 'mastodon/features/community/groups/compose_group_selector';
@@ -186,14 +187,29 @@ export function mentionComposeById(accountId) {
   };
 }
 
+// 커뮤 서버: "님과 채팅"(공식의 개인 멘션)은 글쓰기 상자를 DM으로 바꾸지 않고
+// 그 사람과의 1:1 채팅방으로 간다. 방이 없으면 서버가 빈 방을 만든다.
 export function directCompose(account) {
-  return (dispatch, getState) => {
-    dispatch({
-      type: COMPOSE_DIRECT,
-      account: account,
-    });
+  return (dispatch) => {
+    const accountId = typeof account?.get === 'function' ? account.get('id') : account?.id;
 
-    ensureComposeIsVisible(getState);
+    if (!accountId) {
+      return;
+    }
+
+    // 응답이 늦게 와도, 그사이 다른 화면으로 옮겼으면 끌고 가지 않는다.
+    const startedAt = browserHistory.location.key;
+
+    apiCreateChatRoom([accountId])
+      .then((room) => {
+        if (browserHistory.location.key === startedAt) {
+          browserHistory.push(`/chats/${room.id}`);
+        }
+        return room;
+      })
+      .catch((error) => {
+        dispatch(showAlertForError(error));
+      });
   };
 }
 

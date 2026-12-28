@@ -36,7 +36,8 @@ class StatusesSearchService < BaseService
 
     @account.preload_relations!(account_ids, account_domains)
 
-    results.reject { |status| StatusFilter.new(status, @account).filtered? }
+    # 커뮤 서버: 채팅 메시지(DM)는 글 검색에 넣지 않는다(색인이 오래된 경우도 막는다).
+    results.reject { |status| status.direct_visibility? || StatusFilter.new(status, @account).filtered? }
   rescue Stoplight::Error::RedLight, Faraday::ConnectionFailed, Parslet::ParseFailed, Errno::ENETUNREACH, OpenSSL::SSL::SSLError, Elastic::Transport::Transport::Error
     []
   end

@@ -126,8 +126,9 @@ RSpec.describe AccountStatusesFilter do
     context 'when accessed by self' do
       let(:current_account) { account }
 
-      it 'returns all statuses, replies, and reblogs' do
-        expect(results_unique_visibilities).to match_array %w(direct private unlisted public)
+      # 커뮤 서버: 채팅 메시지(DM)는 프로필에 넣지 않는다.
+      it 'returns all statuses, replies, and reblogs except chat messages' do
+        expect(results_unique_visibilities).to match_array %w(private unlisted public)
 
         expect(results_in_reply_to_ids).to_not be_empty
 
@@ -167,8 +168,9 @@ RSpec.describe AccountStatusesFilter do
       context 'when there is a direct status mentioning the non-follower' do
         let!(:direct_status) { status_with_mention!(:direct, current_account) }
 
-        it 'returns the direct status' do
-          expect(results_ids).to include(direct_status.id)
+        # 커뮤 서버: 채팅 메시지(DM)는 프로필에 넣지 않는다.
+        it 'does not return the direct status' do
+          expect(results_ids).to_not include(direct_status.id)
         end
 
         it_behaves_like 'filter params'

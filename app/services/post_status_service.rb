@@ -90,6 +90,7 @@ class PostStatusService < BaseService
     @visibility   = :limited if @community_group # 커뮤 서버: 그룹 글은 고른 공개 범위와 상관없이 그룹 전용
     @scheduled_at = @options[:scheduled_at]&.to_datetime
     @scheduled_at = nil if scheduled_in_the_past?
+    resolve_chat_room!
   rescue ArgumentError
     raise ActiveRecord::RecordInvalid
   end
@@ -99,7 +100,8 @@ class PostStatusService < BaseService
   # 그사이 그룹 이름이나 권한이 바뀌어서 그룹 글이 다른 사람에게 보이는 일을 막는다.
   def resolve_community_group
     thread_group = @in_reply_to&.proper&.community_group
-    tagged_group = CommunityGroup.tagged_by(@account, @text, @options[:spoiler_text])
+    # 채팅 메시지(DM)에서는 @그룹을 그룹 태그로 보지 않는다(그룹 글과 섞이지 않게).
+    tagged_group = @options[:visibility]&.to_sym == :direct ? nil : CommunityGroup.tagged_by(@account, @text, @options[:spoiler_text])
 
     raise Mastodon::ValidationError, I18n.t('community_groups.errors.deleted') if thread_group&.discarded?
     raise Mastodon::ValidationError, I18n.t('community_groups.errors.other_group_thread') if thread_group && tagged_group && thread_group != tagged_group
@@ -111,11 +113,27 @@ class PostStatusService < BaseService
     group
   end
 
+  # 커뮤 서버: DM은 채팅 메시지다. 글자만 보낼 수 있고, 방을 나간 사람은 그 방에 쓸 수 없다.
+  def resolve_chat_room!
+    return unless @visibility&.to_sym == :direct
+
+    raise Mastodon::ValidationError, I18n.t('chat_rooms.errors.text_only') if @options[:media_ids].present? || @options[:poll].present? || @quoted_status.present?
+
+    @chat_room = @options[:chat_room] || ChatRoom.for_status(@in_reply_to)
+    raise Mastodon::ValidationError, I18n.t('chat_rooms.errors.not_member') if @chat_room && !@chat_room.writable_by?(@account)
+
+    # 방이 없는 글(공개 글, 방이 생기기 전의 DM 등)에 DM으로 답하면, 그 스레드를 방으로 삼지 않고
+    # 이 메시지만의 새 대화를 만든다. 기존 대화를 방으로 삼으면 그 대화의 다른 DM이 방 참여자에게
+    # 보이고, 그 DM을 쓴 사람은 자기 메시지를 못 보게 된다.
+    @new_chat_conversation = Conversation.create! if @chat_room.nil? && @in_reply_to.present?
+  end
+
   def process_status!
     @status = @account.statuses.new(status_attributes)
     process_mentions_service.call(@status)
     safeguard_mentions!(@status)
     drop_mentions_outside_community_group!(@status)
+    drop_mentions_outside_chat_room!(@status)
     safeguard_private_mention_quote!(@status)
     attach_tagged_objects!(@status)
     attach_quote!(@status)
@@ -128,6 +146,29 @@ class PostStatusService < BaseService
     ApplicationRecord.transaction do
       @status.save!
       @community_group&.address!(@status, notify_all: @notify_community_group)
+      attach_chat_room!
+    end
+  end
+
+  # 커뮤 서버: 방을 나간 사람이나 참여자가 아닌 사람을 @로 불러도 볼 수 있게 되지 않는다.
+  def drop_mentions_outside_chat_room!(status)
+    return if @chat_room.nil?
+
+    member_ids = @chat_room.active_memberships.pluck(:account_id).to_set
+    outside = status.mentions.to_a.reject { |mention| member_ids.include?(mention.account_id) }
+    status.mentions.delete(*outside) if outside.any?
+  end
+
+  # 메시지를 방에 넣는다. 채팅 화면 밖(모바일 앱 등)에서 보낸 DM이면 방을 새로 만든다.
+  # 이때 메시지는 늘 새 대화에 들어 있다(새 DM이거나 resolve_chat_room!에서 만든 대화).
+  def attach_chat_room!
+    return unless @status.direct_visibility?
+
+    if @chat_room
+      @chat_room.update!(last_message_at: @status.created_at)
+      @chat_room.active_memberships.where(account_id: @account.id).update_all(last_read_status_id: @status.id)
+    else
+      @chat_room = ChatRoom.adopt!(@status)
     end
   end
 
@@ -209,6 +250,7 @@ class PostStatusService < BaseService
     ActivityPub::DistributionWorker.perform_async(@status.id)
     PollExpirationNotifyWorker.perform_at(@status.poll.expires_at, @status.poll.id) if @status.poll
     ActivityPub::QuoteRequestWorker.perform_async(@status.quote.id) if @status.quote&.quoted_status.present? && !@status.quote&.quoted_status&.local?
+    @chat_room&.broadcast!
   end
 
   def process_email_subscriptions!
@@ -307,6 +349,7 @@ class PostStatusService < BaseService
       spoiler_text: @options[:spoiler_text] || '',
       visibility: @visibility,
       community_group: @community_group,
+      conversation_id: @chat_room&.conversation_id || @new_chat_conversation&.id,
       language: valid_locale_cascade(@options[:language], @account.user&.preferred_posting_language, I18n.default_locale),
       application: @options[:application],
       rate_limit: @options[:with_rate_limit],

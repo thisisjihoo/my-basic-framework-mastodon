@@ -11,6 +11,9 @@ class StatusPolicy < ApplicationPolicy
     if record.community_group_id?
       # 커뮤 서버: 그룹 글은 멘션 기록이 아니라 지금의 구성원인지로 판단한다.
       owned? || (!author_blocking? && record.community_group.member?(current_account))
+    elsif chat_room
+      # 커뮤 서버: 채팅 메시지는 지금 방에 남아 있는 참여자만 본다. 나간 사람은 자기가 보낸 메시지도 못 본다.
+      !author_blocking? && chat_room.active_member?(current_account)
     elsif requires_mention?
       owned? || mention_exists?
     elsif private?
@@ -43,6 +46,12 @@ class StatusPolicy < ApplicationPolicy
   end
 
   private
+
+  def chat_room
+    return @chat_room if defined?(@chat_room)
+
+    @chat_room = ChatRoom.for_status(record)
+  end
 
   def requires_mention?
     record.direct_visibility? || record.limited_visibility?

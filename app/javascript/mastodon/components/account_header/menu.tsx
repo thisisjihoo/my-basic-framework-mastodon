@@ -84,7 +84,7 @@ interface MenuItemsParams {
 const messages = defineMessages({
   unblock: { id: 'account.unblock', defaultMessage: 'Unblock @{name}' },
   mention: { id: 'account.mention', defaultMessage: 'Mention @{name}' },
-  direct: { id: 'account.direct', defaultMessage: 'Privately mention @{name}' },
+  direct: { id: 'account.direct', defaultMessage: 'Chat with @{name}' },
   unmute: { id: 'account.unmute', defaultMessage: 'Unmute @{name}' },
   block: { id: 'account.block', defaultMessage: 'Block @{name}' },
   mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
@@ -134,7 +134,7 @@ const redesignMessages = defineMessages({
   mention: { id: 'account.menu.mention', defaultMessage: 'Mention' },
   direct: {
     id: 'account.menu.direct',
-    defaultMessage: 'Privately mention',
+    defaultMessage: 'Chat',
   },
   unmute: {
     id: 'account.menu.unmute',
@@ -207,12 +207,17 @@ function getMenuItems({
           },
         },
 
-        {
-          text: intl.formatMessage(redesignMessages.direct),
-          action: () => {
-            dispatch(directCompose(account));
-          },
-        },
+        // 커뮤 서버: 채팅(1:1 방 열기)은 차단 관계면 서버가 막으므로 메뉴에서도 뺀다.
+        ...(relationship?.blocking || relationship?.blocked_by
+          ? []
+          : [
+              {
+                text: intl.formatMessage(redesignMessages.direct),
+                action: () => {
+                  dispatch(directCompose(account));
+                },
+              },
+            ]),
         null,
       );
     }

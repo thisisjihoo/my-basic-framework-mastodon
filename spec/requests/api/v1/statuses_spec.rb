@@ -274,15 +274,11 @@ RSpec.describe '/api/v1/statuses' do
           }
         end
 
-        it 'returns a quote post, as well as rate limit headers', :aggregate_failures do
-          expect { subject }.to change(user.account.statuses, :count).by(1)
+        # 커뮤 서버: DM은 채팅 메시지라서 글자만 보낼 수 있다(인용 거절).
+        it 'refuses the quote', :aggregate_failures do
+          expect { subject }.to_not change(user.account.statuses, :count)
 
-          expect(response).to have_http_status(200)
-          expect(response.content_type)
-            .to start_with('application/json')
-          expect(response.parsed_body[:quote]).to be_present
-          expect(response.headers['X-RateLimit-Limit']).to eq RateLimiter::FAMILIES[:statuses][:limit].to_s
-          expect(response.headers['X-RateLimit-Remaining']).to eq (RateLimiter::FAMILIES[:statuses][:limit] - 1).to_s
+          expect(response).to have_http_status(422)
         end
       end
 

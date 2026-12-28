@@ -12,6 +12,7 @@ import {
 import { updateConversations } from './conversations';
 import { processNewNotificationForGroups, refreshStaleNotificationGroups, pollRecentNotifications as pollRecentGroupNotifications } from './notification_groups';
 import { updateNotifications } from './notifications';
+import { chatResync, chatRoomChanged, fetchChatUnreadCount } from '../reducers/slices/chats';
 import { updateStatus } from './statuses';
 import {
   updateTimeline,
@@ -65,12 +66,20 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
     // @ts-expect-error
     let pollingId;
 
+    // 커뮤 서버: 채팅 알림은 사용자 스트림으로만 온다. 끊긴 동안 놓친 것을 다시 불러온다.
+    const resyncChats = () => {
+      if (channelName === 'user') {
+        dispatch(chatResync());
+        dispatch(fetchChatUnreadCount());
+      }
+    };
+
     /**
      * @param {FallbackFunction} fallback
      */
-
     const useFallback = async fallback => {
       await fallback(dispatch, getState);
+      resyncChats();
       // eslint-disable-next-line react-hooks/rules-of-hooks -- this is not a react hook
       pollingId = setTimeout(() => useFallback(fallback), 20000 + randomUpTo(20000));
     };
@@ -88,6 +97,8 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         if (options.fillGaps) {
           dispatch(options.fillGaps());
         }
+
+        resyncChats();
       },
 
       onDisconnect() {
@@ -122,6 +133,10 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         case 'notification': {
           // @ts-expect-error
           const notificationJSON = JSON.parse(data.payload);
+          // 커뮤 서버: 채팅 메시지(DM)의 멘션 알림은 웹에서 보이지 않는다(채팅 배지로 알린다).
+          if (notificationJSON.type === 'mention' && notificationJSON.status?.visibility === 'direct') {
+            break;
+          }
           dispatch(updateNotifications(notificationJSON, messages, locale));
           // TODO: remove this once the groups feature replaces the previous one
           dispatch(processNewNotificationForGroups(notificationJSON));
@@ -146,6 +161,14 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         case 'announcement.delete':
           dispatch(deleteAnnouncement(data.payload));
           break;
+        case 'chat': {
+          // 커뮤 서버: 채팅방이 바뀌었다는 알림만 온다. 내용은 화면이 API로 다시 불러온다.
+          // @ts-expect-error
+          const { room_id } = JSON.parse(data.payload);
+          dispatch(chatRoomChanged({ roomId: room_id }));
+          dispatch(fetchChatUnreadCount());
+          break;
+        }
         }
       },
     };

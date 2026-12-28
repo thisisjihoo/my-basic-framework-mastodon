@@ -922,7 +922,7 @@ en:
         manage_webhooks: Manage Webhooks
         manage_webhooks_description: Allows users to set up webhooks for administrative events
         view_all_content: View all posts, DMs and chats
-        view_all_content_description: Allows users to view every post and direct message without following (interactions allowed, posts by users who block them stay hidden; chats included once available)
+        view_all_content_description: Allows users to view every post and direct message without following (interactions allowed, posts by users who block them stay hidden; chats included)
         view_audit_log: View Audit Log
         view_audit_log_description: Allows users to see a history of administrative actions on the server
         view_dashboard: View Dashboard
@@ -1473,6 +1473,15 @@ en:
     hint_html: "<strong>Tip:</strong> We won't ask you for your password again for the next hour."
     invalid_password: Invalid password
     prompt: Confirm password to continue
+  chat_rooms:
+    errors:
+      blank: Write a message.
+      blocked: You cannot chat with someone you blocked or who blocked you.
+      invalid_participants: Some of the selected people cannot chat.
+      name_too_long: Chat names can be up to %{count} characters long.
+      no_participants: Choose someone to chat with.
+      not_member: You are not in this chat.
+      text_only: Chats can only contain text.
   color_scheme:
     auto: Auto
     dark: Dark
@@ -1564,6 +1573,8 @@ en:
     profile:
       avatar: Profile picture
       basic: Basic information
+      chat_read_receipts: Message read receipts
+      chat_read_receipts_hint: When off, others can't see that you've read their messages, and you can't see theirs either.
       delete_picture: Delete picture
       display_name: Name
       field_name: Label
@@ -1577,14 +1588,17 @@ en:
       locked_hint: When on, your profile shows a lock and follow requests arrive under "Follow requests" in the left menu. When off, anyone can follow you right away and all waiting requests are approved.
       note: Bio
       notice: Posts are followers-only by default. Operators can see all posts and chats.
+      other: Other
       picture_hint: Up to %{size}
       pictures: Pictures
       privacy: Account privacy
       verified_hint: The green "verified" mark appears only when the https page you link to links back to your profile (rel="me"). Pages you can't add code to, such as Google Docs, can't be verified.
     rail:
       bookmarks: Bookmarks
+      chats: Chats
       compose: New post
       follow_requests: Follow requests
+      groups: Groups
       home: Home
       label: Main menu
       notifications: Notifications

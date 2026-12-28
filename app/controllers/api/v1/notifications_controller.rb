@@ -60,7 +60,8 @@ class Api::V1::NotificationsController < Api::BaseController
       types: Array(browserable_params[:types]),
       exclude_types: Array(browserable_params[:exclude_types]),
       from_account_id: browserable_params[:account_id],
-      include_filtered: truthy_param?(:include_filtered)
+      include_filtered: truthy_param?(:include_filtered),
+      exclude_chat: web_app_request?
     )
   end
 

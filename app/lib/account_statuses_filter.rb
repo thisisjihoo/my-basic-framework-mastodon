@@ -27,8 +27,9 @@ class AccountStatusesFilter
     scope.merge!(no_reblogs_scope) if exclude_reblogs?
     scope.merge!(hashtag_scope)    if tagged?
     scope.merge!(Status.without_mentions) if exclude_mentions?
-
-    scope
+    # 커뮤 서버: 채팅 메시지(DM)는 프로필에 넣지 않는다(채팅 화면에서만 본다). 그룹 글(limited)은 그대로 둔다.
+    # merge!를 쓰면 같은 칸(visibility)의 앞 조건을 덮어쓰므로 where.not으로 더한다.
+    scope.where.not(visibility: :direct)
   end
 
   private
