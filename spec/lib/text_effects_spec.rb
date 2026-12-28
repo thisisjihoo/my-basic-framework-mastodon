@@ -57,6 +57,49 @@ RSpec.describe TextEffects do
     end
   end
 
+  describe '글자 색·배경색' do
+    it '색과 배경색을 data 속성이 붙은 span으로 바꾼다(style은 쓰지 않음)' do
+      expect(render_effects('[color=#E74C3C]빨강[/color] [bg=#ff0]노랑[/bg]'))
+        .to eq '<p><span class="fx-color" data-fx-color="#e74c3c">빨강</span> <span class="fx-bg" data-fx-bg="#ff0">노랑</span></p>'
+    end
+
+    it '색과 다른 효과를 겹쳐 쓸 수 있다' do
+      expect(render_effects('[color=#123abc]**굵은 [bg=#fff]색**[/bg][/color]'))
+        .to eq '<p><span class="fx-color" data-fx-color="#123abc">**굵은 <span class="fx-bg" data-fx-bg="#fff">색**</span></span></p>'
+      expect(render_effects('**[color=#f00]굵은 빨강[/color]**'))
+        .to eq '<p><strong><span class="fx-color" data-fx-color="#f00">굵은 빨강</span></strong></p>'
+    end
+
+    it '16진수가 아닌 색 값은 글자 그대로 둔다' do
+      expect(render_effects('[color=red]a[/color] [color=#zzz]b[/color] [color=#ff00]c[/color]'))
+        .to eq '<p>[color=red]a[/color] [color=#zzz]b[/color] [color=#ff00]c[/color]</p>'
+      expect(render_effects('[color=#f00" onmouseover="x]a[/color]')).to_not include('<span')
+    end
+
+    it '닫지 않거나 짝이 없는 표시는 글자 그대로 둔다' do
+      expect(render_effects('[color=#f00]안 닫음')).to eq '<p>[color=#f00]안 닫음</p>'
+      expect(render_effects('닫기만[/bg]')).to eq '<p>닫기만[/bg]</p>'
+    end
+
+    it '엇갈린 색 표시는 태그가 엇갈리지 않게 그대로 둔다' do
+      expect(render_effects('[color=#f00]a[bg=#fff]b[/color]c[/bg]'))
+        .to eq '<p>[color=#f00]a<span class="fx-bg" data-fx-bg="#fff">b[/color]c</span></p>'
+    end
+
+    it '굵게와 색이 엇갈리면 굵게를 글자로 둔다' do
+      expect(render_effects('**a [color=#f00]b** c[/color]'))
+        .to eq '<p>**a <span class="fx-color" data-fx-color="#f00">b** c</span></p>'
+    end
+
+    it '줄을 넘는 색은 쓰지 않는다' do
+      expect(render_effects("[color=#f00]첫 줄\n둘째 줄[/color]")).to eq '<p>[color=#f00]첫 줄<br />둘째 줄[/color]</p>'
+    end
+
+    it '코드 안의 색 표시는 그대로 둔다' do
+      expect(render_effects('`[color=#f00]a[/color]`')).to eq '<p><code>[color=#f00]a[/color]</code></p>'
+    end
+  end
+
   describe '링크·멘션·해시태그' do
     it '링크 안의 기호는 바꾸지 않는다' do
       html = render_effects('https://example.com/a__b__c*d*e 보기')

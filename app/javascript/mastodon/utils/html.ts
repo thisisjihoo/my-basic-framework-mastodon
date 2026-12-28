@@ -63,6 +63,14 @@ export interface HTMLToStringOptions<
 
 let uniqueIdCounter = 0;
 
+// 커뮤 서버: 글자 색 효과(app/lib/text_effects.rb). 서버는 style 대신 data 속성으로 색을 넘긴다.
+// React의 style은 CSSOM으로 칠해서 운영 보안 정책(style-src에 unsafe-inline 없음)에 걸리지 않는다.
+const FX_COLOR_VALUE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const FX_STYLE_PROPERTIES: Record<string, 'color' | 'backgroundColor'> = {
+  'data-fx-color': 'color',
+  'data-fx-bg': 'backgroundColor',
+};
+
 export function htmlStringToComponents<Arg extends Record<string, unknown>>(
   htmlString: string,
   options: HTMLToStringOptions<Arg> = {},
@@ -139,8 +147,18 @@ export function htmlStringToComponents<Arg extends Record<string, unknown>>(
         // Generate props from attributes.
         const key = `html-${uniqueIdCounter++}`; // Get the current key and then increment it.
         const props: Record<string, unknown> = { key };
+        const fxStyle: Record<string, string> = {};
         for (const attr of node.attributes) {
           let name = attr.name.toLowerCase();
+
+          const fxProperty =
+            tagName === 'span' ? FX_STYLE_PROPERTIES[name] : undefined;
+          if (fxProperty) {
+            if (FX_COLOR_VALUE.test(attr.value)) {
+              fxStyle[fxProperty] = attr.value;
+            }
+            continue;
+          }
 
           // Custom attribute handler.
           if (onAttribute) {
@@ -182,6 +200,10 @@ export function htmlStringToComponents<Arg extends Record<string, unknown>>(
           }
 
           props[name] = value;
+        }
+
+        if (Object.keys(fxStyle).length > 0) {
+          props.style = fxStyle;
         }
 
         // If onElement is provided, use it to create the element.
