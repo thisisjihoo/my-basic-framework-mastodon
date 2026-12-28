@@ -95,6 +95,25 @@ RSpec.describe TextEffects do
       expect(render_effects("[color=#f00]첫 줄\n둘째 줄[/color]")).to eq '<p>[color=#f00]첫 줄<br />둘째 줄[/color]</p>'
     end
 
+    it '색은 3겹까지만 겹친다(웹 화면에서 글자가 사라지지 않게)' do
+      html = render_effects('[color=#111][bg=#222][color=#333][bg=#444]안녕[/bg][/color][/bg][/color]')
+
+      expect(html.scan('<span').size).to eq 3
+      expect(html).to include('[bg=#444]안녕[/bg]')
+    end
+
+    it '색 안에서 링크로 끝나도 닫는 표시를 링크가 먹지 않는다' do
+      html = render_effects('[color=#f00]https://example.com/page[/color] 뒤')
+
+      expect(html).to include('href="https://example.com/page"')
+      expect(html).to start_with('<p><span class="fx-color" data-fx-color="#f00"><a ')
+      expect(html).to end_with('</a></span> 뒤</p>')
+    end
+
+    it '효과를 안 쓰는 글(프로필 소개 등)의 링크는 그대로다' do
+      expect(TextFormatter.new('https://example.com/a[/color]').to_s).to include('href="https://example.com/a[/color"')
+    end
+
     it '코드 안의 색 표시는 그대로 둔다' do
       expect(render_effects('`[color=#f00]a[/color]`')).to eq '<p><code>[color=#f00]a[/color]</code></p>'
     end

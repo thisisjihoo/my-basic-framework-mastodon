@@ -66,6 +66,19 @@ let uniqueIdCounter = 0;
 // 커뮤 서버: 글자 색 효과(app/lib/text_effects.rb). 서버는 style 대신 data 속성으로 색을 넘긴다.
 // React의 style은 CSSOM으로 칠해서 운영 보안 정책(style-src에 unsafe-inline 없음)에 걸리지 않는다.
 const FX_COLOR_VALUE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+// #rgb, #rrggbb의 밝기(0~1)가 절반보다 큰지
+export const isLightColor = (hex: string) => {
+  const digits =
+    hex.length === 4
+      ? hex
+          .slice(1)
+          .split('')
+          .map((d) => d + d)
+      : [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)];
+  const [r = 0, g = 0, b = 0] = digits.map((d) => parseInt(d, 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+};
+
 const FX_STYLE_PROPERTIES: Record<string, 'color' | 'backgroundColor'> = {
   'data-fx-color': 'color',
   'data-fx-bg': 'backgroundColor',
@@ -84,7 +97,8 @@ export function htmlStringToComponents<Arg extends Record<string, unknown>>(
   ];
 
   const {
-    maxDepth = 10,
+    // 커뮤 서버: 인용·굵게·기울임·밑줄·취소선·색(최대 3겹)·멘션이 겹쳐도 글자가 사라지지 않게 10에서 늘림.
+    maxDepth = 16,
     allowedTags = defaultAllowedTags,
     onAttribute,
     onElement,
@@ -203,6 +217,12 @@ export function htmlStringToComponents<Arg extends Record<string, unknown>>(
         }
 
         if (Object.keys(fxStyle).length > 0) {
+          // 배경색만 정했으면 글자 색을 배경 밝기에 맞춘다(어두운 테마의 밝은 글자가 밝은 배경에 묻히지 않게).
+          if (fxStyle.backgroundColor && !fxStyle.color) {
+            fxStyle.color = isLightColor(fxStyle.backgroundColor)
+              ? '#1a1a1a'
+              : '#ffffff';
+          }
           props.style = fxStyle;
         }
 

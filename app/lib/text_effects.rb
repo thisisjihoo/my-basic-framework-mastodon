@@ -45,6 +45,8 @@ module TextEffects
   COLOR_TOKEN_REGEX = %r{\[(?<open>color|bg)=(?<value>\#\h+|\u0000\d+\u0000)\]|\[/(?<close>color|bg)\]}
   COLOR_VALUE_REGEX = /\A#(?:\h{3}|\h{6})\z/
   COLOR_ATTRIBUTES = { 'color' => 'fx-color', 'bg' => 'fx-bg' }.freeze
+  # 색을 겹쳐 쓸 수 있는 깊이. 웹 화면은 HTML을 일정 깊이까지만 그려서, 너무 깊으면 글자가 사라진다.
+  MAX_COLOR_DEPTH = 3
 
   def placeholder(index)
     "\u0000#{index}\u0000"
@@ -87,7 +89,7 @@ module TextEffects
     tokens.each_with_index do |token, index|
       if token[:open]
         value = color_value(token[:value], placeholders)
-        stack.push([index, value]) if value
+        stack.push([index, value]) if value && stack.size < MAX_COLOR_DEPTH
       elsif stack.any? && tokens[stack.last.first][:open] == token[:close]
         open_index, value = stack.pop
         kind = token[:close]

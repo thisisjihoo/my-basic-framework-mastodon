@@ -29,7 +29,23 @@ class TextFormatter
   end
 
   def entities
-    @entities ||= with_group_entities(Extractor.extract_entities_with_indices(text, extract_url_without_protocol: false))
+    @entities ||= with_group_entities(without_effect_markers(Extractor.extract_entities_with_indices(text, extract_url_without_protocol: false)))
+  end
+
+  # 커뮤 서버: 링크 주소는 `[`를 글자로 받아서 "[color=#f00]https://a.com/b[/color]"의 `[/color`까지 주소로 먹는다.
+  # 텍스트 효과를 쓸 때는 주소에서 색 표시가 시작되는 곳 앞까지만 링크로 본다.
+  EFFECT_MARKER_IN_URL_REGEX = %r{\[/?(?:color|bg)\b}
+
+  def without_effect_markers(entities)
+    return entities unless text_effects?
+
+    entities.filter_map do |entity|
+      cut = entity[:url]&.index(EFFECT_MARKER_IN_URL_REGEX)
+      next entity if cut.nil?
+      next if cut.zero?
+
+      entity.merge(url: entity[:url][0...cut], indices: [entity[:indices].first, entity[:indices].first + cut])
+    end
   end
 
   def to_s
