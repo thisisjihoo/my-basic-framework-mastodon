@@ -2,7 +2,7 @@
 // 왼쪽 아이콘 메뉴 | 환경설정 메뉴 280px(1100px 미만 200px) | 내용
 // admin.scss, forms.scss 위에 덮어쓴다.
 
-$settings-accent: #4a99e9;
+$settings-accent: var(--brand-accent, #4a99e9);
 $settings-shell-width: 1120px;
 $settings-field-border: color-mix(
   in srgb,

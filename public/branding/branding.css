@@ -1,0 +1,55 @@
+/*
+ * 커뮤 서버 디자인 설정: 글꼴·색·둥글기·로고는 이 파일 한 곳에서만 정한다.
+ *
+ * - 이 파일과 같은 폴더의 파일만 바꾸면 되고, 화면을 다시 빌드할 필요가 없다(새로고침하면 바뀜).
+ * - 이 파일이 없거나 여기서 부르는 파일이 없어도 서버와 화면은 기본값으로 그대로 뜬다.
+ * - 바꾼 뒤에는 `bin/check-branding`으로 빠진 파일이 없는지 확인한다.
+ * - 색이나 간격 같은 작은 수정은 관리 > 서버 설정 > 화면의 "사용자 지정 CSS"로 해도 된다(이 파일보다 나중에 적용됨).
+ * - 사용법은 README.md를 본다.
+ */
+
+/* 글꼴: woff2만 쓴다. 파일이 없으면 다음 글꼴(기본 글꼴)로 넘어간다. */
+@font-face {
+  font-family: Pretendard;
+  src: url('/branding/fonts/Pretendard-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Pretendard;
+  src: url('/branding/fonts/Pretendard-SemiBold.woff2') format('woff2');
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Pretendard;
+  src: url('/branding/fonts/Pretendard-Bold.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html,
+html[data-redesign='true'] {
+  /* 본문 글꼴. 위 @font-face의 이름과 같게 쓴다. 쉼표 뒤는 글꼴 파일이 없을 때 쓰는 기본 글꼴이다. */
+  --font-body: 'Pretendard', mastodon-font-sans-serif, sans-serif;
+
+  /* 포인트 색(버튼·링크·선택 표시)과 마음 색. 16진수로 쓴다. */
+  --brand-accent: #4a99e9;
+  --brand-heart: #c8175d;
+
+  /* 프로필 사진 모서리 둥글기 */
+  --avatar-border-radius: 8px;
+
+  /*
+   * 왼쪽 메뉴 맨 위 로고. 로고를 넣으려면 파일을 이 폴더에 두고 아래 두 줄의 주석을 푼다.
+   *   --brand-logo: url('/branding/logo.svg');
+   *   --brand-logo-border: none;
+   * 지금은 로고 없이 빈 자리(점선)로 둔다.
+   */
+  --brand-logo: none;
+}
