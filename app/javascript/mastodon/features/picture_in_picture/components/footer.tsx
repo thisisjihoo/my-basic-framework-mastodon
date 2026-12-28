@@ -5,8 +5,8 @@ import { defineMessages, useIntl } from 'react-intl';
 import { useHistory } from 'react-router-dom';
 
 import OpenInNewIcon from '@/material-icons/400-24px/open_in_new.svg?react';
-import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
-import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
+// 커뮤 서버: 게시글 하단과 같은 말풍선 아이콘을 쓴다(원글·답글 같은 모양).
+import ReplyIcon from '@/svg-icons/chat_bubble.svg?react';
 import StarBorderIcon from '@/svg-icons/heart.svg?react';
 import StarIcon from '@/svg-icons/heart_fill.svg?react';
 import { replyCompose } from 'mastodon/actions/compose';
@@ -141,7 +141,7 @@ export const Footer: React.FC<{
     replyTitle = intl.formatMessage(messages.reply);
   } else {
     replyIcon = 'reply-all';
-    replyIconComponent = ReplyAllIcon;
+    replyIconComponent = ReplyIcon;
     replyTitle = intl.formatMessage(messages.replyAll);
   }
 
@@ -167,7 +167,7 @@ export const Footer: React.FC<{
             : replyIconComponent
         }
         onClick={handleReplyClick}
-        counter={status.get('replies_count') as number}
+        counter={(status.get('replies_count') as number) || undefined}
       />
 
       <BoostButton counters statusId={statusId} />
@@ -180,7 +180,7 @@ export const Footer: React.FC<{
         icon='star'
         iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon}
         onClick={handleFavouriteClick}
-        counter={status.get('favourites_count') as number}
+        counter={(status.get('favourites_count') as number) || undefined}
       />
 
       {withOpenButton && (

@@ -4,11 +4,9 @@ import type { MessageDescriptor } from 'react-intl';
 import type { StatusConditions } from '@/mastodon/selectors/statuses';
 import FormatQuote from '@/material-icons/400-24px/format_quote-fill.svg?react';
 import FormatQuoteOff from '@/material-icons/400-24px/format_quote_off-fill.svg?react';
-import RepeatIcon from '@/material-icons/400-24px/repeat.svg?react';
-import RepeatActiveIcon from '@/svg-icons/repeat_active.svg?react';
-import RepeatDisabledIcon from '@/svg-icons/repeat_disabled.svg?react';
-import RepeatPrivateIcon from '@/svg-icons/repeat_private.svg?react';
-import RepeatPrivateActiveIcon from '@/svg-icons/repeat_private_active.svg?react';
+// 모든 글이 팔로워 전용이라 자물쇠 붙은 아이콘 대신 한 가지 부스트 아이콘만 쓴다(시안).
+// 눌린 상태·못 누르는 상태는 색으로 구분한다.
+import RepostIcon from '@/svg-icons/repost.svg?react';
 
 import type { IconProp } from '../icon';
 
@@ -76,20 +74,18 @@ export function boostItemState({
   if (isBoosted) {
     return {
       title: messages.reblog_cancel,
-      iconComponent: isPublic ? RepeatActiveIcon : RepeatPrivateActiveIcon,
+      iconComponent: RepostIcon,
     };
   }
   const iconText: MenuItemState = {
     title: messages.reblog,
-    iconComponent: RepeatIcon,
+    iconComponent: RepostIcon,
   };
 
   if (isPrivateReblog) {
     iconText.meta = messages.reblog_private;
-    iconText.iconComponent = RepeatPrivateIcon;
   } else if (!isPublic) {
     iconText.meta = messages.reblog_cannot;
-    iconText.iconComponent = RepeatDisabledIcon;
     iconText.disabled = true;
   }
   return iconText;
