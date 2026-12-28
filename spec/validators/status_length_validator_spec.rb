@@ -37,6 +37,57 @@ RSpec.describe StatusLengthValidator do
     it { is_expected.to_not allow_value('a' * 55).for(:spoiler_text).against(:text).with_message(too_long_message) }
   end
 
+  context 'when status is a reply (커뮤 서버: 받는 사람 아이디는 세지 않음)' do
+    let(:author) { Fabricate(:account, username: 'author') }
+    let(:mentioned) { Fabricate(:account, username: 'mentioned') }
+    let(:stranger) { Fabricate(:account, username: 'stranger') }
+    let(:parent) { Fabricate(:status, account: author) }
+    let(:body_limit) { 'a' * described_class::MAX_CHARS }
+
+    before do
+      Fabricate(:mention, status: parent, account: mentioned)
+      subject.thread = parent
+    end
+
+    it 'does not count the leading reply mentions' do
+      expect(subject).to allow_value("@author @mentioned #{body_limit}").for(:text)
+    end
+
+    it 'counts the body over the limit' do
+      expect(subject).to_not allow_value("@author @mentioned #{body_limit}b").for(:text).with_message(too_long_message)
+    end
+
+    it 'counts mentions of people outside the thread' do
+      stranger
+      expect(subject).to_not allow_value("@stranger #{body_limit}").for(:text).with_message(too_long_message)
+    end
+
+    it 'counts a repeated mention only once as free' do
+      expect(subject).to_not allow_value("@author @author #{body_limit}").for(:text).with_message(too_long_message)
+    end
+
+    it 'counts mentions that are not at the start' do
+      expect(subject).to_not allow_value("b @author #{'a' * (described_class::MAX_CHARS - 9)}").for(:text).with_message(too_long_message)
+    end
+
+    it 'counts mentions removed from the parent (silent mentions)' do
+      Fabricate(:mention, status: parent, account: stranger, silent: true)
+      expect(subject).to_not allow_value("@stranger #{body_limit}").for(:text).with_message(too_long_message)
+    end
+
+    it 'only frees the author on a group post, so members cannot be found out' do
+      group = Fabricate(:community_group)
+      parent.update!(community_group: group, visibility: :limited)
+      expect(subject).to_not allow_value("@mentioned #{body_limit}").for(:text).with_message(too_long_message)
+      expect(subject).to allow_value("@author #{body_limit}").for(:text)
+    end
+
+    it 'counts the reply mentions when the status is not a reply' do
+      subject.thread = nil
+      expect(subject).to_not allow_value("@author #{body_limit}").for(:text).with_message(too_long_message)
+    end
+  end
+
   context 'when text has space separated linkable URLs' do
     let(:text) { [starting_string, example_link].join(' ') }
 
