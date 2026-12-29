@@ -44,8 +44,8 @@ html[data-redesign='true'] {
   --brand-accent: #4a99e9;
   --brand-heart: #c8175d;
 
-  /* 프로필 사진 모서리 둥글기 */
-  --avatar-border-radius: 8px;
+  /* 프로필 사진 모서리 둥글기. 50%는 동그라미, 8px처럼 쓰면 둥근 네모. */
+  --avatar-border-radius: 50%;
 
   /*
    * 왼쪽 메뉴 맨 위 로고. 로고를 넣으려면 파일을 이 폴더에 두고 아래 두 줄의 주석을 푼다.
