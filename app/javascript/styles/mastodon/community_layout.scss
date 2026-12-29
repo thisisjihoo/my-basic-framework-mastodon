@@ -5,7 +5,7 @@ $community-accent: #4a99e9;
 $community-shell-width: 1120px;
 $community-main-width: 620px;
 $community-rail-width: 96px;
-$community-rail-width-narrow: 60px;
+$community-rail-width-narrow: 68px;
 
 .columns-area__panels.community-shell {
   max-width: $community-shell-width;
@@ -198,14 +198,29 @@ $community-rail-width-narrow: 60px;
     flex-basis: $community-rail-width-narrow;
   }
 
+  // 참고 그림처럼 아이콘을 크고 또렷하게, 간격은 50px.
+  .community-rail {
+    gap: 2px;
+  }
+
   .community-rail__item {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .community-rail__icon {
+    width: 27px;
+    height: 27px;
+    stroke-width: 2;
+  }
+
+  .community-rail__item--active .community-rail__icon {
+    stroke-width: 2.8;
   }
 
   .community-rail__compose {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
   }
 }
 
@@ -1037,7 +1052,8 @@ body {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px 16px;
+  min-height: 76px;
+  padding: 16px;
   border: 0;
   border-bottom: 1px solid var(--color-border-primary);
   background: transparent;
@@ -1049,14 +1065,14 @@ body {
   &__placeholder {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 18px;
+    font-size: 19px;
     color: var(--color-text-secondary);
   }
 
   // 모양만 버튼(상자 전체가 버튼 하나). 비어 있는 글쓰기처럼 흐리게 둔다.
   &__button {
     flex: none;
-    padding: 8px 18px;
+    padding: 9px 20px;
     border-radius: 999px;
     background: $community-accent;
     color: #fff;
@@ -1140,19 +1156,55 @@ body {
       margin-inline-start: 5px;
     }
 
-    .detailed-status .status__content {
-      font-size: 19px;
+    // 글자 크기·여백은 참고 그림 비율(사진 40px, 이름 16px 굵게, 본문 17px)에 맞춘다.
+    .detailed-status {
+      padding: 16px 16px 0;
+
+      .detailed-status__display-name {
+        margin-bottom: 16px;
+      }
+
+      .display-name__html {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--color-text-primary);
+      }
+
+      .display-name__account {
+        font-size: 15px;
+        color: var(--color-text-secondary);
+      }
+
+      .status__content {
+        font-size: 18px;
+        line-height: 1.6;
+      }
+
+      .detailed-status__meta {
+        margin-top: 18px;
+        font-size: 15px;
+
+        &__line,
+        &__line:first-child,
+        &__line:last-child {
+          padding: 0 0 18px;
+          border: 0;
+        }
+      }
     }
 
-    // 시각 줄 아래 선, 그 아래 아이콘 네 개를 가로로 고르게(숫자는 아이콘 옆).
-    .detailed-status__meta__line:last-child {
-      border-bottom: 1px solid var(--color-border-primary);
-    }
-
+    // 아이콘 줄: 위아래 선을 본문 폭(좌우 16px 안쪽)에만 긋고 네 개를 고르게 놓는다.
     .detailed-status__action-bar {
       justify-content: space-between;
-      padding: 4px 8px;
+      margin-inline: 16px;
+      padding: 12px 0;
+      border-top: 1px solid var(--color-border-primary);
       border-bottom: 1px solid var(--color-border-primary);
+
+      .icon-button .icon {
+        width: 22px;
+        height: 22px;
+      }
 
       .detailed-status__button {
         display: flex;
@@ -1163,15 +1215,29 @@ body {
       // 숫자는 버튼과 따로 있어서 누르면 목록(마음 누른 사람 등)이 열린다.
       .detailed-status__counter {
         min-width: 1ch;
-        padding-inline: 2px 6px;
+        padding-inline: 0 6px;
         color: var(--color-text-secondary);
-        font-size: 15px;
+        font-size: 14px;
         text-decoration: none;
       }
 
       a.detailed-status__counter:hover {
         text-decoration: underline;
       }
+    }
+
+    // 아래 답글 카드: 여백을 넉넉히, 본문 16px.
+    .status__wrapper > .status:not(.status--is-quote) {
+      padding: 14px 16px 8px;
+    }
+
+    .status:not(.status--is-quote) > .status__content {
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .status:not(.status--is-quote) > .status__action-bar {
+      margin-top: 8px;
     }
 
     // 아래 답글 카드: 점 3개 메뉴는 카드 오른쪽 위, 북마크는 아이콘 줄 오른쪽 끝.

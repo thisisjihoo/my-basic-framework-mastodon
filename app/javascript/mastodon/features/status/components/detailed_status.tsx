@@ -451,7 +451,7 @@ export const DetailedStatus: React.FC<{
           className='detailed-status__display-name'
         >
           <div className='detailed-status__display-avatar'>
-            <Avatar account={status.get('account')} size={46} />
+            <Avatar account={status.get('account')} size={narrow ? 40 : 46} />
           </div>
 
           {overrideDisplayName ?? (
