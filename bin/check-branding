@@ -1,0 +1,170 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 커뮤 서버: 배포 전 디자인·환경 점검.
+#
+#   bin/check-branding                          디자인 파일(public/branding) 점검
+#   bin/check-branding --env .env.production    운영 환경변수에 빠진 것이 없는지 점검(값은 출력하지 않음)
+#   bin/check-branding --build                  화면 빌드까지 확인(몇 분 걸림)
+#
+# 문제가 있으면 무엇이 빠졌는지 알려 주고 1로 끝난다. Rails를 띄우지 않고 파일만 본다.
+
+require 'optparse'
+require 'pathname'
+
+ROOT = Pathname.new(__dir__).join('..').expand_path
+BRANDING_DIR = ROOT.join('public', 'branding')
+STYLESHEET = BRANDING_DIR.join('branding.css')
+FONT_EXTENSIONS_NOT_ALLOWED = %w(.ttf .otf .woff .eot).freeze
+LICENSE_PATTERN = /\A(OFL|LICEN[CS]E)/i
+LOGO_SIZE_WARNING = 500 * 1024
+
+# 없으면 서버가 뜨지 않거나 보안이 약해지는 값
+REQUIRED_ENV = %w(
+  LOCAL_DOMAIN
+  SECRET_KEY_BASE
+  ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY
+  ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
+  ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
+  VAPID_PRIVATE_KEY
+  VAPID_PUBLIC_KEY
+  DB_HOST
+  DB_NAME
+  DB_USER
+  DB_PASS
+  REDIS_HOST
+).freeze
+
+# 커뮤 서버 배포 결정(CLAUDE.md "배포할 때 할 일")으로 꼭 이 값이어야 하는 것
+EXPECTED_ENV = {
+  'LIMITED_FEDERATION_MODE' => 'true',
+  'DISALLOW_UNAUTHENTICATED_API_ACCESS' => 'true',
+  'ES_ENABLED' => 'true',
+  'IP_RETENTION_PERIOD' => '7776000',
+  'SESSION_RETENTION_PERIOD' => '7776000',
+  'GITHUB_REPOSITORY' => 'thisisjihoo/my-basic-framework-mastodon',
+}.freeze
+
+# 없어도 되는 값(괄호 안은 없을 때 쓰는 값)
+OPTIONAL_ENV = {
+  'REDIS_PORT' => '6379',
+  'DB_PORT' => '5432',
+  'ES_HOST' => 'localhost',
+  'ES_PORT' => '9200',
+  'SOURCE_TAG' => '없음',
+}.freeze
+
+class Report
+  attr_reader :errors, :warnings
+
+  def initialize
+    @errors = []
+    @warnings = []
+  end
+
+  def error(message) = @errors << message
+  def warn(message) = @warnings << message
+end
+
+def check_branding(report)
+  unless STYLESHEET.file?
+    report.warn('public/branding/branding.css가 없어요. 서버는 뜨지만 기본 디자인으로 보여요.')
+    return
+  end
+
+  css = STYLESHEET.read.gsub(%r{/\*.*?\*/}m, '')
+
+  css.scan(/url\(\s*['"]?([^'")]+)['"]?\s*\)/).flatten.each do |url|
+    next unless url.start_with?('/')
+
+    file = ROOT.join('public', url.delete_prefix('/').split('?').first)
+    report.error("branding.css가 부르는 파일이 없어요: public#{url}") unless file.file?
+  end
+
+  fonts_dir = BRANDING_DIR.join('fonts')
+  font_files = fonts_dir.directory? ? fonts_dir.children.select(&:file?) : []
+  real_fonts = font_files.reject { |f| f.basename.to_s.match?(LICENSE_PATTERN) || f.basename.to_s.start_with?('.') }
+
+  real_fonts.each do |font|
+    name = font.relative_path_from(ROOT)
+    if font.extname.downcase != '.woff2'
+      report.error("글꼴은 woff2만 넣어요: #{name}")
+    elsif font.binread(4) != 'wOF2'
+      report.error("확장자는 woff2인데 내용이 woff2가 아니에요: #{name}")
+    end
+  end
+
+  BRANDING_DIR.glob('**/*').each do |file|
+    next unless FONT_EXTENSIONS_NOT_ALLOWED.include?(file.extname.downcase)
+
+    report.error("woff2가 아닌 글꼴 파일은 넣지 않아요: #{file.relative_path_from(ROOT)}")
+  end
+
+  report.error('글꼴 라이선스 파일(OFL.txt 등)이 public/branding/fonts에 없어요. 재배포가 허용되는지 먼저 확인해요.') if real_fonts.any? && font_files.none? { |f| f.basename.to_s.match?(LICENSE_PATTERN) }
+
+  BRANDING_DIR.glob('logo.*').each do |logo|
+    report.warn("로고 파일이 커요(#{logo.size / 1024}KB). 500KB 아래로 줄이는 걸 권해요: #{logo.relative_path_from(ROOT)}") if logo.size > LOGO_SIZE_WARNING
+  end
+end
+
+def read_env_file(path)
+  path.read.each_line.with_object({}) do |line, env|
+    line = line.strip
+    next if line.empty? || line.start_with?('#')
+
+    key, value = line.split('=', 2)
+    next if value.nil?
+
+    env[key.delete_prefix('export ').strip] = value.strip.delete_prefix('"').delete_suffix('"').delete_prefix("'").delete_suffix("'")
+  end
+end
+
+def check_env(report, env_path)
+  path = Pathname.new(env_path).expand_path(ROOT)
+  unless path.file?
+    report.error("환경변수 파일이 없어요: #{env_path}")
+    return
+  end
+
+  env = read_env_file(path)
+
+  REQUIRED_ENV.each do |key|
+    report.error("필수 환경변수가 비어 있어요: #{key}") if env[key].to_s.empty?
+  end
+
+  EXPECTED_ENV.each do |key, expected|
+    report.error("#{key}는 #{expected}이어야 해요(배포 결정).") unless env[key] == expected
+  end
+
+  OPTIONAL_ENV.each do |key, default|
+    puts "  선택: #{key} 없음 → 기본값(#{default})을 써요." if env[key].to_s.empty?
+  end
+end
+
+def check_build(report)
+  puts '화면 빌드를 확인해요(몇 분 걸려요)...'
+  ok = system({ 'RAILS_ENV' => 'production', 'NODE_ENV' => 'production' }, 'yarn', 'build:production', chdir: ROOT.to_s, out: File::NULL)
+  report.error('화면 빌드가 실패했어요. `yarn build:production`을 직접 돌려 오류를 확인해요.') unless ok
+end
+
+options = {}
+OptionParser.new do |opts|
+  opts.banner = '사용법: bin/check-branding [--env 파일] [--build]'
+  opts.on('--env FILE', '운영 환경변수 파일 점검') { |file| options[:env] = file }
+  opts.on('--build', '화면 빌드까지 확인') { options[:build] = true }
+end.parse!
+
+report = Report.new
+check_branding(report)
+check_env(report, options[:env]) if options[:env]
+check_build(report) if options[:build]
+
+report.warnings.each { |message| puts "주의: #{message}" }
+report.errors.each { |message| puts "문제: #{message}" }
+
+if report.errors.empty?
+  puts '점검 통과'
+else
+  puts "문제 #{report.errors.size}개"
+  exit 1
+end
