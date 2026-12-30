@@ -23,7 +23,6 @@ import Column from '../../components/column';
 import ColumnHeader from '../../components/column_header';
 import StatusListContainer from '../ui/containers/status_list_container';
 
-import { ColumnSettings } from './components/column_settings';
 import { CriticalUpdateBanner } from './components/critical_update_banner';
 import { Announcements } from './components/announcements';
 import { AnnualReportTimeline } from '../annual_report/timeline';
@@ -185,9 +184,8 @@ class HomeTimeline extends PureComponent {
           multiColumn={multiColumn}
           extraButton={announcementsButton}
           appendContent={hasAnnouncements && showAnnouncements && <Announcements />}
-        >
-          <ColumnSettings />
-        </ColumnHeader>
+        />
+        {/* 이 서버: 위쪽 줄 오른쪽의 칼럼 설정(부스트·인용·답글 보이기) 버튼은 뺀다(이슈 #82). */}
 
         {signedIn && !pinned && (
           <div className='account__section-headline'>
