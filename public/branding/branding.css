@@ -44,6 +44,10 @@ html[data-redesign='true'] {
   --brand-accent: #4a99e9;
   --brand-heart: #c8175d;
 
+  /* 구분선 색. 밝은 테마와 어두운 테마 각각. 연할수록 화면이 가벼워 보인다. */
+  --brand-border: #eff3f4;
+  --brand-border-dark: #2f3336;
+
   /* 프로필 사진 모서리 둥글기. 50%는 동그라미, 8px처럼 쓰면 둥근 네모. */
   --avatar-border-radius: 50%;
 

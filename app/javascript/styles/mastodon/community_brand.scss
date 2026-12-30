@@ -42,3 +42,14 @@ html[data-color-scheme] {
     transparent
   );
 }
+
+// 구분선 색도 branding.css(--brand-border, --brand-border-dark)를 따른다.
+// 고대비 설정을 켠 사람은 마스토돈 기본(진한 선)을 그대로 쓴다.
+html[data-color-scheme='light']:not([data-contrast='high']) {
+  --color-border-primary: var(--brand-border, #eff3f4);
+}
+
+html:not([data-color-scheme], [data-contrast='high']),
+html[data-color-scheme='dark']:not([data-contrast='high']) {
+  --color-border-primary: var(--brand-border-dark, #2f3336);
+}
