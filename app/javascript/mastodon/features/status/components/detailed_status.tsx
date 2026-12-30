@@ -66,6 +66,10 @@ export const DetailedStatus: React.FC<{
   onToggleMediaVisibility?: () => void;
   ancestors?: number;
   multiColumn?: boolean;
+  // 이 서버: 게시물 상세 화면이 좁을 때(1100px 미만)만 켠다. 시각 줄을 "오후 2:55 · 2026년 12월 28일"로 쓰고,
+  // 답글·부스트·마음 숫자는 아이콘 옆(ActionBar withCounters)에 붙이므로 숫자 줄을 뺀다.
+  // 퍼가기(embed) 화면은 아이콘 줄이 없어서 이 값을 넘기지 않는다(숫자 줄 유지).
+  narrow?: boolean;
 }> = ({
   status,
   onOpenMedia,
@@ -82,6 +86,7 @@ export const DetailedStatus: React.FC<{
   onToggleHidden,
   ancestors = 0,
   multiColumn = false,
+  narrow = false,
 }) => {
   const properStatus = status?.get('reblog') ?? status;
   const [height, setHeight] = useState(0);
@@ -446,7 +451,7 @@ export const DetailedStatus: React.FC<{
           className='detailed-status__display-name'
         >
           <div className='detailed-status__display-avatar'>
-            <Avatar account={status.get('account')} size={46} />
+            <Avatar account={status.get('account')} size={narrow ? 40 : 46} />
           </div>
 
           {overrideDisplayName ?? (
@@ -526,14 +531,31 @@ export const DetailedStatus: React.FC<{
               target='_blank'
               rel='noopener noreferrer'
             >
-              <FormattedDateWrapper
-                value={new Date(status.get('created_at') as string)}
-                year='numeric'
-                month='short'
-                day='2-digit'
-                hour='2-digit'
-                minute='2-digit'
-              />
+              {narrow ? (
+                <>
+                  <FormattedDateWrapper
+                    value={new Date(status.get('created_at') as string)}
+                    hour='numeric'
+                    minute='2-digit'
+                  />
+                  <span aria-hidden> · </span>
+                  <FormattedDateWrapper
+                    value={new Date(status.get('created_at') as string)}
+                    year='numeric'
+                    month='long'
+                    day='numeric'
+                  />
+                </>
+              ) : (
+                <FormattedDateWrapper
+                  value={new Date(status.get('created_at') as string)}
+                  year='numeric'
+                  month='short'
+                  day='2-digit'
+                  hour='2-digit'
+                  minute='2-digit'
+                />
+              )}
             </a>
 
             {applicationLink}
@@ -549,24 +571,26 @@ export const DetailedStatus: React.FC<{
             </div>
           )}
 
-          <div className='detailed-status__meta__line'>
-            {/* 이 서버: 시안처럼 답글 수를 맨 앞에 둔다 */}
-            <span className='detailed-status__link'>
-              <FormattedMessage
-                id='community.status.replies_count'
-                defaultMessage='{count, plural, one {{counter} reply} other {{counter} replies}}'
-                values={{
-                  count: status.get('replies_count'),
-                  counter: (
-                    <AnimatedNumber value={status.get('replies_count')} />
-                  ),
-                }}
-              />
-            </span>
-            {reblogLink}
-            {quotesLink}
-            {favouriteLink}
-          </div>
+          {!narrow && (
+            <div className='detailed-status__meta__line'>
+              {/* 이 서버: 시안처럼 답글 수를 맨 앞에 둔다 */}
+              <span className='detailed-status__link'>
+                <FormattedMessage
+                  id='community.status.replies_count'
+                  defaultMessage='{count, plural, one {{counter} reply} other {{counter} replies}}'
+                  values={{
+                    count: status.get('replies_count'),
+                    counter: (
+                      <AnimatedNumber value={status.get('replies_count')} />
+                    ),
+                  }}
+                />
+              </span>
+              {reblogLink}
+              {quotesLink}
+              {favouriteLink}
+            </div>
+          )}
         </div>
       </div>
     </div>

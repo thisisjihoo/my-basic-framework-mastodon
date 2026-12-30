@@ -18,7 +18,9 @@ import { Icon }  from 'mastodon/components/icon';
 import { injectIntl } from '@/mastodon/components/intl';
 import { LoadingIndicator } from 'mastodon/components/loading_indicator';
 import { ScrollContainer } from 'mastodon/containers/scroll_container';
+import { ReplyPrompt } from 'mastodon/features/community/status/reply_prompt';
 import BundleColumnError from 'mastodon/features/ui/components/bundle_column_error';
+import { withBreakpoint } from 'mastodon/features/ui/hooks/useBreakpoint';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
 import { WithRouterPropTypes } from 'mastodon/utils/react_router';
 
@@ -79,6 +81,7 @@ const messages = defineMessages({
   hideAll: { id: 'status.show_less_all', defaultMessage: 'Show less for all' },
   statusTitleWithAttachments: { id: 'status.title.with_attachments', defaultMessage: '{user} posted {attachmentCount, plural, one {an attachment} other {# attachments}}' },
   detailedStatus: { id: 'status.detailed_status', defaultMessage: 'Detailed conversation view' },
+  postTitle: { id: 'community.status.detail_title', defaultMessage: 'Post' },
 });
 
 const makeMapStateToProps = () => {
@@ -136,6 +139,7 @@ class Status extends ImmutablePureComponent {
     dispatch: PropTypes.func.isRequired,
     status: ImmutablePropTypes.map,
     isLoading: PropTypes.bool,
+    matchesBreakpoint: PropTypes.bool,
     ancestorsIds: PropTypes.arrayOf(PropTypes.string).isRequired,
     descendantsIds: PropTypes.arrayOf(PropTypes.string).isRequired,
     intl: PropTypes.object.isRequired,
@@ -193,6 +197,10 @@ class Status extends ImmutablePureComponent {
     } else {
       this.props.dispatch(pin(status));
     }
+  };
+
+  handleReplyPromptClick = () => {
+    this.handleReplyClick(this.props.status);
   };
 
   handleReplyClick = (status) => {
@@ -530,7 +538,8 @@ class Status extends ImmutablePureComponent {
 
   render () {
     let ancestors, descendants, remoteHint;
-    const { isLoading, status, ancestorsIds, descendantsIds, refresh, intl, domain, multiColumn, pictureInPicture } = this.props;
+    const { isLoading, status, ancestorsIds, descendantsIds, refresh, intl, domain, multiColumn, pictureInPicture, matchesBreakpoint } = this.props;
+    const { signedIn } = this.props.identity;
     const { fullscreen } = this.state;
 
     if (isLoading) {
@@ -575,6 +584,8 @@ class Status extends ImmutablePureComponent {
       <Column bindToDocument={!multiColumn} label={intl.formatMessage(messages.detailedStatus)}>
         <ColumnHeader
           showBackButton
+          // 이 서버: 좁은 화면은 "← 게시물"(화살표 + 굵은 제목)로 보여 준다.
+          title={matchesBreakpoint ? intl.formatMessage(messages.postTitle) : undefined}
           multiColumn={multiColumn}
           extraButton={(
             <button type='button' className='column-header__button' title={intl.formatMessage(status.get('hidden') ? messages.revealAll : messages.hideAll)} aria-label={intl.formatMessage(status.get('hidden') ? messages.revealAll : messages.hideAll)} onClick={this.handleToggleAll}><Icon id={status.get('hidden') ? 'eye' : 'eye-slash'} icon={status.get('hidden') ? VisibilityIcon : VisibilityOffIcon} /></button>
@@ -582,7 +593,7 @@ class Status extends ImmutablePureComponent {
         />
 
         <ScrollContainer scrollKey='thread' shouldUpdateScroll={this.shouldUpdateScroll} childRef={this.setContainerRef}>
-          <div className={classNames('item-list scrollable scrollable--flex', { fullscreen })} ref={this.setContainerRef}>
+          <div className={classNames('item-list scrollable scrollable--flex community-thread', { fullscreen })} ref={this.setContainerRef}>
             {ancestors}
 
             <Hotkeys handlers={handlers}>
@@ -606,11 +617,13 @@ class Status extends ImmutablePureComponent {
                   pictureInPicture={pictureInPicture}
                   ancestors={this.props.ancestorsIds.length}
                   multiColumn={multiColumn}
+                  narrow={matchesBreakpoint}
                 />
 
                 <ActionBar
                   key={`action-bar-${status.get('id')}`}
                   status={status}
+                  withCounters={matchesBreakpoint}
                   onReply={this.handleReplyClick}
                   onFavourite={this.handleFavouriteClick}
                   onReblog={this.handleReblogClick}
@@ -636,6 +649,9 @@ class Status extends ImmutablePureComponent {
               </NavigationFocusTarget>
             </Hotkeys>
 
+            {/* 이 서버: 좁은 화면은 본문 아래 "답글 게시하기" 상자. 누르면 답글 패널이 열린다. */}
+            {matchesBreakpoint && signedIn && <ReplyPrompt onClick={this.handleReplyPromptClick} />}
+
             {descendants}
 
             <RefreshController
@@ -657,4 +673,5 @@ class Status extends ImmutablePureComponent {
 
 }
 
-export default withRouter(injectIntl(connect(makeMapStateToProps)(withIdentity(Status))));
+// 이 서버: 좁은 화면(오른쪽 패널이 사라지는 폭)인지 matchesBreakpoint로 받는다.
+export default withRouter(injectIntl(connect(makeMapStateToProps)(withIdentity(withBreakpoint(Status, 'panel')))));
