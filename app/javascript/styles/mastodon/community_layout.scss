@@ -1116,6 +1116,13 @@ body {
       inset-inline-end: 8px;
     }
 
+    // 개인 멘션 글은 이름 줄 위에 "개인 멘션" 줄(높이 30px + 여백 16px)이 있어서
+    // 이름 줄이 그만큼 내려간다. 메뉴도 같이 내려 이름 줄 오른쪽에 맞춘다.
+    .detailed-status__wrapper:has(.detailed-status > .status__prepend)
+      .detailed-status__action-bar-dropdown {
+      top: 63px;
+    }
+
     // 이름 줄: [사진] 이름 🔒 / 아래 줄 @아이디
     .detailed-status .detailed-status__display-name {
       display: grid;
