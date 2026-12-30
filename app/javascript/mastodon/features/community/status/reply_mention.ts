@@ -9,6 +9,14 @@ const isBlank = (node: ChildNode | null) =>
 const isMention = (node: ChildNode | null): node is HTMLElement =>
   node instanceof HTMLElement && node.classList.contains('h-card');
 
+// 문단 끝을 통째로 감싼 텍스트 효과(색·굵게 등). 그 안까지 들어가서 끝의 멘션을 찾는다.
+const isEffectWrapper = (node: ChildNode | null): node is HTMLElement =>
+  node instanceof HTMLElement &&
+  (['strong', 'em', 'u', 'del'].includes(node.localName) ||
+    (node.localName === 'span' &&
+      (node.classList.contains('fx-color') ||
+        node.classList.contains('fx-bg'))));
+
 // 멘션 옆에 글자가 붙어 있으면("@admin님") 문장의 일부다.
 const isApart = (neighbor: ChildNode | null, side: RegExp) =>
   !neighbor ||
@@ -25,6 +33,14 @@ const trimMentions = (
 ) => {
   const fromStart = edge === 'start';
   const first = () => (fromStart ? paragraph.firstChild : paragraph.lastChild);
+
+  const wrapper = first();
+  if (isEffectWrapper(wrapper)) {
+    if (!trimMentions(wrapper, urls, edge)) return false;
+    cleanEdge(paragraph, first, fromStart);
+    return true;
+  }
+
   let node = first();
   let removed = false;
 
@@ -49,6 +65,16 @@ const trimMentions = (
 
   if (!removed) return false;
 
+  cleanEdge(paragraph, first, fromStart);
+  return true;
+};
+
+// 멘션을 뺀 자리의 빈칸을 지우고, 비었으면 그 요소도 지운다.
+function cleanEdge(
+  paragraph: Element,
+  first: () => ChildNode | null,
+  fromStart: boolean,
+) {
   while (isBlank(first())) {
     first()?.remove();
   }
@@ -61,8 +87,7 @@ const trimMentions = (
   if (!paragraph.hasChildNodes()) {
     paragraph.remove();
   }
-  return true;
-};
+}
 
 // 본문 맨 앞과 맨 뒤에 있는 urls의 멘션을 뺀다. 문장 중간의 멘션은 빼면 말이 안 되므로 둔다.
 // 빼고 나서 아무것도 안 남으면 null.

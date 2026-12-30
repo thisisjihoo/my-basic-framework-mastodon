@@ -38,6 +38,8 @@
     = csrf_meta_tags unless skip_csrf_meta_tags?
     %meta{ name: 'style-nonce', content: request.content_security_policy_nonce, property: 'csp-nonce', nonce: request.content_security_policy_nonce }
 
+    -# 커뮤 서버: 디자인 설정(public/branding). 관리자 "사용자 지정 CSS"가 이보다 나중에 적용된다.
+    = branding_stylesheet_tag
     = custom_stylesheet
 
     = yield :header_tags

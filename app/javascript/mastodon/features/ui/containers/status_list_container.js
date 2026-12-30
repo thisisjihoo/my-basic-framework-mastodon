@@ -1,5 +1,4 @@
-import { createSelector } from '@reduxjs/toolkit';
-import { Map as ImmutableMap, List as ImmutableList } from 'immutable';
+import { List as ImmutableList } from 'immutable';
 import { connect } from 'react-redux';
 
 import { debounce } from 'lodash';
@@ -7,43 +6,31 @@ import { debounce } from 'lodash';
 import { scrollTopTimeline, loadPending } from '@/mastodon/actions/timelines';
 import { isNonStatusId } from '@/mastodon/actions/timelines_typed';
 import StatusList from '@/mastodon/components/status_list';
-import { me } from '@/mastodon/initial_state';
 
-const makeGetStatusIds = (pending = false) => createSelector([
-  (state, { type }) => state.getIn(['settings', type], ImmutableMap()),
-  (state, { type, maxItems }) => {
+// 이 서버: 홈 칼럼 설정(부스트·인용·답글 보이기) 버튼을 없앴으므로(이슈 #82) 예전에 저장된
+// 값으로 글을 숨기지 않는다. 버튼이 없어 다시 켤 방법이 없기 때문이다.
+const makeGetStatusIds = (pending = false) => {
+  // maxItems로 자른 목록은 원래 목록이 바뀔 때만 새로 만든다(불필요한 다시 그리기 방지).
+  let lastItems = null;
+  let lastMaxItems = null;
+  let lastResult = null;
+
+  return (state, { type, maxItems }) => {
     const items = state.getIn(['timelines', type, pending ? 'pendingItems' : 'items'], ImmutableList());
 
-    if (maxItems) {
-      return items.take(maxItems);
+    if (!maxItems) {
+      return items;
     }
 
-    return items;
-  },
-  (state)           => state.get('statuses'),
-], (columnSettings, statusIds, statuses) => {
-  return statusIds.filter(id => {
-    if (isNonStatusId(id)) return true;
-
-    const statusForId = statuses.get(id);
-
-    if (statusForId.get('account') === me) return true;
-
-    if (columnSettings.getIn(['shows', 'reblog']) === false && statusForId.get('reblog') !== null) {
-      return false;
+    if (items !== lastItems || maxItems !== lastMaxItems) {
+      lastItems = items;
+      lastMaxItems = maxItems;
+      lastResult = items.take(maxItems);
     }
 
-    if (columnSettings.getIn(['shows', 'reply']) === false && statusForId.get('in_reply_to_id') !== null && statusForId.get('in_reply_to_account_id') !== me) {
-      return false;
-    }
-
-    if (columnSettings.getIn(['shows', 'quote']) === false && statusForId.get('quote') !== null) {
-      return false;
-    }
-
-    return true;
-  });
-});
+    return lastResult;
+  };
+};
 
 const makeMapStateToProps = () => {
   const getStatusIds = makeGetStatusIds();

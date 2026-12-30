@@ -28,6 +28,16 @@ describe('removeEdgeMentions', () => {
       `<p>${admin} ${mention('stranger')} 안녕</p>`,
       `<p>${mention('stranger')} 안녕</p>`,
     ],
+    // 본문 전체를 색·굵게로 감싼 답글(#77 리뷰)
+    [
+      `<p><span class="fx-color" data-fx-color="#f00">${admin} 안녕</span></p>`,
+      '<p><span class="fx-color" data-fx-color="#f00">안녕</span></p>',
+    ],
+    [`<p><strong>안녕 ${admin}</strong></p>`, '<p><strong>안녕</strong></p>'],
+    [
+      `<p><span class="fx-bg" data-fx-bg="#ff0">${admin}</span> 안녕</p>`,
+      '<p>안녕</p>',
+    ],
   ])('%s', (html, expected) => {
     expect(removeEdgeMentions(html, urls)).toBe(expected);
   });

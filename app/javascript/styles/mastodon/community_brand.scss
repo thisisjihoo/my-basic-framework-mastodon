@@ -1,0 +1,55 @@
+// 커뮤 서버: 마스토돈 기본 색(보라)도 public/branding/branding.css의 --brand-accent를 따르게 한다.
+// 사용자는 branding.css의 값 하나만 바꾸면 되고, 그 파일이 없으면 괄호 안 기본값(#4a99e9)을 쓴다.
+// 테마 토큰(tokens/index.scss)과 선택자 우선순위를 같게 두고 뒤에 불러서 덮어쓴다.
+.brand-logo {
+  display: inline-block;
+  width: 44px;
+  height: 44px;
+  background: var(--brand-logo, none) center / contain no-repeat;
+}
+
+html,
+html:not([data-color-scheme]),
+html[data-color-scheme] {
+  --community-brand: var(--brand-accent, #4a99e9);
+  --color-text-brand: var(--community-brand);
+  --color-text-brand-soft: color-mix(
+    in srgb,
+    var(--community-brand) 75%,
+    transparent
+  );
+  --color-text-on-brand-base: #fff;
+  --color-bg-brand-base: var(--community-brand);
+  --color-bg-brand-base-hover: color-mix(
+    in srgb,
+    var(--community-brand) 85%,
+    #000
+  );
+  --color-bg-brand-soft: color-mix(
+    in srgb,
+    var(--community-brand) 16%,
+    transparent
+  );
+  --color-bg-brand-softest: color-mix(
+    in srgb,
+    var(--community-brand) 8%,
+    transparent
+  );
+  --color-border-brand: var(--community-brand);
+  --color-border-brand-soft: color-mix(
+    in srgb,
+    var(--community-brand) 40%,
+    transparent
+  );
+}
+
+// 구분선 색도 branding.css(--brand-border, --brand-border-dark)를 따른다.
+// 고대비 설정을 켠 사람은 마스토돈 기본(진한 선)을 그대로 쓴다.
+html[data-color-scheme='light']:not([data-contrast='high']) {
+  --color-border-primary: var(--brand-border, #eff3f4);
+}
+
+html:not([data-color-scheme], [data-contrast='high']),
+html[data-color-scheme='dark']:not([data-contrast='high']) {
+  --color-border-primary: var(--brand-border-dark, #2f3336);
+}
